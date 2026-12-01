@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from typing import Any
 import asyncpg
@@ -7,7 +8,9 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from api.deps import ensure_can_view_session, ensure_session_owner, get_current_user, get_db, is_reviewer, require_role
+from core.config import get_settings
 from core.errors import LLMServiceError
+from core.security import decode_vocal_token
 from repositories.client_state import get_latest_client_state, save_client_state
 from repositories.scenarios import (
     build_scenario_snapshot,
@@ -16,6 +19,7 @@ from repositories.scenarios import (
 )
 from repositories.classes import get_class
 from repositories.evaluations import get_evaluation_by_session
+from repositories.observations import finalize_vocal_summary, get_vocal_averages, get_vocal_observations
 from repositories.sessions import (
     create_session,
     end_session,
@@ -40,6 +44,7 @@ from schemas.session import (
     SessionResponse,
     TurnResponse,
 )
+from services.observations.thresholds import MIN_TURNS_FOR_RATIO
 from services.simulation.orchestrator import get_session_lock, process_turn
 from services.simulation.turn_lock import (
     DbTurnLock,
@@ -49,6 +54,7 @@ from services.simulation.turn_lock import (
 )
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
+logger = logging.getLogger("safesesi.sessions")
 
 
 def student_visible_topics(topic_notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -343,6 +349,28 @@ async def get_briefing_topics(
     }
 
 
+@router.get("/{session_id}/observations")
+async def get_session_observations(
+    session_id: int,
+    user: dict[str, Any] = Depends(get_current_user),
+    conn: asyncpg.Connection = Depends(get_db),
+) -> dict[str, Any]:
+    """Pengamatan vokal per giliran dan rata-rata sesi. Aturan akses sama dengan detail sesi."""
+    session = await get_session_by_id(conn, session_id)
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sesi dengan ID {session_id} tidak ditemukan.")
+    await ensure_can_view_session(conn, session, user)
+    turns = await get_vocal_observations(conn, session_id)
+    return {
+        "session_id": session_id,
+        "vocal": {
+            "averages": await get_vocal_averages(conn, session_id),
+            "min_turns_for_ratio": MIN_TURNS_FOR_RATIO,
+            "turns": [{k: v for k, v in t.items() if k != "id"} for t in turns],
+        },
+    }
+
+
 # Kelonggaran batas atas garis waktu terhadap jam database (pembulatan dan latensi).
 _TIMELINE_TOLERANCE_MS = 5000
 
@@ -405,6 +433,12 @@ async def send_counselor_turn(
             await turn_lock.release(commit=False)
             raise
 
+        vocal = None
+        if payload.words is not None and payload.vocal_token:
+            vocal = decode_vocal_token(payload.vocal_token, session_id, payload.content, get_settings())
+            if vocal is None:
+                logger.warning("Token pengamatan vokal tidak cocok (sesi #%s); giliran disimpan tanpa pengamatan.", session_id)
+
         try:
             # process_turn mengambil alih turn_lock (melepas atau menyerahkannya ke Peran C)
             return await process_turn(
@@ -417,6 +451,7 @@ async def send_counselor_turn(
                 lock_wait_ms=lock_wait_ms,
                 word_timestamps=None if payload.words is None else [w.model_dump() for w in payload.words],
                 sent_ms=payload.sent_ms,
+                vocal=vocal,
             )
         except LLMServiceError as exc:
             raise HTTPException(
@@ -454,6 +489,11 @@ async def end_active_session(
     turn_lock = await _acquire_turn_lock_or_409(session_id)
     try:
         updated = await end_session(conn, session_id, payload.ended_ms if payload else 0)
+        if updated:
+            try:
+                await finalize_vocal_summary(conn, session_id)
+            except Exception:  # pengamatan tambahan tidak boleh menggagalkan akhir sesi
+                logger.exception("Rata-rata vokal sesi #%s gagal dihitung", session_id)
     finally:
         await turn_lock.release()
 

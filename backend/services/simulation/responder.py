@@ -7,6 +7,7 @@ from typing import Any
 from core.config import get_settings
 from prompts.prompt_b_responder import PROMPT_B_VERSION, SYSTEM_INSTRUCTION_B
 from schemas.client_state import ClientState
+from schemas.session import ClientReply
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
 from services.simulation.disclosure import filter_hidden_facts
 
@@ -46,8 +47,8 @@ async def generate_client_response_llm(
     counselor_utterance: str,
     hidden_facts: list[dict[str, Any]],
     decision_only: bool = False,
-) -> str:
-    """Peran B: Client Responder (menghasilkan ucapan respon klien virtual).
+) -> ClientReply:
+    """Peran B: Client Responder (ucapan klien virtual dan label raut wajahnya, satu panggilan).
 
     decision_only=True (mode split): new_state berasal dari State Decision Agent; emosi ditulis
     tanpa emotion_cause (penyebabnya belum diperbarui pada giliran ini).
@@ -146,15 +147,18 @@ Tanggapi ucapan konselor terkini sesuai Petunjuk Menanggapi di atas.
     last_exc: Exception | None = None
     for attempt in range(2):
         try:
-            reply = await llm.generate_text(
+            output = await llm.generate_json(
                 model=settings.GEMINI_MODEL_RESPONDER,
                 system_instruction=SYSTEM_INSTRUCTION_B,
                 user_prompt=user_prompt,
+                response_schema=ClientReply,
                 temperature=0.7,
                 thinking_budget=settings.GEMINI_THINKING_BUDGET_RESPONDER,
                 role="B",
             )
-            return limit_reply(reply)
+            if not output.reply.strip():
+                raise ValueError("Peran B mengembalikan ucapan kosong.")
+            return ClientReply(reply=limit_reply(output.reply), expression=output.expression)
         except LLMConfigRejected:
             raise  # salah konfigurasi: retry tidak menolong
         except Exception as exc:

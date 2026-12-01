@@ -7,6 +7,7 @@ from api.sessions import send_counselor_turn
 from core.errors import LLMServiceError
 from schemas.client_state import ClientState
 from schemas.session import CreateTurnRequest
+from schemas.session import ClientReply
 from services.simulation.notes_updater import TopicNoteUpdate
 from services.simulation.orchestrator import get_session_lock
 from services.simulation.responder import generate_client_response_llm
@@ -136,7 +137,7 @@ class TestTurns(BaseTestCase):
         mock_state_llm.return_value = ClientState.model_validate(
             self.mock_session["scenario_snapshot"]["initial_state"]
         )
-        mock_resp_llm.return_value = "Kabar saya baik, Mas."
+        mock_resp_llm.return_value = ClientReply(reply="Kabar saya baik, Mas.")
         mock_notes_llm.return_value = []
 
         payload = CreateTurnRequest(content="gimana kabarnya mas?")
@@ -203,8 +204,8 @@ class TestTurns(BaseTestCase):
             discord_present=False,
         )
         mock_state_llm.return_value = updated_state
-        mock_resp_llm.return_value = (
-            "Iya, tugas kuliah dan kegiatan himpunan menyita waktu."
+        mock_resp_llm.return_value = ClientReply(
+            reply="Iya, tugas kuliah dan kegiatan himpunan menyita waktu."
         )
         mock_notes_llm.return_value = [
             TopicNoteUpdate(
@@ -245,7 +246,7 @@ class TestTurns(BaseTestCase):
 
         with patch("services.simulation.responder.get_gemini_client") as mock_get_llm:
             mock_llm = AsyncMock()
-            mock_llm.generate_text.return_value = "Saya rasa biasa saja."
+            mock_llm.generate_json.return_value = ClientReply(reply="Saya rasa biasa saja.")
             mock_get_llm.return_value = mock_llm
 
             self.run_async(
@@ -260,7 +261,7 @@ class TestTurns(BaseTestCase):
                 )
             )
 
-            sent_prompt = mock_llm.generate_text.call_args.kwargs["user_prompt"]
+            sent_prompt = mock_llm.generate_json.call_args.kwargs["user_prompt"]
             # Fakta tanpa min_disclosure_level memakai default 'medium' -> tertahan saat 'guarded'
             self.assertNotIn("Fakta sensitif", sent_prompt)
 

@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from core.config import Settings
 from core.errors import LLMServiceError
 from schemas.client_state import ClientState
+from schemas.session import ClientReply
 from services.llm.gemini_client import GeminiAsyncClient, LLMConfigRejected, validate_llm_configs
 from services.simulation.notes_updater import NotesUpdateResult, update_topic_notes_llm
 from services.simulation.responder import generate_client_response_llm
@@ -213,9 +214,9 @@ class TestRoleConfigForwarding(BaseTestCase):
         llm = AsyncMock()
         llm.generate_json.side_effect = [
             ClientState(emotion_type="Cemas", disclosure_level="guarded", ambivalence_lean="both"),
+            ClientReply(reply="Iya Kak."),
             NotesUpdateResult(),
         ]
-        llm.generate_text.return_value = "Iya Kak."
         cfg = self.settings()
         with patch("services.simulation.state_updater.get_settings", return_value=cfg), patch(
             "services.simulation.responder.get_settings", return_value=cfg
@@ -228,8 +229,7 @@ class TestRoleConfigForwarding(BaseTestCase):
             self.run_async(generate_client_response_llm(snap["persona"], snap["case"], snap["initial_state"], [], [], "Halo", []))
             self.run_async(update_topic_notes_llm([], "Halo", "Iya Kak."))
 
-        a_call, c_call = llm.generate_json.await_args_list
-        b_call = llm.generate_text.await_args
+        a_call, b_call, c_call = llm.generate_json.await_args_list
         for call, expected in ((a_call, ("model-a", 0, "A")), (b_call, ("model-b", None, "B")), (c_call, ("model-c", 128, "C"))):
             self.assertEqual(
                 (call.kwargs["model"], call.kwargs["thinking_budget"], call.kwargs["role"]), expected
@@ -249,7 +249,7 @@ class TestRoleConfigForwarding(BaseTestCase):
     def test_responder_prompt_static_first_history_last(self):
         snap = self.get_sample_snapshot()
         llm = AsyncMock()
-        llm.generate_text.return_value = "Iya Kak."
+        llm.generate_json.return_value = ClientReply(reply="Iya Kak.")
         history = [{"speaker": "counselor", "content": "RIWAYAT-PERTAMA"}]
         with patch("services.simulation.responder.get_gemini_client", return_value=llm):
             self.run_async(
@@ -257,7 +257,7 @@ class TestRoleConfigForwarding(BaseTestCase):
                     snap["persona"], snap["case"], snap["initial_state"], [], history, "UCAPAN-TERKINI", []
                 )
             )
-        prompt = llm.generate_text.await_args.kwargs["user_prompt"]
+        prompt = llm.generate_json.await_args.kwargs["user_prompt"]
         order = [
             prompt.index("### Profil Persona Anda"),
             prompt.index("### Kasus & Masalah Anda"),

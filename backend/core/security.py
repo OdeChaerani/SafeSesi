@@ -70,6 +70,34 @@ def decode_access_token(token: str, settings: Settings) -> dict[str, Any] | None
     return payload if payload.get("type") == "access" else None
 
 
+VOCAL_TOKEN_HOURS = 2
+
+
+def create_vocal_token(session_id: int, text: str, measures: dict[str, Any], settings: Settings) -> str:
+    """Hasil ukur suara dari server, dititipkan ke browser sampai giliran dikirim.
+
+    Ditandatangani dan terikat pada sesi serta teks transkrip, jadi tidak bisa diubah atau dipindahkan.
+    """
+    payload = {
+        "type": "vocal",
+        "sid": session_id,
+        "text": hash_token(text.strip()),
+        "m": measures,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=VOCAL_TOKEN_HOURS),
+    }
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def decode_vocal_token(token: str, session_id: int, text: str, settings: Settings) -> dict[str, Any] | None:
+    """Hasil ukur bila token sah dan cocok dengan sesi serta teksnya; None bila tidak."""
+    try:
+        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[JWT_ALGORITHM], options={"require": ["exp"]})
+    except jwt.PyJWTError:
+        return None
+    ok = payload.get("type") == "vocal" and payload.get("sid") == session_id and payload.get("text") == hash_token(text.strip())
+    return payload["m"] if ok else None
+
+
 def new_opaque_token() -> str:
     return secrets.token_urlsafe(32)
 

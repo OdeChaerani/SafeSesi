@@ -18,6 +18,7 @@ from services.simulation.state_updater import (
     update_client_state_decision,
     update_client_state_detail,
 )
+from schemas.session import ClientReply
 from tests.base import BaseTestCase
 from tests.test_background_notes import FakeDbLocks, settle
 
@@ -76,10 +77,10 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
             self.events.append("decision_done")
             return decision()
 
-        async def fake_role_b(**kwargs: Any) -> str:
+        async def fake_role_b(**kwargs: Any) -> ClientReply:
             self.events.append("b_called")
             self.b_kwargs = kwargs
-            return "Iya, rasanya lebih lega."
+            return ClientReply(reply="Iya, rasanya lebih lega.")
 
         async def fake_detail(**kwargs: Any) -> StateDetail:
             self.events.append("detail_started")
@@ -276,14 +277,14 @@ class TestStateAgents(BaseTestCase):
 
     def test_responder_split_prompt_and_facts_filter(self):
         llm = AsyncMock()
-        llm.generate_text.return_value = "Iya."
+        llm.generate_json.return_value = ClientReply(reply="Iya.")
         state = provisional_state(self.snap["initial_state"], decision("guarded", discord=True))
         facts = [{"code": "H1", "description": "Fakta sensitif", "min_disclosure_level": "medium"}]
         with patch("services.simulation.responder.get_gemini_client", return_value=llm):
             self.run_async(generate_client_response_llm(self.snap["persona"], self.snap["case"], state, [], [], "Halo", facts, decision_only=True))
-            split_prompt = llm.generate_text.await_args.kwargs["user_prompt"]
+            split_prompt = llm.generate_json.await_args.kwargs["user_prompt"]
             self.run_async(generate_client_response_llm(self.snap["persona"], self.snap["case"], self.snap["initial_state"], [], [], "Halo", []))
-            combined_prompt = llm.generate_text.await_args.kwargs["user_prompt"]
+            combined_prompt = llm.generate_json.await_args.kwargs["user_prompt"]
         self.assertIn("- Emosi: Lega tapi ragu\n", split_prompt)
         self.assertIn("Konselor mengarahkan sepihak", split_prompt)  # discord_reason sebagai catatan Discord
         self.assertNotIn("Fakta sensitif", split_prompt)

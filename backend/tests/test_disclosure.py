@@ -9,6 +9,7 @@ from repositories.scenarios import get_catalog_scenarios
 from schemas.client_state import ClientState
 from schemas.scenario import CatalogScenarioResponse, PublicScenarioInfo
 from schemas.session import CreateSessionRequest, CreateTurnRequest, SessionResponse
+from schemas.session import ClientReply
 from services.simulation.disclosure import (
     enforce_disclosure_floor,
     filter_hidden_facts,
@@ -49,10 +50,9 @@ def make_state(level: str, discord: bool = False) -> ClientState:
 
 
 def make_fake_llm(state: ClientState | None = None, reply: str = "Iya, begitu.") -> AsyncMock:
-    """LLM palsu: generate_json -> ClientState (Peran A), generate_text -> ucapan klien (Peran B)."""
+    """LLM palsu: generate_json -> ClientReply untuk Peran B, ClientState untuk Peran A."""
     fake = AsyncMock()
-    fake.generate_json.return_value = state
-    fake.generate_text.return_value = reply
+    fake.generate_json.side_effect = lambda **kw: ClientReply(reply=reply) if kw.get("role") == "B" else state
     return fake
 
 
@@ -177,7 +177,7 @@ class TestResponderHiddenFacts(BaseTestCase):
                     hidden_facts=facts,
                 )
             )
-        return fake_llm.generate_text.call_args.kwargs["user_prompt"]
+        return fake_llm.generate_json.call_args.kwargs["user_prompt"]
 
     def test_high_fact_not_in_prompt_at_medium(self):
         prompt = self._prompt_for(make_state("medium"), [FACT_MEDIUM, FACT_HIGH])
@@ -313,7 +313,7 @@ class TestFirstTurnMediumScenario(BaseTestCase):
                 )
             )
 
-        prompt_b = fake_llm.generate_text.call_args.kwargs["user_prompt"]
+        prompt_b = next(c.kwargs["user_prompt"] for c in fake_llm.generate_json.call_args_list if c.kwargs.get("role") == "B")
         self.assertIn("RINA-H1", prompt_b)
         self.assertNotIn("RINA-H3", prompt_b)
         self.assertEqual(res.content, "Iya, saya ingin lebih aktif.")

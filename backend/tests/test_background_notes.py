@@ -11,6 +11,7 @@ from core.errors import LLMServiceError
 from fastapi import HTTPException
 from schemas.client_state import ClientState
 from schemas.session import CreateTurnRequest
+from schemas.session import ClientReply
 from services.simulation.notes_updater import TopicNoteUpdate
 from tests.base import BaseTestCase, MockTx
 
@@ -94,8 +95,8 @@ class TestBackgroundNotesOrdering(unittest.IsolatedAsyncioTestCase):
             self.events.append("load_notes")
             return [{"session_topic_id": 1, "topic_name": "Permasalahan utama", "description": ""}]
 
-        async def fake_role_b(**kwargs: Any) -> str:
-            return "Iya, begitu Kak."
+        async def fake_role_b(**kwargs: Any) -> ClientReply:
+            return ClientReply(reply="Iya, begitu Kak.")
 
         async def fake_end_session(conn: Any, session_id: int, ended_ms: int) -> dict[str, Any]:
             self.events.append("end_session")

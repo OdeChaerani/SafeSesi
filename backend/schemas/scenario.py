@@ -23,7 +23,7 @@ class Persona(BaseModel):
     personality: str = Field(..., description="Karakteristik kepribadian konkret (tanpa Big Five)")
     communication_style: str = Field(..., description="Gaya komunikasi verbal klien")
     additional_background: str | None = Field(default=None, description="Latar tambahan relevan")
-    avatar_file: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]+\.glb$", description="File avatar 3D di frontend/public/models/")
+    avatar_file: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]+\.glb$", description="File avatar 3D di frontend/public/avatar/")
 
 
 class HiddenFact(BaseModel):

@@ -1,7 +1,7 @@
 """Ekspresi avatar dari emosi Client State: pemetaan kata kunci dan ikut di respons giliran."""
 from __future__ import annotations
 
-from services.simulation.expression import expression_for_emotion
+from services.simulation.expression import expression_for_emotion, resolve_expression
 from tests.base import BaseTestCase
 
 
@@ -32,3 +32,31 @@ class TestExpressionForEmotion(BaseTestCase):
     def test_mixed_uses_priority(self):
         self.assertEqual(expression_for_emotion("cemas dan kesal"), "tense")
         self.assertEqual(expression_for_emotion("lelah tapi lega"), "sad")
+
+
+class TestResolveExpression(BaseTestCase):
+    """Label Peran B: validasi, cadangan ke emosi Client State, dan aturan Discord."""
+
+    def test_valid_label_wins_over_state_emotion(self):
+        self.assertEqual(resolve_expression("happy", "Sedih sekali"), "happy")
+        self.assertEqual(resolve_expression("  Sad ", "Lega"), "sad")
+
+    def test_indonesian_alias_accepted(self):
+        for label, expected in (("netral", "neutral"), ("Senang", "happy"), ("sedih", "sad"), ("cemas", "anxious"), ("tegang", "tense")):
+            self.assertEqual(resolve_expression(label, None), expected, label)
+
+    def test_empty_or_unknown_label_falls_back_to_state_emotion(self):
+        for label in (None, "", "   ", "marah sekali", "happy/sad"):
+            self.assertEqual(resolve_expression(label, "Cemas dan ragu"), "anxious", label)
+
+    def test_fallback_respects_discord(self):
+        self.assertEqual(resolve_expression(None, "Lega", discord_present=True), "tense")
+
+    def test_happy_replaced_during_discord(self):
+        self.assertEqual(resolve_expression("happy", "Lega", discord_present=True), "tense")
+        self.assertEqual(resolve_expression("senang", None, discord_present=True), "tense")
+
+    def test_other_labels_kept_during_discord(self):
+        for label in ("neutral", "sad", "anxious", "tense"):
+            self.assertEqual(resolve_expression(label, None, discord_present=True), label)
+

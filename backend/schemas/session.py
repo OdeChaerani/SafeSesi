@@ -13,6 +13,19 @@ _MAX_MS = 2_147_483_647  # kolom turns.start_ms/end_ms bertipe integer
 Expression = Literal["neutral", "happy", "sad", "anxious", "tense"]
 
 
+class ClientReply(BaseModel):
+    """Structured output Peran B: ucapan dan raut wajahnya dalam satu panggilan.
+
+    Urutan field sengaja: teks dulu, lalu ekspresi yang cocok dengan teks itu. expression bertipe teks
+    bebas agar label yang tidak dikenal tidak menggagalkan balasan; validasinya di Python.
+    """
+
+    reply: str = Field(..., description="Ucapan klien, hanya kata-kata yang diucapkan")
+    expression: str | None = Field(
+        default=None, description="Raut wajah saat mengucapkan reply: neutral, happy, sad, anxious, atau tense"
+    )
+
+
 class CreateSessionRequest(BaseModel):
     """Permintaan pembuatan sesi simulasi konseling baru."""
 
@@ -60,6 +73,10 @@ class CreateTurnRequest(BaseModel):
     sent_ms: int = Field(default=0, ge=0, le=_MAX_MS, description="Posisi garis waktu saat giliran dikirim (ms)")
     words: list[WordTiming] | None = Field(
         default=None, description="Penanda waktu per kata. null = diketik; list (boleh kosong) = diucapkan"
+    )
+
+    vocal_token: str | None = Field(
+        default=None, max_length=2000, description="Hasil ukur suara bertanda tangan dari endpoint transkripsi"
     )
 
     @model_validator(mode="after")

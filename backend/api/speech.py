@@ -1,8 +1,10 @@
 """Endpoint suara: transkripsi ucapan konselor (STT) dan audio ucapan klien (TTS)."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
+import logging
 import time
 from typing import Any
 
@@ -11,13 +13,30 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from api.deps import ensure_can_view_session, ensure_session_owner, get_current_user, get_db
 from core.config import get_settings
+from core.security import create_vocal_token
 from repositories.sessions import get_session_by_id
 from repositories.turns import get_turn
+from services.observations.vocal import measure_vocal
 from services.simulation.timing import log_speech_timing
 from services.speech.stt import MAX_AUDIO_BYTES, SpeechServiceError, UnusableAudioError, transcribe
 from services.speech.tts import synthesize
 
 router = APIRouter(prefix="/sessions", tags=["speech"])
+logger = logging.getLogger("safesesi.speech")
+
+
+async def _vocal_token(session_id: int, audio: bytes, words: list[dict[str, Any]], text: str) -> str | None:
+    """Ukur suara selagi audio masih di memori. Gagal mengukur tidak menggagalkan transkripsi."""
+    t0 = time.perf_counter()
+    try:
+        measures = await asyncio.to_thread(measure_vocal, audio, words, text)
+    except Exception:
+        logger.exception("Pengamatan vokal sesi #%s gagal", session_id)
+        measures = {"speaking_rate": None, "mean_pitch": None, "mean_energy": None, "usable": False,
+                    "note": "Rekaman tidak bisa dianalisis."}
+    finally:
+        log_speech_timing("vocal", session_id, _elapsed_ms(t0))
+    return create_vocal_token(session_id, text, measures, get_settings())
 
 
 async def _load_session(conn: asyncpg.Connection, session_id: int) -> dict[str, Any]:
@@ -55,6 +74,7 @@ async def transcribe_counselor_audio(
 
     audio = await request.body()
     t0 = time.perf_counter()
+    kind = "stt_preview" if preview else "stt"
     try:
         transcript = await transcribe(audio, content_type, get_settings())
     except UnusableAudioError as exc:
@@ -63,10 +83,11 @@ async def transcribe_counselor_audio(
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f"Layanan pengenalan suara bermasalah: {exc}") from exc
     finally:
         # preview = teks sementara selama merekam (dikirim berkala), bukan transkrip giliran.
-        kind = "stt_preview" if preview else "stt"
         log_speech_timing(kind, session_id, _elapsed_ms(t0), audio_kb=round(len(audio) / 1024, 1))
-        del audio
-    return {"text": transcript.text, "words": transcript.words, "duration_ms": transcript.duration_ms}
+    result = {"text": transcript.text, "words": transcript.words, "duration_ms": transcript.duration_ms}
+    if not preview:
+        result["vocal_token"] = await _vocal_token(session_id, audio, transcript.words, transcript.text)
+    return result
 
 
 @router.get("/{session_id}/turns/{turn_no}/audio")
