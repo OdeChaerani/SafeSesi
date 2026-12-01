@@ -57,6 +57,7 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, d
         words,
         start_ms: words[0]?.start_ms ?? offset,
         end_ms: words.at(-1)?.end_ms ?? offset + Math.round(recording.durationMs),
+        vocal_token: result.vocal_token, // hasil ukur suara dari server, dikirim bersama giliran
       })
       setPhase('review')
     } catch (err) {

@@ -20,6 +20,9 @@ export const getSession = (sessionId) => request(`/sessions/${sessionId}`)
 export const getBriefingTopics = (sessionId) => request(`/sessions/${sessionId}/briefing-topics`)
 
 /** POST /sessions/{id}/turns. turn = { content, start_ms, end_ms, sent_ms, words? }; words hanya untuk suara. */
+/** Pengamatan vokal sesi: { vocal: { averages, min_turns_for_ratio, turns } }. */
+export const getObservations = (sessionId) => request(`/sessions/${sessionId}/observations`)
+
 export const sendTurn = (sessionId, turn) => postJson(`/sessions/${sessionId}/turns`, turn)
 
 /** POST /sessions/{id}/end. endedMs = posisi garis waktu saat sesi diakhiri. */

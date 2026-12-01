@@ -13,6 +13,7 @@ import TurnMeta from '../components/session/TurnMeta'
 import { EvidenceProvider, TurnChips, TurnText } from '../components/evaluation/Evidence'
 import InfoPopover from '../components/evaluation/InfoPopover'
 import ThresholdBar from '../components/evaluation/ThresholdBar'
+import VocalTab from '../components/evaluation/VocalTab'
 import { useRequest } from '../hooks/useRequest'
 import { formatDateTime } from '../utils/format'
 import { numberSessions } from '../utils/sessionNumbers'
@@ -24,8 +25,6 @@ import { groupProcesses, seenSpans, transcriptNotes, turnsByCode } from '../util
 const POLL_MS = 3000
 const SHORT_SESSION_S = 300
 const LIMITED_SESSION_S = 600
-// Pengamatan vokal dan wajah belum tersedia, jadi tabnya disembunyikan.
-const VOICE_FACE_ENABLED = false
 
 const PROCESSES = {
   engaging: { name: 'Engaging', icon: 'handshake', info: 'Membangun hubungan' },
@@ -40,7 +39,7 @@ const TABS = [
   { id: 'proses', label: 'Proses MI', icon: 'route' },
   { id: 'vokal', label: 'Suara & wajah', icon: 'graphic_eq' },
   { id: 'transkrip', label: 'Transkrip', icon: 'forum' },
-].filter((t) => VOICE_FACE_ENABLED || t.id !== 'vokal')
+]
 
 const num = (v) => v.toLocaleString('id-ID', { maximumFractionDigits: 2 })
 // Tanpa pembulatan: 4 menit 55 detik tidak boleh terbaca "5 menit" di dekat batas penilaian.
@@ -779,32 +778,6 @@ function ProcessTab({ processes, turns, isShort }) {
   )
 }
 
-// Yang nanti diamati (BRD: pengamatan vokal dan wajah). Belum ada data, jadi tidak ada angka.
-const OBSERVATIONS = [
-  { icon: 'speed', title: 'Kecepatan bicara' },
-  { icon: 'graphic_eq', title: 'Tinggi-rendah nada' },
-  { icon: 'volume_up', title: 'Kekuatan suara' },
-  { icon: 'sentiment_satisfied', title: 'Ekspresi wajah' },
-]
-
-function VoiceFaceTab() {
-  return (
-    <Card title="Pengamatan vokal dan ekspresi wajah" subtitle="Bahan refleksi, tidak memengaruhi skor MITI" icon="graphic_eq" action={<Badge variant="warning">Belum tersedia</Badge>}>
-      <ul className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        {OBSERVATIONS.map(({ icon, title }, index) => (
-          <li key={title} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up rounded-xl p-4 flex flex-col items-center text-center gap-2 bg-[#f0f3ff] text-[#352f55]">
-            <span className="w-11 h-11 rounded-full bg-white flex items-center justify-center">
-              <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">{icon}</span>
-            </span>
-            <span className="text-xs font-bold">{title}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-slate-600">Fitur ini sedang dikembangkan, jadi belum ada hasil untuk sesi ini.</p>
-    </Card>
-  )
-}
-
 // --- Halaman ------------------------------------------------------------------------------
 
 export default function EvaluationPage() {
@@ -1075,7 +1048,11 @@ function SessionPage({ sessionId }) {
               <ProcessTab processes={evaluation.processes} turns={session.turns} isShort={isShort} />
             </div>
           )}
-          {ready && tab === 'vokal' && <VoiceFaceTab />}
+          {ready && visited.has('vokal') && (
+            <div className={panel('vokal')}>
+              <VocalTab sessionId={session.id} turns={session.turns} labels={labels} />
+            </div>
+          )}
           {tab === 'transkrip' && (
             <div className="flex flex-col gap-3">
               {origin && (

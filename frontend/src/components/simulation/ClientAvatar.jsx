@@ -5,7 +5,7 @@ import { useAnimations, useGLTF } from '@react-three/drei'
 
 // Avatar Ready Player Me: tidak punya tulang rahang, tapi punya morph target jawOpen dan viseme_*.
 // Animasi Idle diambil dari animations.glb (nama tulang sama dengan avatar).
-const ANIMATIONS_URL = '/models/animations.glb'
+const ANIMATIONS_URL = '/avatar/animations.glb'
 // Bicara dengan gestur kesal (Ready Player Me), dipakai saat ekspresi 'tense'.
 const TENSE_TALK_URL = '/animations/M_Talking_Variations_006.glb'
 const TENSE_TALK = 'M_Talking_Variations_006'
@@ -25,14 +25,18 @@ const MIRROR = new Quaternion()
 // Talking_0 menoleh 5–12° ke satu sisi dan Talking_2 memutar badan 19–27°: klien tampak tidak menghadap konselor.
 // Talking_1 menoleh seimbang kiri-kanan, jadi hanya itu yang dipakai untuk bicara biasa.
 const TALKING = 'Talking_1'
-// Ekspresi wajah (morph ARKit) per label dari backend. Bobot sedang agar tetap bisa bicara di atasnya.
+// Ekspresi wajah (morph ARKit) per label dari backend. Alis dan mata dibuat tegas sebagai pembeda; bentuk
+// mulut lebih ringan karena harus berbagi dengan lip-sync.
 const EXPRESSIONS = {
   neutral: {},
-  happy: { mouthSmileLeft: 0.4, mouthSmileRight: 0.4, cheekSquintLeft: 0.25, cheekSquintRight: 0.25, eyeSquintLeft: 0.1, eyeSquintRight: 0.1 },
-  sad: { browInnerUp: 0.55, mouthFrownLeft: 0.45, mouthFrownRight: 0.45, eyeLookDownLeft: 0.2, eyeLookDownRight: 0.2, mouthShrugLower: 0.2 },
-  anxious: { browInnerUp: 0.45, eyeWideLeft: 0.25, eyeWideRight: 0.25, mouthPressLeft: 0.3, mouthPressRight: 0.3, mouthStretchLeft: 0.1, mouthStretchRight: 0.1 },
-  tense: { browDownLeft: 0.5, browDownRight: 0.5, eyeSquintLeft: 0.3, eyeSquintRight: 0.3, mouthPressLeft: 0.4, mouthPressRight: 0.4, noseSneerLeft: 0.15, noseSneerRight: 0.15 },
+  happy: { mouthSmileLeft: 0.65, mouthSmileRight: 0.65, cheekSquintLeft: 0.5, cheekSquintRight: 0.5, eyeSquintLeft: 0.25, eyeSquintRight: 0.25, browOuterUpLeft: 0.2, browOuterUpRight: 0.2 },
+  sad: { browInnerUp: 0.9, mouthFrownLeft: 0.7, mouthFrownRight: 0.7, mouthShrugLower: 0.3, eyeLookDownLeft: 0.4, eyeLookDownRight: 0.4, eyeSquintLeft: 0.15, eyeSquintRight: 0.15 },
+  anxious: { browInnerUp: 0.7, browOuterUpLeft: 0.45, browOuterUpRight: 0.45, eyeWideLeft: 0.6, eyeWideRight: 0.6, mouthStretchLeft: 0.35, mouthStretchRight: 0.35, mouthPressLeft: 0.2, mouthPressRight: 0.2 },
+  tense: { browDownLeft: 0.9, browDownRight: 0.9, eyeSquintLeft: 0.55, eyeSquintRight: 0.55, noseSneerLeft: 0.4, noseSneerRight: 0.4, mouthPressLeft: 0.55, mouthPressRight: 0.55, mouthFrownLeft: 0.25, mouthFrownRight: 0.25 },
 }
+// Bobot ekspresi setelah selesai bicara (raut melunak, tidak hilang), dan pengali bentuk mulut saat bicara.
+const RESTING_EXPRESSION = 0.35
+const SPEAKING_MOUTH = 0.6
 const FACE_MORPHS = [...new Set(Object.values(EXPRESSIONS).flatMap(Object.keys))]
 
 function setMorph(meshes, name, value) {
@@ -153,10 +157,11 @@ function Avatar({ url, getSpeech, expression }) {
         .rotateY(Math.sin(t * 1.2) * 0.02 * talk.current)
     }
 
-    // Ekspresi berpindah perlahan (~1 detik) agar tidak terlihat melompat.
+    // Ekspresi penuh selama bicara, lalu melunak. Berpindah perlahan (~1 detik) agar tidak melompat.
     const preset = EXPRESSIONS[expression] || EXPRESSIONS.neutral
     for (const name of FACE_MORPHS) {
-      face.current[name] = approach(face.current[name], preset[name] ?? 0, 3, delta)
+      const strength = !speech ? RESTING_EXPRESSION : name.startsWith('mouth') ? SPEAKING_MOUTH : 1
+      face.current[name] = approach(face.current[name], (preset[name] ?? 0) * strength, 3, delta)
       setMorph(meshes, name, face.current[name])
     }
 

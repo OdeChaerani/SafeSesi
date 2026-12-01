@@ -119,7 +119,7 @@ function SimulationRoom({ session, user, onEnded }) {
   const [isEnding, setIsEnding] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(() => Math.floor(timelineStart / 1000))
   const [voiceError, setVoiceError] = useState(null)
-  // Ekspresi wajah avatar dari respons giliran terakhir (label kasar dari backend, bukan Client State)
+  // Ekspresi wajah avatar untuk ucapan yang sedang/terakhir disampaikan (label kasar dari backend, bukan Client State)
   const [clientExpression, setClientExpression] = useState('neutral')
   const voice = useClientVoice()
   const { toasts, addToast, dismissToast } = useToasts()
@@ -144,7 +144,7 @@ function SimulationRoom({ session, user, onEnded }) {
 
   // Menampilkan jawaban klien di transkrip. Bila suara klien diputar, teks muncul mengikuti suaranya
   // (waktu per huruf dari ElevenLabs); bila suara gagal atau menunggu izin autoplay, memakai efek ketik.
-  const showClientResponse = (fullText, turnNo) => {
+  const showClientResponse = (fullText, turnNo, expression) => {
     typingTimerRef.current?.()
     typingTimerRef.current = null
 
@@ -203,13 +203,19 @@ function SimulationRoom({ session, user, onEnded }) {
       typingTimerRef.current = () => cancelAnimationFrame(raf)
     }
 
+    // Raut baru dipasang bersamaan dengan suara (atau teks, bila suara tidak diputar), bukan saat balasan tiba.
+    const present = (show) => {
+      setClientExpression(expression)
+      show()
+    }
+
     setVoiceError(null)
     getClientAudio(sessionId, turnNo)
       .then((speech) => isOpenRef.current && voice.speak({ ...speech, text: fullText }))
-      .then((playing) => (playing ? followVoice() : typewriter()))
+      .then((playing) => present(playing ? followVoice : typewriter))
       .catch((err) => {
         setVoiceError(err.message)
-        typewriter()
+        present(typewriter)
       })
   }
 
@@ -237,8 +243,7 @@ function SimulationRoom({ session, user, onEnded }) {
     try {
       const data = await sendTurn(sessionId, { content: text, ...turn, sent_ms: sentMs })
       lastSentRef.current = sentMs
-      setClientExpression(data.expression || 'neutral')
-      showClientResponse(data.content, data.turn_no)
+      showClientResponse(data.content, data.turn_no, data.expression || 'neutral')
       return true
     } catch (err) {
       // Balasan bisa hilang di jalan padahal giliran sudah tersimpan: cek server agar tidak terkirim dua kali.
