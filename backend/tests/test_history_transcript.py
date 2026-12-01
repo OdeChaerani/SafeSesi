@@ -176,9 +176,10 @@ class TestTranscript(BaseTestCase):
         self.conn = self.create_mock_connection()
         self.session = {**self.get_sample_session(session_id=5, student_id=STUDENT), "class_id": None, "parent_session_id": None,
                         "status": "completed", "started_at": NOW, "ended_at": NOW, "duration_seconds": 540, "scenario_id": 1}
-        # baris dari DB membawa kolom tambahan; transkrip hanya boleh meneruskan 3 field
+        # baris dari DB membawa kolom tambahan; transkrip hanya boleh meneruskan 5 field
         self.turns = [
             {"id": 1, "session_id": 5, "turn_no": 1, "speaker": "counselor", "content": "Halo", "start_ms": 0, "end_ms": 900,
+             "input_mode": "text",
              "created_at": NOW, "word_timestamps": [{"word": "Halo"}], "internal_state": {"emotion_type": "cemas"}},
             {"id": 2, "session_id": 5, "turn_no": 2, "speaker": "client", "content": "Pagi, Kak.", "start_ms": 1000, "end_ms": 2000,
              "created_at": NOW},
@@ -196,13 +197,14 @@ class TestTranscript(BaseTestCase):
             self.call(user, **kw)
         return ctx.exception.status_code
 
-    def test_owner_gets_speaker_and_content_only(self):
+    def test_owner_gets_turn_text_time_and_input_mode_only(self):
         res = self.call(self.get_sample_user(user_id=STUDENT))
         body = TranscriptResponse.model_validate(res).model_dump(mode="json")
         self.assertEqual(body["turns"], [
-            {"turn_no": 1, "speaker": "counselor", "content": "Halo"},
-            {"turn_no": 2, "speaker": "client", "content": "Pagi, Kak."},
+            {"turn_no": 1, "speaker": "counselor", "content": "Halo", "start_ms": 0, "input_mode": "text"},
+            {"turn_no": 2, "speaker": "client", "content": "Pagi, Kak.", "start_ms": 1000, "input_mode": None},
         ])
+        self.assertEqual(set(res["turns"][0]), {"turn_no", "speaker", "content", "start_ms", "input_mode"})
         self.assertEqual(body["session"]["scenario"]["client_name"], "Nadia Maharani")
 
     def test_transcript_has_no_client_state_or_hidden_data(self):

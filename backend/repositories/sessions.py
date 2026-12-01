@@ -61,6 +61,16 @@ async def get_session_by_id(conn: asyncpg.Connection, session_id: int) -> dict[s
     return res
 
 
+async def has_continuation(conn: asyncpg.Connection, session_id: int) -> bool:
+    """True bila sesi sudah punya sesi lanjutan yang belum dihapus. Panggil di dalam transaksi."""
+    # Baris induk dikunci sampai transaksi selesai, agar dua permintaan bersamaan tidak sama-sama lolos.
+    await conn.execute("SELECT 1 FROM sessions WHERE id = $1 FOR UPDATE", session_id)
+    return await conn.fetchval(
+        "SELECT EXISTS (SELECT 1 FROM sessions WHERE parent_session_id = $1 AND deleted_at IS NULL)",
+        session_id,
+    )
+
+
 def active_duration_seconds(last_turn_end_ms: int, ended_ms: int, wall_ms: int) -> int:
     """Durasi sesi = titik akhir garis waktu aktif, bukan ended_at - started_at.
 

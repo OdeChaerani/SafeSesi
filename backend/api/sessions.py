@@ -16,7 +16,13 @@ from repositories.scenarios import (
 )
 from repositories.classes import get_class
 from repositories.evaluations import get_evaluation_by_session
-from repositories.sessions import create_session, end_session, get_session_by_id, list_student_sessions
+from repositories.sessions import (
+    create_session,
+    end_session,
+    get_session_by_id,
+    has_continuation,
+    list_student_sessions,
+)
 from repositories.topics import (
     copy_topic_notes_from_parent,
     create_session_topics_from_snapshot,
@@ -140,6 +146,12 @@ async def create_new_session(
             source = await _load_source_session(
                 conn, payload.parent_session_id, user, payload.scenario_id, need_completed=True, label="Sesi lanjutan"
             )
+            # Riwayat tiap percobaan linear (Steenstra dkk., 2025: klien hanya menerima sesi terakhir).
+            if await has_continuation(conn, source["id"]):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Sesi ini sudah punya sesi lanjutan. Hanya sesi terakhir dalam satu percobaan yang bisa dilanjutkan.",
+                )
         elif payload.mode == "repeat" and payload.repeat_of_session_id:
             source = await _load_source_session(
                 conn, payload.repeat_of_session_id, user, payload.scenario_id, need_completed=False, label="Sesi yang diulang"
@@ -235,7 +247,7 @@ async def get_session_transcript(
     user: dict[str, Any] = Depends(get_current_user),
     conn: asyncpg.Connection = Depends(get_db),
 ) -> Any:
-    """Transkrip sesi: pembicara dan isi tiap giliran saja. Client State dan data internal tidak dikirim.
+    """Transkrip sesi: pembicara, isi, waktu, dan jenis input tiap giliran. Client State dan data internal tidak dikirim.
 
     Aturan akses sama dengan detail sesi: mahasiswa pemilik, atau dosen kelas yang mengelola sesi itu.
     """
@@ -264,7 +276,9 @@ async def get_session_transcript(
                 session.get("scenario_snapshot") or {}, scenario_id=session.get("scenario_id")
             ),
         },
-        "turns": [{"turn_no": t["turn_no"], "speaker": t["speaker"], "content": t["content"]} for t in turns],
+        "turns": [
+            {k: t.get(k) for k in ("turn_no", "speaker", "content", "start_ms", "input_mode")} for t in turns
+        ],
     }
 
 
