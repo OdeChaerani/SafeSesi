@@ -12,13 +12,16 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 from api.evaluations import build_input
+from prompts.prompt_evaluation import behavior_coding_prompts, global_scoring_prompts, turn_labels
 from repositories.evaluations import save_evaluation_results
 from schemas.evaluation import (
     BehaviorCodingOutput,
     FeedbackOutput,
+    GlobalRating,
     GlobalScoringOutput,
     ProcessObservationOutput,
 )
+from pydantic import ValidationError
 from services.evaluation.miti_evaluator import EvaluationError, EvaluationInput, excerpt_matches, run_evaluation
 from services.llm.gemini_client import _record_usage
 
@@ -59,8 +62,8 @@ def coding_from_expected(fx: dict[str, Any]) -> dict[str, Any]:
     return {"turns": turns}
 
 
-def globals_output(score: int = 4, evidence: list[int] | None = None) -> dict[str, Any]:
-    rating = {"reason": "alasan", "evidence_turn_nos": evidence or [1], "score": score}
+def globals_output(score: int = 4, supporting: list[str] | None = None, limiting: list[str] | None = None) -> dict[str, Any]:
+    rating = {"reason": "alasan", "supporting_turns": supporting or ["K01"], "limiting_turns": limiting or [], "score": score}
     return {d: rating for d in ("cultivating_change_talk", "softening_sustain_talk", "partnership", "empathy")}
 
 
@@ -232,6 +235,42 @@ class TestAgentOutputValidation(unittest.IsolatedAsyncioTestCase):
         by_kind = {r[1]: r for r in rows}
         self.assertEqual(by_kind["alternative_response"][7], "penjelasan")
         self.assertIsNone(by_kind["strength"][7])  # penjelasan jenis lain sudah ada di content
+
+    async def test_global_evidence_split_and_unknown_turns_removed(self):  # Rubrik 3.2
+        llm = full_llm()
+        llm.answers[GlobalScoringOutput] = [globals_output(supporting=["K01", "K99"], limiting=["[k02]", "C01", "T3"])]
+        res = await evaluate(llm)
+        g = res.globals["partnership"]
+        self.assertEqual((g["supporting_turn_nos"], g["limiting_turn_nos"]), ([1], [3, 2]))  # label -> turn_no
+        self.assertEqual(res.debug["global_scoring"]["unknown_evidence_turns_removed"]["partnership"], ["K99", "T3"])
+
+    def test_only_global_agent_transcript_uses_ui_labels(self):
+        turns = FIXTURE["turns"]
+        args = (turns, FIXTURE["change_target"], None)
+        _, user = global_scoring_prompts(*args)
+        for tag in ("[K01] COUNSELOR:", "[C01] CLIENT:", "[K07] COUNSELOR:", "[C07] CLIENT:"):
+            self.assertIn(tag, user)
+        self.assertNotIn("[T1]", user)
+        self.assertIn("[T1] COUNSELOR:", behavior_coding_prompts(*args)[1])
+        # penomoran per pembicara mengikuti urutan turn_no, bukan urutan daftar
+        self.assertEqual(turn_labels([{"turn_no": 9, "speaker": "counselor"}, {"turn_no": 2, "speaker": "counselor"},
+                                      {"turn_no": 3, "speaker": "client"}]), {2: "K01", 3: "C01", 9: "K02"})
+
+    async def test_global_evidence_saved_in_two_columns(self):
+        res = await evaluate(full_llm())
+        conn = AsyncMock()
+        conn.transaction = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(), __aexit__=AsyncMock(return_value=False)))
+        await save_evaluation_results(conn, 7, res, {t["turn_no"]: t["turn_no"] for t in FIXTURE["turns"]}, 700)
+        sql, rows = next(c.args for c in conn.executemany.call_args_list if "INSERT INTO miti_globals" in c.args[0])
+        self.assertIn("supporting_turn_nos, limiting_turn_nos", sql)
+        self.assertEqual(rows[0][4:], ([1], []))
+
+    def test_global_rating_schema_order_and_required_lists(self):
+        fields = list(GlobalRating.model_fields)
+        self.assertEqual(fields, ["reason", "supporting_turns", "limiting_turns", "score"])
+        with self.assertRaises(ValidationError):  # skema lama (evidence_turn_nos) ditolak
+            GlobalRating.model_validate({"reason": "r", "evidence_turn_nos": [1], "score": 3})
+        GlobalRating.model_validate({"reason": "r", "supporting_turns": ["K01"], "limiting_turns": [], "score": 3})
 
     async def test_global_score_out_of_range_fails(self):
         llm = full_llm()
