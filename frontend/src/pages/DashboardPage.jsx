@@ -81,7 +81,12 @@ export default function DashboardPage({ user }) {
       />
       <StatCards stats={stats} />
       <ClassActivities classes={classes} onOpenBriefing={openBriefing} />
-      <RecentHistory sessions={sessions} onStartFirst={() => navigate('/latihan-mandiri')} />
+      <RecentHistory
+        sessions={sessions}
+        onStartFirst={() => navigate('/latihan-mandiri')}
+        onOpen={(id) => navigate(`/evaluasi/${id}`)}
+        onSeeAll={() => navigate('/riwayat')}
+      />
     </>
   )
 }

@@ -5,6 +5,7 @@ import DashboardPage from './pages/DashboardPage'
 import CatalogPage from './pages/CatalogPage'
 import BriefingPage from './pages/BriefingPage'
 import SimulationPage from './pages/SimulationPage'
+import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
 import ActivationPage from './pages/ActivationPage'
 import LecturerPage from './pages/LecturerPage'
@@ -208,19 +209,7 @@ function App() {
         element={
           <ProtectedRoute user={user} allowedRoles={['student']}>
             <DashboardLayout user={user} onLogout={handleLogout}>
-              <div className="bg-white p-6 md:p-8 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center justify-center text-center gap-3 py-14">
-                <div className="w-12 h-12 rounded-xl bg-[#ede9fe] text-[#352f55] flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[28px]">
-                    history
-                  </span>
-                </div>
-                <h2 className="text-lg md:text-xl text-[#1e1a34] font-bold">
-                  Riwayat Sesi Konseling
-                </h2>
-                <p className="text-xs md:text-sm text-[#64748b] max-w-md">
-                  Arsip seluruh transkrip percakapan, metrik evaluasi OARS, dan catatan perkembangan klien.
-                </p>
-              </div>
+              <HistoryPage />
             </DashboardLayout>
           </ProtectedRoute>
         }

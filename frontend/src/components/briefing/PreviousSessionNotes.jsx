@@ -12,7 +12,7 @@ const FEEDBACK_LABEL = {
 }
 
 /** Catatan topik (hanya yang terisi, disaring backend) dari sesi yang akan dilanjutkan. */
-export default function PreviousSessionNotes({ sessionId, sessionNumber, onOpenFeedback }) {
+export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFeedback }) {
   const load = useCallback(() => getBriefingTopics(sessionId), [sessionId])
   const { data, error, isLoading, reload } = useRequest(load)
 
@@ -50,7 +50,7 @@ export default function PreviousSessionNotes({ sessionId, sessionNumber, onOpenF
 
   return (
     <section aria-labelledby="catatan-sebelumnya" className="bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-2.5">
-      <h2 id="catatan-sebelumnya" className="text-xs font-bold text-[#1e1a34]">Catatan dari Sesi {sessionNumber}</h2>
+      <h2 id="catatan-sebelumnya" className="text-xs font-bold text-[#1e1a34]">Catatan dari {sessionLabel}</h2>
       {content}
       <div className="flex flex-wrap gap-2 pt-1">
         {!isLoading && !error && (

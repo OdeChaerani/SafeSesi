@@ -4,6 +4,7 @@ import BriefingHeader from '../components/briefing/BriefingHeader'
 import ClientProfileCard from '../components/briefing/ClientProfileCard'
 import DeviceCheckModal from '../components/briefing/DeviceCheckModal'
 import PreviousSessionNotes from '../components/briefing/PreviousSessionNotes'
+import ResumeSessionCard from '../components/briefing/ResumeSessionCard'
 import SessionActionCard from '../components/briefing/SessionActionCard'
 import { ErrorState } from '../components/dashboard/SectionState'
 import Button from '../components/ui/Button'
@@ -51,7 +52,8 @@ function Skeleton() {
   )
 }
 
-function Briefing({ scenarioId, classId }) {
+// resumeId: mode "buka lagi sesi ini" (?sesi=ID). Tidak ada sesi baru yang bisa dibuat dalam mode ini.
+function Briefing({ scenarioId, classId, resumeId }) {
   const navigate = useNavigate()
   // Katalog masih mengirim pilihan awal lewat state navigasi; data skenario selalu dari server.
   const preset = useLocation().state?.scenario
@@ -64,10 +66,18 @@ function Briefing({ scenarioId, classId }) {
   const { toasts, addToast, dismissToast } = useToasts()
 
   const loadBriefing = useCallback(async () => {
-    const [scenario, classes] = await Promise.all([getScenarioBriefing(scenarioId, classId), classId ? getClasses() : []])
-    const klass = classes.find((item) => item.id === classId)
-    if (classId && !klass) throw new Error('Kelas ini tidak terhubung dengan akunmu.')
-    return { scenario, className: klass?.name }
+    try {
+      const [scenario, classes] = await Promise.all([getScenarioBriefing(scenarioId, classId), classId ? getClasses() : []])
+      const klass = classes.find((item) => item.id === classId)
+      if (classId && !klass) throw Object.assign(new Error(), { status: 403 })
+      return { scenario, className: klass?.name }
+    } catch (err) {
+      if (!classId || err.status !== 403) throw err
+      throw new Error(
+        'Kamu tidak punya akses ke skenario ini lewat kelas tersebut, misalnya karena sudah tidak terdaftar di kelas atau skenarionya tidak lagi ditugaskan. Riwayat sesimu tetap bisa dibuka.',
+        { cause: err },
+      )
+    }
   }, [scenarioId, classId])
   const briefing = useRequest(loadBriefing)
 
@@ -87,18 +97,26 @@ function Briefing({ scenarioId, classId }) {
     return (
       <div className="flex flex-col gap-3">
         <ErrorState message={`Briefing tidak bisa dibuka. ${briefing.error.message}`} onRetry={briefing.reload} />
-        <Button variant="outline" icon="arrow_back" onClick={() => navigate('/beranda')} className="self-start min-h-10">
-          Kembali ke beranda
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" icon="arrow_back" onClick={() => navigate('/beranda')} className="min-h-10">
+            Kembali ke beranda
+          </Button>
+          <Button variant="outline" icon="history" onClick={() => navigate('/riwayat')} className="min-h-10">
+            Buka riwayat
+          </Button>
+        </div>
       </div>
     )
   }
 
   const { scenario, className } = briefing.data
-  const completed = history.data?.filter((item) => item.status === 'completed') ?? []
-  const mode = chosenMode === 'continue' && completed.length > 0 ? 'continue' : 'new'
+  // Hanya sesi terakhir tiap percobaan yang bisa dilanjutkan (ditegakkan juga di backend).
+  const continuable = history.data?.filter((item) => item.status === 'completed' && !item.hasNext) ?? []
+  const mode = !resumeId && chosenMode === 'continue' && continuable.length > 0 ? 'continue' : 'new'
+  const resumable = history.data?.find((item) => item.id === resumeId && item.status === 'in_progress')
   const parentId =
-    mode === 'continue' ? (completed.some((item) => item.id === chosenParent) ? chosenParent : completed[0].id) : null
+    mode === 'continue' ? (continuable.some((item) => item.id === chosenParent) ? chosenParent : continuable[0].id) : null
+  const parent = continuable.find((item) => item.id === parentId)
   // Pilihan "lanjutkan" dari katalog belum bisa dipastikan selama riwayat dimuat.
   const isWaitingHistory = chosenMode === 'continue' && history.data === undefined && !history.error
 
@@ -119,6 +137,7 @@ function Briefing({ scenarioId, classId }) {
       openSimulation(created.id)
     } catch (err) {
       addToast('error', `Sesi gagal dibuat. ${err.message}`)
+      if (err.status === 409) history.reload() // sudah dilanjutkan, mis. dari tab lain
       startingRef.current = false
       setIsStarting(false)
       setPending(null) // tutup modal agar pesan galat terlihat
@@ -126,10 +145,11 @@ function Briefing({ scenarioId, classId }) {
   }
 
   const askStart = () => setPending({ type: 'start' })
+  const askResume = (sessionId) => setPending({ type: 'resume', sessionId })
   const confirm = () => (pending.type === 'resume' ? openSimulation(pending.sessionId) : start())
 
   return (
-    <div className="flex flex-col gap-3 w-full max-w-6xl pb-4">
+    <div className="flex flex-col gap-3 w-full pb-4">
       <BriefingHeader title={scenario.title} className={className} onBack={goBack} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
@@ -140,7 +160,7 @@ function Briefing({ scenarioId, classId }) {
               {parentId && (
                 <PreviousSessionNotes
                   sessionId={parentId}
-                  sessionNumber={completed.find((item) => item.id === parentId).number}
+                  sessionLabel={`Percobaan ${parent.attempt} · Sesi ${parent.number}`}
                   onOpenFeedback={(id) => navigate(`/evaluasi/${id}`)}
                 />
               )}
@@ -150,33 +170,50 @@ function Briefing({ scenarioId, classId }) {
 
         <div className="lg:col-span-4">
           <div className="flex flex-col gap-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
+            {resumeId ? (
+              <ResumeSessionCard
+                history={history}
+                session={resumable}
+                isClass={Boolean(classId)}
+                onResume={() => askResume(resumeId)}
+                onOpenHistory={() => navigate('/riwayat')}
+              />
+            ) : (
             <SessionActionCard
               className={className}
               history={history}
-              completed={completed}
+              continuable={continuable}
               mode={mode}
               onModeChange={setChosenMode}
               parentId={parentId}
               onParentChange={setChosenParent}
               activeSessionId={scenario.active_session_id}
-              onResume={(sessionId) => setPending({ type: 'resume', sessionId })}
+              onResume={askResume}
               onStart={askStart}
               isStarting={isStarting || isWaitingHistory}
             />
+            )}
           </div>
         </div>
       </div>
 
       {/* Layar sempit: tombol mulai menempel di bawah agar selalu terjangkau. */}
-      <div className="lg:hidden sticky bottom-3 z-20">
-        <Button iconRight="play_arrow" loading={isStarting || isWaitingHistory} onClick={askStart} className="w-full min-h-12 !shadow-lg">
-          {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
-        </Button>
-      </div>
+      {(!resumeId || resumable) && (
+        <div className="lg:hidden sticky bottom-3 z-20">
+          <Button
+            iconRight="play_arrow"
+            loading={isStarting || isWaitingHistory}
+            onClick={resumeId ? () => askResume(resumeId) : askStart}
+            className="w-full min-h-12 !shadow-lg"
+          >
+            {resumeId ? 'Buka lagi sesi' : isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
+          </Button>
+        </div>
+      )}
 
       {pending && (
         <DeviceCheckModal
-          confirmLabel={pending.type === 'resume' || mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
+          confirmLabel={pending.type === 'resume' ? 'Buka lagi sesi' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
           isStarting={isStarting}
           onConfirm={confirm}
           onClose={() => setPending(null)}
@@ -191,12 +228,21 @@ export default function BriefingPage() {
   const { scenarioId } = useParams()
   const [searchParams] = useSearchParams()
   const classParam = searchParams.get('kelas')
+  const resumeParam = searchParams.get('sesi')
   const navigate = useNavigate()
 
-  if (!isId(scenarioId) || (classParam !== null && !isId(classParam))) {
-    return <InvalidAddress message="Alamat skenario atau kelas tidak valid." onBack={() => navigate('/beranda')} />
+  if (!isId(scenarioId) || [classParam, resumeParam].some((value) => value !== null && !isId(value))) {
+    return <InvalidAddress message="Alamat skenario, kelas, atau sesi tidak valid." onBack={() => navigate('/beranda')} />
   }
   const classId = classParam === null ? null : Number(classParam)
-  // key: pindah skenario atau kelas memulai halaman dengan keadaan bersih.
-  return <Briefing key={`${scenarioId}-${classId}`} scenarioId={Number(scenarioId)} classId={classId} />
+  const resumeId = resumeParam === null ? null : Number(resumeParam)
+  // key: pindah skenario, kelas, atau sesi memulai halaman dengan keadaan bersih.
+  return (
+    <Briefing
+      key={`${scenarioId}-${classId}-${resumeId}`}
+      scenarioId={Number(scenarioId)}
+      classId={classId}
+      resumeId={resumeId}
+    />
+  )
 }

@@ -2,6 +2,7 @@ import { formatDateTime, formatDuration } from '../../utils/format'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 import Collapse from '../ui/Collapse'
+import PrivacyNote from './PrivacyNote'
 
 const MODES = [
   { value: 'new', label: 'Dari awal' },
@@ -60,16 +61,13 @@ function SessionList({ sessions, selectedId, onSelect }) {
             />
             <span className="flex-1 min-w-0">
               <span className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#1e1a34]">Sesi {item.number}</span>
+                <span className="text-xs font-bold text-[#1e1a34]">Percobaan {item.attempt} · Sesi {item.number}</span>
                 {index === 0 && <Badge>Terbaru</Badge>}
               </span>
               <span className="block text-[11px] text-slate-600">
                 {formatDateTime(item.started_at)}
                 {item.duration_seconds != null && ` · ${formatDuration(item.duration_seconds)}`}
               </span>
-              {item.parentNumber && (
-                <span className="block text-[11px] text-slate-600">Lanjutan dari Sesi {item.parentNumber}</span>
-              )}
             </span>
           </label>
         ))}
@@ -80,12 +78,13 @@ function SessionList({ sessions, selectedId, onSelect }) {
 
 /**
  * Pilihan mode, sesi yang dilanjutkan, privasi, dan tombol mulai.
- * history = hasil useRequest riwayat pada konteks ini; completed = sesi selesai (terbaru dulu).
+ * history = hasil useRequest riwayat pada konteks ini; continuable = sesi terakhir tiap percobaan yang
+ * sudah selesai (terbaru dulu).
  */
 export default function SessionActionCard({
   className,
   history,
-  completed,
+  continuable,
   mode,
   onModeChange,
   parentId,
@@ -95,11 +94,12 @@ export default function SessionActionCard({
   onStart,
   isStarting,
 }) {
-  const hasCompleted = completed.length > 0
+  const canContinue = continuable.length > 0
 
-  let hint = mode === 'continue' ? 'Meneruskan dari akhir sesi yang dipilih.' : 'Dari kondisi awal skenario.'
+  let hint =
+    mode === 'continue' ? 'Hanya sesi terakhir tiap percobaan yang bisa dilanjutkan.' : 'Dari kondisi awal skenario.'
   if (history.data === undefined) hint = history.error ? 'Riwayat sesi belum bisa dimuat.' : 'Memeriksa riwayat sesi...'
-  else if (!hasCompleted) hint = 'Belum ada sesi selesai untuk dilanjutkan.'
+  else if (!canContinue) hint = 'Belum ada sesi yang bisa dilanjutkan.'
 
   return (
     <section aria-labelledby="mulai-latihan" className="ss-fade-up bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-2.5">
@@ -114,7 +114,7 @@ export default function SessionActionCard({
         </div>
       )}
 
-      <ModeSwitch mode={mode} onChange={onModeChange} canContinue={hasCompleted} />
+      <ModeSwitch mode={mode} onChange={onModeChange} canContinue={canContinue} />
       <p className="text-[11px] text-slate-600">{hint}</p>
 
       {history.error && history.data === undefined && (
@@ -123,17 +123,11 @@ export default function SessionActionCard({
         </Button>
       )}
 
-      <Collapse open={mode === 'continue' && hasCompleted}>
-        <SessionList sessions={completed} selectedId={parentId} onSelect={onParentChange} />
+      <Collapse open={mode === 'continue' && canContinue}>
+        <SessionList sessions={continuable}selectedId={parentId} onSelect={onParentChange} />
       </Collapse>
 
-      {/* Harus sama dengan aturan akses backend (api/deps.py). */}
-      <p className="flex items-center gap-1.5 text-[11px] text-slate-700">
-        <span className="material-symbols-outlined text-[16px] text-[#352f55] shrink-0" aria-hidden="true">
-          {className ? 'visibility' : 'lock'}
-        </span>
-        {className ? 'Terlihat olehmu dan dosen kelas ini.' : 'Hanya kamu yang bisa melihat sesi ini.'}
-      </p>
+      <PrivacyNote isClass={Boolean(className)} />
 
       <Button size="sm" iconRight="play_arrow" loading={isStarting} onClick={onStart} className="hidden lg:inline-flex w-full min-h-9">
         {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
