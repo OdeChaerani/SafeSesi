@@ -1,14 +1,12 @@
 import { useContext } from 'react'
 import { formatClock } from '../../utils/format'
 import {
-  EXPRESSION_COLOR as COLOR, expressionShares, faceSegments, sessionSpanMs, summarySentence, swimlane, visiblePercent,
+  EXPRESSION_COLOR as COLOR, capitalize, expressionShares, faceSegments, sessionSpanMs, summarySentence, swimlane, visiblePercent,
 } from '../../utils/observationView'
 import { labelFor } from '../../utils/turnLabels'
 import { EvidenceContext } from './evidenceContext'
 import { LABEL_OF } from '../../services/face/labels'
 import Card, { EmptyNote } from './Card'
-
-const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
 function Dot({ color, size = 'h-2.5 w-2.5' }) {
   return <span className={`${size} inline-block rounded-full align-middle`} style={{ background: color }} aria-hidden="true" />
@@ -42,7 +40,7 @@ function Swimlane({ segments, turns, span, shares }) {
           {lanes.map((e) => (
             <span key={e} data-lane={e} style={{ height: LANE_H }} className="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-slate-700">
               <Dot color={COLOR[e]} />
-              {cap(LABEL_OF[e])}
+              {capitalize(LABEL_OF[e])}
               {percentOf[e] != null && <span className="text-[10px] tabular-nums text-slate-500">{percentOf[e]}%</span>}
             </span>
           ))}
@@ -63,7 +61,7 @@ function Swimlane({ segments, turns, span, shares }) {
             <span
               key={i}
               data-bar={b.expression}
-              title={`${cap(LABEL_OF[b.expression])} ${formatClock(b.startMs)}–${formatClock(b.endMs)}`}
+              title={`${capitalize(LABEL_OF[b.expression])} ${formatClock(b.startMs)}–${formatClock(b.endMs)}`}
               className="ss-grow-x absolute rounded"
               style={{ animationDelay: `${Math.min(i * 90, 450)}ms`, left: `${at(b.startMs)}%`, width: `${at(b.endMs) - at(b.startMs)}%`, minWidth: 4, top: lanes.indexOf(b.expression) * LANE_H + (LANE_H - BAR_H) / 2, height: BAR_H, background: COLOR[b.expression] }}
               aria-hidden="true"
