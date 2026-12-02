@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import useFaceObservation from '../../hooks/useFaceObservation'
 import AvatarErrorBoundary from './AvatarErrorBoundary'
 import CameraPreview from './CameraPreview'
 import ToolbarDropdown from './ToolbarDropdown'
@@ -10,6 +11,15 @@ import tableImage from '../../assets/table.png' // lapisan transparan seukuran l
 
 // Three.js cukup besar; dimuat terpisah hanya di halaman simulasi.
 const ClientAvatar = lazy(() => import('./ClientAvatar'))
+
+// Pengamatan wajah bersifat tambahan: latihan tetap berjalan bila kamera ditolak atau model gagal dimuat.
+const FACE_STATUS_TEXT = {
+  idle: 'Pengamatan ekspresi wajah belum aktif.',
+  loading: 'Menyiapkan pengamatan ekspresi wajah...',
+  on: 'Pengamatan ekspresi wajah aktif. Gambar tidak dikirim; hanya label ekspresinya.',
+  denied: 'Kamera tidak diizinkan, jadi ekspresi wajah tidak diamati.',
+  error: 'Pengamatan ekspresi wajah tidak bisa dijalankan. Latihan tetap berjalan.',
+}
 
 export default function VirtualClientStage({
   client,
@@ -25,6 +35,8 @@ export default function VirtualClientStage({
   const [isTranscriptOpen, setIsTranscriptOpen] = useState(true)
   const [isCamPreviewOpen, setIsCamPreviewOpen] = useState(true)
   const [isCamActive, setIsCamActive] = useState(true)
+  const [camera, setCamera] = useState(null)
+  const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera })
 
   const [inputText, setInputText] = useState('')
   const handleSubmit = async (e) => {
@@ -86,13 +98,13 @@ export default function VirtualClientStage({
             open={isCamPreviewOpen}
             onToggle={() => setIsCamPreviewOpen((prev) => !prev)}
             width="w-52"
-            keepMounted // kamera tetap menyala saat dropdown ditutup (untuk pengamatan ekspresi nanti)
+            keepMounted // kamera tetap menyala saat dropdown ditutup (untuk pengamatan ekspresi)
             indicator={<span className={`w-1.5 h-1.5 rounded-full ${isCamActive ? 'bg-emerald-500' : 'bg-slate-300'}`} />}
           >
           {/* Video Preview Box: hanya pratinjau, tidak direkam */}
           <div className="w-full h-28 rounded-lg bg-slate-100 flex items-center justify-center relative overflow-hidden mb-2">
             {isCamActive ? (
-              <CameraPreview />
+              <CameraPreview onCamera={setCamera} />
             ) : (
               <span className="material-symbols-outlined text-lg text-slate-400">
                 videocam_off
@@ -111,6 +123,9 @@ export default function VirtualClientStage({
             </span>
             <span>{isCamActive ? 'Kamera Aktif' : 'Kamera Mati'}</span>
           </button>
+          <p aria-live="polite" className="mt-1.5 text-[10px] leading-snug text-slate-500">
+            {FACE_STATUS_TEXT[faceStatus]}
+          </p>
           </ToolbarDropdown>
         </div>
       </div>

@@ -1,25 +1,83 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useRequest } from '../../hooks/useRequest'
 import { getObservations } from '../../services/sessions'
+import { sessionSpanMs, standoutTurns, voiceSummarySentences } from '../../utils/observationView'
+import { formatClock } from '../../utils/format'
 import { labelFor } from '../../utils/turnLabels'
 import { ErrorState } from '../dashboard/SectionState'
-import { TurnChips } from './Evidence'
+import Card, { EmptyNote } from './Card'
+import FaceSection from './FaceSection'
+import ObservationNote from './ObservationNote'
+import StandoutMoments from './StandoutMoments'
 
 const num = (v, digits) => v.toLocaleString('id-ID', { maximumFractionDigits: digits })
 
 // Hanya deskripsi dan perbandingan dengan diri sendiri; tanpa penilaian baik/buruk (Rubrik 2.6).
 const MEASURES = [
-  { key: 'speaking_rate', ratio: 'rate_ratio', icon: 'speed', title: 'Kecepatan bicara', unit: 'suku kata/detik', digits: 1 },
-  { key: 'mean_pitch', ratio: 'pitch_ratio', icon: 'graphic_eq', title: 'Tinggi-rendah nada', unit: 'Hz', digits: 0 },
-  { key: 'mean_energy', ratio: 'energy_ratio', icon: 'volume_up', title: 'Kekuatan suara terekam', unit: 'RMS', digits: 3 },
+  { key: 'speaking_rate', ratio: 'rate_ratio', icon: 'speed', title: 'Kecepatan bicara', short: 'Kecepatan', unit: 'suku kata/detik', digits: 1 },
+  { key: 'mean_pitch', ratio: 'pitch_ratio', icon: 'graphic_eq', title: 'Tinggi-rendah nada', short: 'Nada', unit: 'Hz', digits: 0 },
+  { key: 'mean_energy', ratio: 'energy_ratio', icon: 'volume_up', title: 'Kekuatan suara terekam', short: 'Kekuatan', unit: 'RMS', digits: 3 },
 ]
 
-const card = 'bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-3'
+const BAR = { counselor: '#352f55', client: '#d4cdf7', highlight: '#f5b51b' }
+const focusRing = 'focus-visible:ring-2 focus-visible:ring-[#f5b51b] outline-none'
 
-/** Pengamatan vokal per giliran, dibandingkan dengan rata-rata mahasiswa sendiri dalam sesi ini. */
-export default function VocalTab({ sessionId, turns, labels }) {
+// Tinggi batang: rasio 1,0 di tengah, 2,0 atau lebih penuh; batang terendah tetap terlihat.
+const barHeight = (ratio) => `${Math.min(100, Math.max(10, (ratio / 2) * 100))}%`
+
+function Legend({ color, children, hollow }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-700">
+      <span className="h-2.5 w-2.5 rounded-full" style={hollow ? { border: `1.5px dashed ${color}` } : { background: color }} aria-hidden="true" />
+      {children}
+    </span>
+  )
+}
+
+function Timeline({ turns, byTurn, measure, highlights, labels }) {
+  const clocks = [turns[0], turns[Math.floor((turns.length - 1) / 2)], turns.at(-1)]
+  return (
+    <div>
+      <div className="relative grid h-32 items-end gap-[3px] overflow-x-auto rounded-xl bg-[#f0f3ff] px-3 pb-2 pt-3" style={{ gridTemplateColumns: `repeat(${turns.length}, minmax(5px, 1fr))` }}>
+        <span className="pointer-events-none absolute inset-x-3 top-1/2 border-t border-dashed border-[#352f55]/25" aria-hidden="true" />
+        {turns.map((turn, index) => {
+          const delay = { animationDelay: `${Math.min(index * 25, 500)}ms` }
+          if (turn.speaker !== 'counselor') {
+            return <span key={turn.turn_no} className="ss-grow-y w-full max-w-[22px] justify-self-center rounded-full" style={{ height: '28%', background: BAR.client, ...delay }} aria-hidden="true" />
+          }
+          const o = byTurn[turn.turn_no]
+          const ratio = o?.usable ? o[measure.ratio] : null
+          const hot = highlights.includes(turn.turn_no)
+          const label = `${labelFor(labels, turn.turn_no)}, ${ratio == null ? 'tidak terukur' : `${measure.title.toLowerCase()} sekitar ${num(ratio, 1)} kali rata-rata sesi`}`
+          return (
+            <span
+              key={turn.turn_no}
+              role="img"
+              title={label}
+              aria-label={label}
+              className="ss-grow-y relative z-10 w-full max-w-[22px] justify-self-center rounded-full transition-[filter] duration-150 hover:brightness-125"
+              style={{
+                ...delay,
+                ...(ratio == null
+                  ? { height: '10%', border: `1.5px dashed ${BAR.counselor}`, background: 'transparent' }
+                  : { height: barHeight(ratio), background: hot ? BAR.highlight : BAR.counselor }),
+              }}
+            />
+          )
+        })}
+      </div>
+      <div className="mt-1 flex justify-between px-1 text-[11px] tabular-nums text-slate-600" aria-hidden="true">
+        {clocks.map((t, i) => <span key={i}>{formatClock(t.start_ms ?? 0)}</span>)}
+      </div>
+    </div>
+  )
+}
+
+/** Tab "Suara & wajah": suara, ekspresi wajah, momen yang menonjol, dan satu catatan di bawah. */
+export default function VocalTab({ sessionId, turns, labels, evaluation }) {
   const load = useCallback(() => getObservations(sessionId), [sessionId])
   const { data, error, reload } = useRequest(load)
+  const [measureKey, setMeasureKey] = useState(MEASURES[0].key)
 
   if (!data) {
     if (error) return <ErrorState message={`Pengamatan suara belum bisa dimuat. ${error.message}`} onRetry={reload} />
@@ -27,75 +85,73 @@ export default function VocalTab({ sessionId, turns, labels }) {
   }
   const { averages, turns: observations, min_turns_for_ratio: minTurns } = data.vocal
   const byTurn = Object.fromEntries(observations.map((o) => [o.turn_no, o]))
-  const mine = turns.filter((t) => t.speaker === 'counselor')
+  const measure = MEASURES.find((m) => m.key === measureKey)
+  const standout = standoutTurns({ vocalRows: observations, faceTurns: data.face?.turns ?? [], turns })
+  const highlights = standout.map((x) => x.turn.turn_no)
+  const summary = voiceSummarySentences(observations, turns, minTurns, (n) => labelFor(labels, n))
+  const span = sessionSpanMs(turns)
 
   return (
     <>
-      <section className={card}>
-        <div>
-          <h2 className="text-sm font-bold text-[#1e1a34]">Rata-rata suaramu di sesi ini</h2>
-          <p className="text-[11px] text-slate-600">Bahan refleksi, tidak memengaruhi skor MITI. Perbandingan hanya dengan dirimu sendiri.</p>
-        </div>
+      <ObservationNote />
+      <Card title="Suara" subtitle={span > 0 ? `Dibanding rata-rata sesi · ${formatClock(span)} durasi sesi` : 'Dibanding rata-rata sesi'} icon="graphic_eq">
         {observations.length === 0 ? (
-          <p className="text-xs text-slate-700">Belum ada pengamatan suara untuk sesi ini. Hanya giliran yang diucapkan yang diukur.</p>
+          <EmptyNote icon="mic_off" title="Belum ada pengamatan suara">Hanya giliran yang diucapkan yang diukur.</EmptyNote>
         ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {MEASURES.map((m) => (
-              <li key={m.key} className="rounded-xl p-3 bg-[#f0f3ff] flex flex-col gap-1">
-                <span className="flex items-center gap-1.5 text-xs font-bold text-[#352f55]">
-                  <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{m.icon}</span>
-                  {m.title}
-                </span>
-                {averages?.[m.key] == null ? (
-                  <span className="text-xs text-slate-700">Butuh minimal {minTurns} giliran yang terukur.</span>
-                ) : (
-                  <span className="text-lg font-bold text-[#1e1a34]">
-                    {num(averages[m.key], m.digits)} <span className="text-[11px] font-semibold text-slate-600">{m.unit}</span>
+          <>
+            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {MEASURES.map((m, index) => (
+                <li key={m.key} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up ss-lift rounded-xl p-3 bg-[#f0f3ff] flex flex-col gap-1">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-[#352f55]">
+                    <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{m.icon}</span>
+                    {m.title}
                   </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="text-[11px] text-slate-600">
-          Kekuatan suara juga dipengaruhi mikrofon, jarak, dan lingkungan. Nada atau kecepatan tidak menunjukkan perasaan atau empati.
-        </p>
-      </section>
+                  {averages?.[m.key] == null ? (
+                    <span className="text-xs text-slate-700">Butuh minimal {minTurns} giliran yang terukur.</span>
+                  ) : (
+                    <span className="text-lg font-bold text-[#1e1a34]">
+                      {num(averages[m.key], m.digits)} <span className="text-[11px] font-semibold text-slate-600">{m.unit}</span>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
 
-      {observations.length > 0 && (
-        <ol className="flex flex-col gap-3">
-          {mine.map((turn) => {
-            const o = byTurn[turn.turn_no]
-            return (
-              <li key={turn.turn_no} className={card}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <TurnChips turnNos={[turn.turn_no]} />
-                  <p className="min-w-0 flex-1 text-xs italic text-slate-700 line-clamp-2" title={turn.content}>“{turn.content}”</p>
-                </div>
-                {!o?.usable ? (
-                  <p className="text-xs text-slate-600">
-                    {o?.note ?? (turn.input_mode === 'text' ? 'Diketik, jadi tidak diukur.' : `Pengamatan ${labelFor(labels, turn.turn_no)} tidak tersedia.`)}
-                  </p>
-                ) : (
-                  <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {MEASURES.map((m) => (
-                      <div key={m.key}>
-                        <dt className="text-[11px] text-slate-600">{m.title}</dt>
-                        <dd className="text-sm font-bold text-[#1e1a34]">
-                          {o[m.key] == null ? 'Tidak tersedia' : `${num(o[m.key], m.digits)} ${m.unit}`}
-                        </dd>
-                        {o[m.ratio] != null && <dd className="text-[11px] text-[#352f55]">sekitar {num(o[m.ratio], 1)} kali rata-ratamu</dd>}
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                {o?.usable && o.note && <p className="text-[11px] text-amber-800">{o.note}</p>}
-              </li>
-            )
-          })}
-        </ol>
-      )}
-      <p className="text-[11px] text-[#d3daea]">Pengamatan ekspresi wajah masih dikembangkan.</p>
+            {summary.length > 0 && (
+              <div className="flex flex-col gap-1" aria-label="Ringkasan suara">
+                {summary.map((sentence) => <p key={sentence} className="text-sm font-semibold text-[#1e1a34]">{sentence}</p>)}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="text-xs text-slate-600">Tinggi batang dibanding rata-rata sesi (garis putus-putus).</p>
+              <div className="flex gap-1" role="group" aria-label="Ukuran yang ditampilkan">
+                {MEASURES.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    aria-pressed={m.key === measureKey}
+                    onClick={() => setMeasureKey(m.key)}
+                    className={`min-h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold transition active:scale-95 ${focusRing} ${m.key === measureKey ? 'bg-[#352f55] text-white' : 'bg-[#ede9fe] text-[#352f55] hover:bg-[#ddd6fe]'}`}
+                  >
+                    {m.short}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Timeline turns={turns} byTurn={byTurn} measure={measure} highlights={highlights} labels={labels} />
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <Legend color={BAR.counselor}>Tuturan konselor</Legend>
+              <Legend color={BAR.client}>Respons klien</Legend>
+              <Legend color={BAR.highlight}>Ada di Momen yang menonjol</Legend>
+              <Legend color={BAR.counselor} hollow>Tidak terukur</Legend>
+            </div>
+          </>
+        )}
+      </Card>
+
+      {data.face && <FaceSection face={data.face} turns={turns} />}
+      <StandoutMoments items={standout} evaluation={evaluation} />
     </>
   )
 }

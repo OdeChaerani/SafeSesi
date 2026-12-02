@@ -76,13 +76,14 @@ function EvidenceDialog({ view, turns, labels, evaluation, clientName, onStep, o
       style={style}
       className="fixed m-0 p-0 right-auto w-[22rem] overflow-y-auto rounded-xl border border-slate-200 bg-white text-left shadow-2xl backdrop:bg-transparent max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:max-h-[80vh] max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:backdrop:bg-black/40"
     >
-      <div className="flex flex-col gap-2 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-bold text-[#1e1a34]">Giliran {label}</p>
-          <button type="button" aria-label="Tutup" onClick={() => ref.current.close()} className={step}>
-            <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">close</span>
-          </button>
-        </div>
+      {/* Judul dan tombol tutup menempel di atas saat isi digulir. */}
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 pb-1.5 pt-2.5">
+        <p className="text-sm font-bold text-[#1e1a34]">Giliran {label}</p>
+        <button type="button" aria-label="Tutup" onClick={() => ref.current.close()} className={step}>
+          <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div className="flex flex-col gap-2 p-3 pt-2">
         {head != null && <p className="text-[11px] text-slate-600">Bagian dari volley giliran {labelFor(labels, head)}; kodenya dihitung di sana.</p>}
         <Bubble turn={counselor} labels={labels} name="Kamu" codes={codes} />
         <Bubble turn={client} labels={labels} name={clientName} />

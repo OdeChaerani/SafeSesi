@@ -5,6 +5,7 @@ from api.admin import router as admin_router
 from api.auth import router as auth_router
 from api.classes import router as classes_router
 from api.evaluations import router as evaluations_router
+from api.face import router as face_router
 from api.scenarios import router as scenarios_router
 from api.sessions import router as sessions_router
 from api.speech import router as speech_router
@@ -19,5 +20,6 @@ api_router.include_router(auth_router)
 api_router.include_router(admin_router)
 api_router.include_router(evaluations_router)
 api_router.include_router(speech_router)
+api_router.include_router(face_router)
 
 __all__ = ["api_router"]

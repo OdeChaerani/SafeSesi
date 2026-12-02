@@ -103,6 +103,9 @@ export default function DeviceCheckModal({ confirmLabel, isStarting, onConfirm, 
         <div>
           <h2 id="cek-perangkat" className="text-base font-bold">Cek kamera dan mikrofon</h2>
           <p className="text-xs text-slate-600">Tidak ada yang direkam atau disimpan di tahap ini.</p>
+          <p className="text-xs text-slate-600">
+            Saat sesi, kamera dipakai untuk mengamati tampilan ekspresi wajahmu. Gambar diproses di browser dan tidak dikirim; yang disimpan hanya label ekspresi, skor, dan waktunya. Kamu tetap bisa berlatih tanpa kamera.
+          </p>
         </div>
 
         <div className="relative aspect-video rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center">

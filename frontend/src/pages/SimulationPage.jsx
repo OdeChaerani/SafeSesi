@@ -8,6 +8,7 @@ import Toasts from '../components/ui/Toasts'
 import { useRequest } from '../hooks/useRequest'
 import { useToasts } from '../hooks/useToasts'
 import useClientVoice from '../hooks/useClientVoice'
+import { flushFaceObservations } from '../hooks/useFaceObservation'
 import { endSession, getSession, sendTurn } from '../services/sessions'
 import { getClientAudio } from '../services/speech'
 
@@ -264,6 +265,7 @@ function SimulationRoom({ session, user, onEnded }) {
     if (!window.confirm('Apakah Anda yakin ingin mengakhiri sesi latihan ini sekarang?')) return
     setIsEnding(true)
     try {
+      await flushFaceObservations().catch(() => {}) // data wajah yang tertunda harus terkirim sebelum sesi ditutup
       await endSession(sessionId, getElapsedMs())
     } catch (err) {
       setIsEnding(false)
