@@ -123,7 +123,7 @@ async def call(module: Any, kwargs: dict[str, Any]) -> tuple[Any, dict[str, Any]
 async def replay(
     fixture: dict[str, Any], codes: list[str], baseline: Any, candidate: Any, pause_s: float
 ) -> list[dict[str, Any]]:
-    from services.simulation.expression import resolve_expression
+    from services.simulation.expression import _ALIASES, resolve_expression_segments
 
     rows = []
     for index, (code, turn_no, kwargs) in enumerate(turn_inputs(fixture, codes)):
@@ -138,17 +138,41 @@ async def replay(
             if label == "acuan":
                 row[label] = {"reply": out, **metric}
             else:
+                segments = resolve_expression_segments(
+                    out,
+                    final_reply=out.reply,
+                    emotion=state["emotion_type"],
+                    discord_present=state["discord_present"],
+                )
+                sentences = getattr(out, "sentences", None) or []
+                raw_labels = (
+                    [s.expression for s in sentences[: len(segments)]]
+                    if sentences
+                    else [out.expression]
+                )
+                resolved_labels = [seg.expression for seg in segments]
+                discord_replaced = sum(
+                    bool(state["discord_present"])
+                    and _ALIASES.get((raw or "").strip().lower(), (raw or "").strip().lower()) == "happy"
+                    and res == "tense"
+                    for raw, res in zip(raw_labels, resolved_labels)
+                )
                 row[label] = {
                     "reply": out.reply,
                     "expression_raw": out.expression,
-                    "expression": resolve_expression(out.expression, state["emotion_type"], state["discord_present"]),
+                    "expression": resolved_labels[0],
+                    "expressions_raw": raw_labels,
+                    "expressions": resolved_labels,
+                    "expression_segments": [seg.model_dump() for seg in segments],
+                    "segmen_diganti_discord": discord_replaced,
                     **metric,
                 }
             if pause_s:
                 await asyncio.sleep(pause_s)  # kuota RPM Gemini
+        expr_display = " -> ".join(row["baru"]["expressions"])
         print(
             f"{code} K{turn_no:02d} acuan {row['acuan']['ms']} ms / {row['acuan']['output_tokens']} tok | "
-            f"baru {row['baru']['ms']} ms / {row['baru']['output_tokens']} tok | {row['baru']['expression_raw']}",
+            f"baru {row['baru']['ms']} ms / {row['baru']['output_tokens']} tok | {expr_display}",
             flush=True,
         )
         rows.append(row)
@@ -167,12 +191,17 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "giliran_diulang": sum(v["calls"] > 1 for v in values),
         }
 
+    all_seg_exprs = [e for r in rows for e in r["baru"].get("expressions", [r["baru"]["expression"]])]
+    segmen_discord = sum(r["baru"].get("segmen_diganti_discord", 0) for r in rows)
     return {
         "giliran": len(rows),
         "acuan": side("acuan"),
         "baru": side("baru"),
         "ekspresi": dict(Counter(r["baru"]["expression"] for r in rows)),
+        "ekspresi_per_kalimat": dict(Counter(all_seg_exprs)),
+        "total_segmen": len(all_seg_exprs),
         "label_diganti_kode": sum((r["baru"]["expression_raw"] or "") != r["baru"]["expression"] for r in rows),
+        "segmen_diganti_discord": segmen_discord,
     }
 
 
@@ -181,7 +210,7 @@ def side_by_side(rows: list[dict[str, Any]]) -> str:
     lines = ["| Sesi | K | Konselor | Balasan acuan | Balasan baru | Ekspresi | Discord |", "|---|---|---|---|---|---|---|"]
     lines += [
         f"| {r['session']} | {r['turn']} | {cell(r['counselor'])} | {cell(r['acuan']['reply'])} | "
-        f"{cell(r['baru']['reply'])} | {r['baru']['expression']} | {'ya' if r['discord'] else ''} |"
+        f"{cell(r['baru']['reply'])} | {' -> '.join(r['baru'].get('expressions', [r['baru']['expression']]))} | {'ya' if r['discord'] else ''} |"
         for r in rows
     ]
     return "\n".join(lines) + "\n"
@@ -191,6 +220,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sessions", nargs="+", default=DEFAULT_SESSIONS)
     parser.add_argument("--baseline-ref", default=DEFAULT_BASELINE_REF, help="commit acuan (versi sebelum perubahan)")
+    parser.add_argument("--expression-mode", choices=["single", "per_sentence"], default=None, help="timpa EXPRESSION_MODE dari config")
     parser.add_argument("--pause-s", type=float, default=4.0, help="jeda antarpanggilan (kuota)")
     parser.add_argument("--dry-run", action="store_true", help="hitung rencana panggilan tanpa memanggil Gemini")
     return parser.parse_args(argv)
@@ -198,21 +228,30 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    from core.config import get_settings
+
+    settings = get_settings()
+    if args.expression_mode is not None:
+        settings.EXPRESSION_MODE = args.expression_mode
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
     baseline = load_baseline(args.baseline_ref)
     turns = sum(1 for _ in turn_inputs(fixture, args.sessions))
     if args.dry_run:
-        print(f"{turns} giliran dari {len(args.sessions)} sesi = {turns * 2} panggilan Gemini (tidak dijalankan).")
+        print(
+            f"{turns} giliran dari {len(args.sessions)} sesi = {turns * 2} panggilan Gemini "
+            f"(EXPRESSION_MODE={settings.EXPRESSION_MODE}, tidak dijalankan)."
+        )
         return
 
-    from core.config import get_settings
     from services.simulation import responder
 
-    settings = get_settings()
-    print(f"Model B: {settings.GEMINI_MODEL_RESPONDER} | thinking budget: {settings.GEMINI_THINKING_BUDGET_RESPONDER}")
+    print(
+        f"Model B: {settings.GEMINI_MODEL_RESPONDER} | thinking budget: {settings.GEMINI_THINKING_BUDGET_RESPONDER} "
+        f"| EXPRESSION_MODE: {settings.EXPRESSION_MODE}"
+    )
     rows = asyncio.run(replay(fixture, args.sessions, baseline, responder, args.pause_s))
     summary = summarize(rows)
-    stem = RESULTS_DIR / f"{datetime.now():%Y%m%d-%H%M%S}_replay_responder"
+    stem = RESULTS_DIR / f"{datetime.now():%Y%m%d-%H%M%S}_replay_responder_{settings.EXPRESSION_MODE}"
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     stem.with_suffix(".json").write_text(
         json.dumps({"baseline_ref": args.baseline_ref, "summary": summary, "rows": rows}, ensure_ascii=False, indent=1),

@@ -27,15 +27,12 @@ logger = logging.getLogger("safesesi.speech")
 
 async def _vocal_token(session_id: int, audio: bytes, words: list[dict[str, Any]], text: str) -> str | None:
     """Ukur suara selagi audio masih di memori. Gagal mengukur tidak menggagalkan transkripsi."""
-    t0 = time.perf_counter()
     try:
         measures = await asyncio.to_thread(measure_vocal, audio, words, text)
     except Exception:
         logger.exception("Pengamatan vokal sesi #%s gagal", session_id)
         measures = {"speaking_rate": None, "mean_pitch": None, "mean_energy": None, "usable": False,
                     "note": "Rekaman tidak bisa dianalisis."}
-    finally:
-        log_speech_timing("vocal", session_id, _elapsed_ms(t0))
     return create_vocal_token(session_id, text, measures, get_settings())
 
 
@@ -62,7 +59,11 @@ async def transcribe_counselor_audio(
 
     Audio hanya ada di memori selama permintaan ini dan tidak disimpan (BRD 7.1 no. 7).
     """
+    t_total = time.perf_counter()
+    stages: dict[str, float] = {}
+    t_load = time.perf_counter()
     session = await _load_session(conn, session_id)
+    stages["load_session"] = _elapsed_ms(t_load)
     ensure_session_owner(session, user)  # hanya mahasiswa pemilik yang mengirim suara ke sesinya
     if session["status"] == "completed":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sesi latihan ini sudah selesai.")
@@ -72,22 +73,43 @@ async def transcribe_counselor_audio(
     if int(request.headers.get("content-length") or 0) > MAX_AUDIO_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Rekaman terlalu panjang.")
 
+    t_body = time.perf_counter()
     audio = await request.body()
-    t0 = time.perf_counter()
+    stages["read_body"] = _elapsed_ms(t_body)
+
     kind = "stt_preview" if preview else "stt"
+    status_str = "ok"
+    error_name: str | None = None
+    words_count: int | None = None
     try:
-        transcript = await transcribe(audio, content_type, get_settings())
+        t_stt = time.perf_counter()
+        try:
+            transcript = await transcribe(audio, content_type, get_settings())
+        finally:
+            stages["stt_api"] = _elapsed_ms(t_stt)
+        words_count = len(transcript.words)
+        result = {"text": transcript.text, "words": transcript.words, "duration_ms": transcript.duration_ms}
+        if not preview:
+            t_vocal = time.perf_counter()
+            result["vocal_token"] = await _vocal_token(session_id, audio, transcript.words, transcript.text)
+            stages["vocal"] = _elapsed_ms(t_vocal)
+        return result
     except UnusableAudioError as exc:
+        status_str = "unusable"
+        error_name = type(exc).__name__
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
     except SpeechServiceError as exc:
+        status_str = "error"
+        error_name = type(exc).__name__
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f"Layanan pengenalan suara bermasalah: {exc}") from exc
     finally:
         # preview = teks sementara selama merekam (dikirim berkala), bukan transkrip giliran.
-        log_speech_timing(kind, session_id, _elapsed_ms(t0), audio_kb=round(len(audio) / 1024, 1))
-    result = {"text": transcript.text, "words": transcript.words, "duration_ms": transcript.duration_ms}
-    if not preview:
-        result["vocal_token"] = await _vocal_token(session_id, audio, transcript.words, transcript.text)
-    return result
+        extra: dict[str, Any] = {"audio_kb": round(len(audio) / 1024, 1), "status": status_str}
+        if words_count is not None:
+            extra["words"] = words_count
+        if error_name is not None:
+            extra["error"] = error_name
+        log_speech_timing(kind, session_id, _elapsed_ms(t_total), stages=stages, **extra)
 
 
 @router.get("/{session_id}/turns/{turn_no}/audio")
@@ -101,25 +123,50 @@ async def client_turn_audio(
 
     Hanya teks giliran klien yang tersimpan yang disintesis, bukan teks bebas.
     """
+    t_total = time.perf_counter()
+    stages: dict[str, float] = {}
+
+    t_load = time.perf_counter()
     session = await _load_session(conn, session_id)
+    stages["load_session"] = _elapsed_ms(t_load)
     await ensure_can_view_session(conn, session, user)
+
+    t_turn = time.perf_counter()
     turn = await get_turn(conn, session_id, turn_no)
+    stages["load_turn"] = _elapsed_ms(t_turn)
     if not turn or turn["speaker"] != "client":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Giliran klien tidak ditemukan.")
     snapshot = session.get("scenario_snapshot") or {}
     if isinstance(snapshot, str):
         snapshot = json.loads(snapshot)
 
-    t0 = time.perf_counter()
+    status_str = "ok"
+    error_name: str | None = None
+    audio_kb: float | None = None
     try:
-        speech = await synthesize(turn["content"], (snapshot.get("persona") or {}).get("gender"), get_settings())
+        t_tts = time.perf_counter()
+        try:
+            speech = await synthesize(turn["content"], (snapshot.get("persona") or {}).get("gender"), get_settings())
+        finally:
+            stages["tts_api"] = _elapsed_ms(t_tts)
+        t_encode = time.perf_counter()
+        body = {
+            "audio_base64": base64.b64encode(speech.audio).decode("ascii"),
+            "visemes": speech.visemes,
+            "char_end_ms": speech.char_end_ms,
+        }
+        payload = json.dumps(body)
+        stages["encode"] = _elapsed_ms(t_encode)
+        audio_kb = round(len(speech.audio) / 1024, 1)
+        return Response(content=payload, media_type="application/json", headers={"Cache-Control": "private, max-age=3600"})
     except SpeechServiceError as exc:
+        status_str = "error"
+        error_name = type(exc).__name__
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f"Suara klien tidak tersedia: {exc}") from exc
     finally:
-        log_speech_timing("tts", session_id, _elapsed_ms(t0), turn_no=turn_no, chars=len(turn["content"]))
-    body = {
-        "audio_base64": base64.b64encode(speech.audio).decode("ascii"),
-        "visemes": speech.visemes,
-        "char_end_ms": speech.char_end_ms,
-    }
-    return Response(content=json.dumps(body), media_type="application/json", headers={"Cache-Control": "private, max-age=3600"})
+        extra: dict[str, Any] = {"turn_no": turn_no, "chars": len(turn["content"]), "status": status_str}
+        if audio_kb is not None:
+            extra["audio_kb"] = audio_kb
+        if error_name is not None:
+            extra["error"] = error_name
+        log_speech_timing("tts", session_id, _elapsed_ms(t_total), stages=stages, **extra)

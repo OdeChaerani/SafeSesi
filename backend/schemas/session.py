@@ -13,17 +13,60 @@ _MAX_MS = 2_147_483_647  # kolom turns.start_ms/end_ms bertipe integer
 Expression = Literal["neutral", "happy", "sad", "anxious", "tense"]
 
 
-class ClientReply(BaseModel):
-    """Structured output Peran B: ucapan dan raut wajahnya dalam satu panggilan.
+class ReplySentence(BaseModel):
+    """Satu kalimat balasan Peran B dengan penalaran singkat sebelum label ekspresi."""
 
-    Urutan field sengaja: teks dulu, lalu ekspresi yang cocok dengan teks itu. expression bertipe teks
-    bebas agar label yang tidak dikenal tidak menggagalkan balasan; validasinya di Python.
-    """
+    text: str = Field(..., description="Satu kalimat ucapan klien, hanya kata-kata yang diucapkan")
+    expression_reason: str = Field(
+        default="",
+        description="Alasan singkat raut wajah kalimat ini, maksimal 8 kata, ditulis sebelum label",
+    )
+    expression: str | None = Field(
+        default=None, description="Raut wajah kalimat ini: neutral, happy, sad, anxious, atau tense"
+    )
+
+
+class ClientReplySingle(BaseModel):
+    """Structured output Peran B mode single: satu ucapan utuh dan satu label ekspresi."""
 
     reply: str = Field(..., description="Ucapan klien, hanya kata-kata yang diucapkan")
     expression: str | None = Field(
         default=None, description="Raut wajah saat mengucapkan reply: neutral, happy, sad, anxious, atau tense"
     )
+
+
+class ClientReplyPerSentence(BaseModel):
+    """Structured output Peran B mode per_sentence: kalimat adalah sumber tunggal (tanpa duplikasi reply)."""
+
+    sentences: list[ReplySentence] = Field(
+        ...,
+        description="Daftar kalimat balasan klien berurutan (maksimal 3 kalimat, total maksimal 40 kata)",
+    )
+
+
+class ClientReply(BaseModel):
+    """Hasil akhir Peran B (dipakai mode single dan sebagai representasi internal terpadu).
+
+    Urutan field sengaja: teks dulu, lalu ekspresi. expression bertipe teks bebas agar label yang
+    tidak dikenal tidak menggagalkan balasan; validasinya di Python.
+    """
+
+    reply: str = Field(default="", description="Ucapan klien, hanya kata-kata yang diucapkan")
+    expression: str | None = Field(
+        default=None, description="Raut wajah saat mengucapkan reply: neutral, happy, sad, anxious, atau tense"
+    )
+    sentences: list[ReplySentence] = Field(
+        default_factory=list,
+        description="Daftar kalimat hasil mode per_sentence (kosong pada mode single)",
+    )
+
+
+class ExpressionSegment(BaseModel):
+    """Segmen ekspresi per kalimat terhadap teks `content` pada TurnResponse."""
+
+    start_char: int = Field(..., ge=0, description="Indeks karakter awal segmen pada content (inklusif)")
+    end_char: int = Field(..., ge=0, description="Indeks karakter akhir segmen pada content (eksklusif)")
+    expression: Expression = Field(..., description="Ekspresi wajah avatar selama segmen kalimat ini")
 
 
 class CreateSessionRequest(BaseModel):
@@ -105,6 +148,10 @@ class TurnResponse(BaseModel):
     expression: Expression = Field(
         default="neutral",
         description="Ekspresi wajah avatar, label kasar dari emosi Client State (bukan state itu sendiri)",
+    )
+    expression_segments: list[ExpressionSegment] = Field(
+        default_factory=list,
+        description="Segmen ekspresi per kalimat dengan offset karakter pada content (selalu >= 1 bila non-kosong)",
     )
     internal_state: ClientState | None = Field(
         default=None,
