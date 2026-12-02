@@ -41,7 +41,9 @@ export default function usePushToTalk({ onAutoStop } = {}) {
     }
     let stream
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      // autoGainControl dimatikan agar kekuatan suara tidak diubah browser (pengamatan vokal);
+      // echoCancellation tetap menyala karena suara klien diputar lewat speaker.
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false, echoCancellation: true } })
     } catch {
       throw new Error('Izin mikrofon ditolak. Izinkan mikrofon lewat ikon gembok di bilah alamat browser, atau gunakan input teks.')
     }

@@ -55,6 +55,8 @@ class TranscriptTurn(BaseModel):
     turn_no: int
     speaker: Literal["counselor", "client"]
     content: str
+    start_ms: int  # posisi pada garis waktu sesi; 0 pada data lama berarti tidak tercatat
+    input_mode: Literal["voice", "text"] | None = None  # hanya giliran konselor
 
 
 class TranscriptSession(BaseModel):

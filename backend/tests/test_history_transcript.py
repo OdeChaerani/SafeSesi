@@ -69,6 +69,16 @@ class TestHistoryQuery(BaseTestCase):
         self.assertNotIn("s.class_id IS", sql)
         self.assertEqual(args, (STUDENT, 7, 20))  # limit selalu parameter terakhir
 
+    def test_status_filter_keeps_ownership_and_is_parameterised(self):
+        self.run_list(kind="independent", scenario_id=7, status="completed", limit=20)
+        sql, args = self.fetch_call()
+        self.assertIn("s.student_id = $1", sql)
+        self.assertIn("s.deleted_at IS NULL", sql)
+        self.assertIn("s.status::text = $3", sql)
+        self.assertEqual(args, (STUDENT, 7, "completed", 20))
+        self.run_list()
+        self.assertNotIn("s.status::text =", self.fetch_call()[0])
+
     def test_reads_only_public_snapshot_fields(self):
         self.run_list()
         sql, _ = self.fetch_call()
@@ -104,8 +114,8 @@ class TestHistoryQuery(BaseTestCase):
     def test_endpoint_passes_only_the_logged_in_student(self):
         user = self.get_sample_user(user_id=STUDENT, role="student")
         with patch("api.sessions.list_student_sessions", AsyncMock(return_value={"items": []})) as repo:
-            self.run_async(list_my_sessions(kind="class", scenario_id=2, limit=50, user=user, conn=self.conn))
-        repo.assert_awaited_once_with(self.conn, STUDENT, kind="class", scenario_id=2, limit=50)
+            self.run_async(list_my_sessions(kind="class", scenario_id=2, session_status=None, limit=50, user=user, conn=self.conn))
+        repo.assert_awaited_once_with(self.conn, STUDENT, kind="class", scenario_id=2, status=None, limit=50)
 
 
 class TestTotalDuration(BaseTestCase):
@@ -166,9 +176,10 @@ class TestTranscript(BaseTestCase):
         self.conn = self.create_mock_connection()
         self.session = {**self.get_sample_session(session_id=5, student_id=STUDENT), "class_id": None, "parent_session_id": None,
                         "status": "completed", "started_at": NOW, "ended_at": NOW, "duration_seconds": 540, "scenario_id": 1}
-        # baris dari DB membawa kolom tambahan; transkrip hanya boleh meneruskan 3 field
+        # baris dari DB membawa kolom tambahan; transkrip hanya boleh meneruskan 5 field
         self.turns = [
             {"id": 1, "session_id": 5, "turn_no": 1, "speaker": "counselor", "content": "Halo", "start_ms": 0, "end_ms": 900,
+             "input_mode": "text",
              "created_at": NOW, "word_timestamps": [{"word": "Halo"}], "internal_state": {"emotion_type": "cemas"}},
             {"id": 2, "session_id": 5, "turn_no": 2, "speaker": "client", "content": "Pagi, Kak.", "start_ms": 1000, "end_ms": 2000,
              "created_at": NOW},
@@ -186,13 +197,14 @@ class TestTranscript(BaseTestCase):
             self.call(user, **kw)
         return ctx.exception.status_code
 
-    def test_owner_gets_speaker_and_content_only(self):
+    def test_owner_gets_turn_text_time_and_input_mode_only(self):
         res = self.call(self.get_sample_user(user_id=STUDENT))
         body = TranscriptResponse.model_validate(res).model_dump(mode="json")
         self.assertEqual(body["turns"], [
-            {"turn_no": 1, "speaker": "counselor", "content": "Halo"},
-            {"turn_no": 2, "speaker": "client", "content": "Pagi, Kak."},
+            {"turn_no": 1, "speaker": "counselor", "content": "Halo", "start_ms": 0, "input_mode": "text"},
+            {"turn_no": 2, "speaker": "client", "content": "Pagi, Kak.", "start_ms": 1000, "input_mode": None},
         ])
+        self.assertEqual(set(res["turns"][0]), {"turn_no", "speaker", "content", "start_ms", "input_mode"})
         self.assertEqual(body["session"]["scenario"]["client_name"], "Nadia Maharani")
 
     def test_transcript_has_no_client_state_or_hidden_data(self):
@@ -249,8 +261,15 @@ class TestHistoryHttp(BaseTestCase):
         with patch("api.sessions.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
             res = self.client.get("/api/v1/sessions?type=class&scenario_id=3&limit=5")
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(repo.call_args.kwargs, {"kind": "class", "scenario_id": 3, "limit": 5})
+        self.assertEqual(repo.call_args.kwargs, {"kind": "class", "scenario_id": 3, "status": None, "limit": 5})
         self.assertEqual(set(res.json()), {"items", "total", "total_sessions", "completed_sessions", "awaiting_evaluation", "evaluation_failed", "total_duration_seconds"})
+
+    def test_status_query_param(self):
+        with patch("api.sessions.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
+            self.assertEqual(self.client.get("/api/v1/sessions?status=completed").status_code, 200)
+            self.assertEqual(repo.call_args.kwargs["status"], "completed")
+            self.assertEqual(self.client.get("/api/v1/sessions?status=semua").status_code, 422)
+            self.assertEqual(repo.await_count, 1)
 
     def test_invalid_type_or_limit_rejected(self):
         with patch("api.sessions.list_student_sessions", AsyncMock(return_value=self.result)) as repo:

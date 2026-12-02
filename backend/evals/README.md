@@ -29,6 +29,7 @@ backend/evals/
     build_casaa_fixtures.py
     replay_state_ilustrasi.py      # replay Peran A (Gemini); build-fixture tanpa Gemini
     sim_timing.py                  # simulasi latensi giliran (Gemini + database)
+    replay_responder.py            # replay Peran B: versi acuan vs baru, jeda dan token (Gemini)
   fixtures/
     ilustrasi/                     # di-commit: SS-*.json (MITI) + ilustrasi_state_sessions.json (replay)
     casaa/                         # TIDAK di-commit (hak cipta CASAA); bangun sendiri
@@ -83,6 +84,23 @@ backend/venv/Scripts/python backend/evals/scripts/compare_miti_fixtures.py --set
 Hasil lengkap (per volley, per kode, skor global, durasi, panggilan API, dan token per agen)
 ditulis ke `backend/evals/results/<tanggal-jam>_<set>_<model>_tb<budget>.json`. Lokasinya bisa
 diganti dengan `--output`. Hasil run CASAA memuat kutipan transkrip CASAA, jadi jangan di-commit.
+
+## Replay Peran B (Client Responder)
+
+Membandingkan responder pada commit acuan (`--baseline-ref`) dengan versi di working tree, berpasangan per
+giliran pada masukan yang sama (ucapan konselor, riwayat, catatan, dan Client State dari dokumen Ilustrasi):
+
+```powershell
+# Rencana jumlah panggilan, tanpa memanggil Gemini
+backend/venv/Scripts/python backend/evals/scripts/replay_responder.py --dry-run
+
+# 3 sesi (NAD, SAR, HEN) = 60 panggilan Gemini
+backend/venv/Scripts/python backend/evals/scripts/replay_responder.py
+```
+
+Hasil: `backend/evals/results/<tanggal-jam>_replay_responder.json` (rata-rata dan median durasi, token
+keluaran dan thinking, panjang balasan, sebaran ekspresi) dan `.md` (balasan berdampingan untuk menilai gaya).
+Berkas `.md` memuat kutipan dokumen Ilustrasi, jadi jangan di-commit.
 
 ## Menjalankan evals/tests
 

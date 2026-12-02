@@ -25,12 +25,25 @@ def reference(name: str) -> str:
     return (MITI_DIR / f"{name}.md").read_text(encoding="utf-8")
 
 
-def format_transcript(turns: list[dict[str, Any]]) -> str:
-    """Transkrip bernomor giliran: '[T3] COUNSELOR: ...'. Nomor = turn_no di database/fixture."""
+def turn_labels(turns: list[dict[str, Any]]) -> dict[int, str]:
+    """{turn_no: 'K01' | 'C01'}, dihitung per pembicara; harus sama dengan buildTurnLabels di frontend."""
+    counts = {"K": 0, "C": 0}
+    labels: dict[int, str] = {}
+    for t in sorted(turns, key=lambda t: t["turn_no"]):
+        prefix = "K" if t["speaker"] == "counselor" else "C"
+        counts[prefix] += 1
+        labels[t["turn_no"]] = f"{prefix}{counts[prefix]:02d}"
+    return labels
+
+
+def format_transcript(turns: list[dict[str, Any]], labels: dict[int, str] | None = None) -> str:
+    """Transkrip bernomor giliran: '[T3] COUNSELOR: ...' (nomor = turn_no di database/fixture), atau
+    berlabel seperti di UI ('[K02] COUNSELOR: ...') bila labels diberikan."""
     lines = []
     for t in turns:
         who = "COUNSELOR" if t["speaker"] == "counselor" else "CLIENT"
-        lines.append(f"[T{t['turn_no']}] {who}: {t['content']}")
+        tag = labels[t["turn_no"]] if labels else f"T{t['turn_no']}"
+        lines.append(f"[{tag}] {who}: {t['content']}")
     return "\n".join(lines)
 
 
@@ -81,7 +94,9 @@ transcript using ONLY the reference below.
 
 Task:
 - For each dimension write the reason first (evidence that supports AND limits the score), then
-  evidence_turn_nos (bracketed turn numbers), then the integer score 1–5.
+  supporting_turns and limiting_turns (bracketed turn labels such as "K04" or "C05"; limiting_turns
+  may be empty when nothing limits the score), then the integer score 1–5.
+- In reason, refer to turns only by those labels in brackets, e.g. [K04] (K = counselor, C = client).
 - Rate the session as a whole relative to the designated change goal.
 - {LANGUAGE_RULES}
 """
@@ -89,7 +104,7 @@ Task:
 
 def global_scoring_prompts(turns: list[dict[str, Any]], change_target: str, initial_summary: str | None) -> tuple[str, str]:
     system = GLOBAL_SCORING_SYSTEM.replace("{reference}", reference("global_scores"))
-    user = f"{session_context(change_target, initial_summary)}\n\nTranscript:\n{format_transcript(turns)}"
+    user = f"{session_context(change_target, initial_summary)}\n\nTranscript:\n{format_transcript(turns, turn_labels(turns))}"
     return system, user
 
 
@@ -132,6 +147,8 @@ motivational interviewing practice session. Rules (Rubrik SafeSesi 3.2):
   possible option, not the only correct answer. Its explanation says why it may help.
 - Link explanations to MITI codes or global ratings where useful, explaining terms simply.
 - Information the client never disclosed in the transcript must not be used to blame the student.
+- Global rating reasons cite turns by speaker labels (K01 = first counselor turn, C01 = first client
+  turn). The turn_no fields use the bracketed T numbers of the transcript below.
 - Do not add numbers, totals, pass/fail judgments or conclusions not supported by the transcript.
 - {LANGUAGE_RULES}
 """

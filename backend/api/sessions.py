@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from typing import Any
 import asyncpg
@@ -7,7 +8,9 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from api.deps import ensure_can_view_session, ensure_session_owner, get_current_user, get_db, is_reviewer, require_role
+from core.config import get_settings
 from core.errors import LLMServiceError
+from core.security import decode_vocal_token
 from repositories.client_state import get_latest_client_state, save_client_state
 from repositories.scenarios import (
     build_scenario_snapshot,
@@ -16,23 +19,32 @@ from repositories.scenarios import (
 )
 from repositories.classes import get_class
 from repositories.evaluations import get_evaluation_by_session
-from repositories.sessions import create_session, end_session, get_session_by_id, list_student_sessions
+from repositories.observations import finalize_vocal_summary, get_vocal_averages, get_vocal_observations
+from repositories.sessions import (
+    create_session,
+    end_session,
+    get_session_by_id,
+    has_continuation,
+    list_student_sessions,
+)
 from repositories.topics import (
     copy_topic_notes_from_parent,
     create_session_topics_from_snapshot,
     get_latest_topic_notes,
     save_topic_note,
 )
-from repositories.turns import get_session_turns
+from repositories.turns import get_session_turns, get_timeline
 from schemas.scenario import PublicScenarioInfo
 from schemas.student import SessionHistoryResponse, TranscriptResponse
 from schemas.session import (
     CreateSessionRequest,
     CreateTurnRequest,
+    EndSessionRequest,
     EndSessionResponse,
     SessionResponse,
     TurnResponse,
 )
+from services.observations.thresholds import MIN_TURNS_FOR_RATIO
 from services.simulation.orchestrator import get_session_lock, process_turn
 from services.simulation.turn_lock import (
     DbTurnLock,
@@ -42,6 +54,7 @@ from services.simulation.turn_lock import (
 )
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
+logger = logging.getLogger("safesesi.sessions")
 
 
 def student_visible_topics(topic_notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -139,6 +152,12 @@ async def create_new_session(
             source = await _load_source_session(
                 conn, payload.parent_session_id, user, payload.scenario_id, need_completed=True, label="Sesi lanjutan"
             )
+            # Riwayat tiap percobaan linear (Steenstra dkk., 2025: klien hanya menerima sesi terakhir).
+            if await has_continuation(conn, source["id"]):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Sesi ini sudah punya sesi lanjutan. Hanya sesi terakhir dalam satu percobaan yang bisa dilanjutkan.",
+                )
         elif payload.mode == "repeat" and payload.repeat_of_session_id:
             source = await _load_source_session(
                 conn, payload.repeat_of_session_id, user, payload.scenario_id, need_completed=False, label="Sesi yang diulang"
@@ -217,12 +236,15 @@ async def create_new_session(
 async def list_my_sessions(
     kind: Literal["all", "independent", "class"] = Query(default="all", alias="type", description="Jenis latihan"),
     scenario_id: int | None = Query(default=None, description="Saring berdasarkan skenario"),
+    session_status: Literal["completed", "in_progress"] | None = Query(default=None, alias="status", description="Saring status sesi"),
     limit: int = Query(default=100, ge=1, le=100, description="Jumlah maksimum baris (tanpa paginasi)"),
     user: dict[str, Any] = Depends(require_role("student")),
     conn: asyncpg.Connection = Depends(get_db),
 ) -> Any:
     """Riwayat sesi milik mahasiswa yang sedang masuk, terbaru dulu, beserta hitungan untuk beranda."""
-    return await list_student_sessions(conn, user["id"], kind=kind, scenario_id=scenario_id, limit=limit)
+    return await list_student_sessions(
+        conn, user["id"], kind=kind, scenario_id=scenario_id, status=session_status, limit=limit
+    )
 
 
 @router.get("/{session_id}/transcript", response_model=TranscriptResponse)
@@ -231,7 +253,7 @@ async def get_session_transcript(
     user: dict[str, Any] = Depends(get_current_user),
     conn: asyncpg.Connection = Depends(get_db),
 ) -> Any:
-    """Transkrip sesi: pembicara dan isi tiap giliran saja. Client State dan data internal tidak dikirim.
+    """Transkrip sesi: pembicara, isi, waktu, dan jenis input tiap giliran. Client State dan data internal tidak dikirim.
 
     Aturan akses sama dengan detail sesi: mahasiswa pemilik, atau dosen kelas yang mengelola sesi itu.
     """
@@ -260,7 +282,9 @@ async def get_session_transcript(
                 session.get("scenario_snapshot") or {}, scenario_id=session.get("scenario_id")
             ),
         },
-        "turns": [{"turn_no": t["turn_no"], "speaker": t["speaker"], "content": t["content"]} for t in turns],
+        "turns": [
+            {k: t.get(k) for k in ("turn_no", "speaker", "content", "start_ms", "input_mode")} for t in turns
+        ],
     }
 
 
@@ -325,6 +349,47 @@ async def get_briefing_topics(
     }
 
 
+@router.get("/{session_id}/observations")
+async def get_session_observations(
+    session_id: int,
+    user: dict[str, Any] = Depends(get_current_user),
+    conn: asyncpg.Connection = Depends(get_db),
+) -> dict[str, Any]:
+    """Pengamatan vokal per giliran dan rata-rata sesi. Aturan akses sama dengan detail sesi."""
+    session = await get_session_by_id(conn, session_id)
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sesi dengan ID {session_id} tidak ditemukan.")
+    await ensure_can_view_session(conn, session, user)
+    turns = await get_vocal_observations(conn, session_id)
+    return {
+        "session_id": session_id,
+        "vocal": {
+            "averages": await get_vocal_averages(conn, session_id),
+            "min_turns_for_ratio": MIN_TURNS_FOR_RATIO,
+            "turns": [{k: v for k, v in t.items() if k != "id"} for t in turns],
+        },
+    }
+
+
+# Kelonggaran batas atas garis waktu terhadap jam database (pembulatan dan latensi).
+_TIMELINE_TOLERANCE_MS = 5000
+
+
+async def _check_turn_timing(conn: asyncpg.Connection, session_id: int, payload: CreateTurnRequest) -> None:
+    """Server adalah sumber kebenaran garis waktu: tidak boleh mundur atau melampaui waktu nyata."""
+    timeline = await get_timeline(conn, session_id)
+    if payload.start_ms < timeline["end_ms"]:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Waktu giliran ini mendahului giliran sebelumnya. Muat ulang halaman, lalu ulangi.",
+        )
+    if payload.sent_ms > timeline["wall_ms"] + _TIMELINE_TOLERANCE_MS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Waktu giliran melampaui lama sesi sejak dimulai.",
+        )
+
+
 @router.post("/{session_id}/turns", response_model=TurnResponse)
 async def send_counselor_turn(
     session_id: int,
@@ -363,9 +428,16 @@ async def send_counselor_turn(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Sesi latihan ini sudah selesai dan tidak dapat menerima giliran percakapan baru.",
                 )
+            await _check_turn_timing(conn, session_id, payload)
         except BaseException:
             await turn_lock.release(commit=False)
             raise
+
+        vocal = None
+        if payload.words is not None and payload.vocal_token:
+            vocal = decode_vocal_token(payload.vocal_token, session_id, payload.content, get_settings())
+            if vocal is None:
+                logger.warning("Token pengamatan vokal tidak cocok (sesi #%s); giliran disimpan tanpa pengamatan.", session_id)
 
         try:
             # process_turn mengambil alih turn_lock (melepas atau menyerahkannya ke Peran C)
@@ -377,7 +449,9 @@ async def send_counselor_turn(
                 end_ms=payload.end_ms,
                 turn_lock=turn_lock,
                 lock_wait_ms=lock_wait_ms,
-                word_timestamps=[w.model_dump() for w in payload.words] if payload.words else None,
+                word_timestamps=None if payload.words is None else [w.model_dump() for w in payload.words],
+                sent_ms=payload.sent_ms,
+                vocal=vocal,
             )
         except LLMServiceError as exc:
             raise HTTPException(
@@ -389,6 +463,7 @@ async def send_counselor_turn(
 @router.post("/{session_id}/end", response_model=EndSessionResponse)
 async def end_active_session(
     session_id: int,
+    payload: EndSessionRequest | None = None,
     user: dict[str, Any] = Depends(get_current_user),
     conn: asyncpg.Connection = Depends(get_db),
 ) -> Any:
@@ -413,7 +488,12 @@ async def end_active_session(
     # Tunggu Peran C terakhir: catatan topik akhir dipakai sesi lanjutan
     turn_lock = await _acquire_turn_lock_or_409(session_id)
     try:
-        updated = await end_session(conn, session_id)
+        updated = await end_session(conn, session_id, payload.ended_ms if payload else 0)
+        if updated:
+            try:
+                await finalize_vocal_summary(conn, session_id)
+            except Exception:  # pengamatan tambahan tidak boleh menggagalkan akhir sesi
+                logger.exception("Rata-rata vokal sesi #%s gagal dihitung", session_id)
     finally:
         await turn_lock.release()
 

@@ -11,7 +11,8 @@ export default function CountUp({ value, format = formatNumber, duration = 700 }
     if (reducedMotion()) return undefined
     const start = performance.now()
     const tick = (now) => {
-      const t = Math.min(1, (now - start) / duration)
+      // Frame pertama bisa bercap waktu sebelum `start`, sehingga tanpa batas bawah angkanya sempat negatif.
+      const t = Math.min(1, Math.max(0, (now - start) / duration))
       setShown(value * (1 - (1 - t) ** 3))
       if (t < 1) frame.current = requestAnimationFrame(tick)
     }

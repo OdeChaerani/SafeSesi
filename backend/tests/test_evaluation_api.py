@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException, Response
 
-from api.evaluations import build_input, get_evaluation, run_evaluation_job, start_evaluation
+from api.evaluations import build_input, get_evaluation, run_evaluation_job, start_evaluation, transcript_coding_notes
 from tests.base import BaseTestCase
 
 
@@ -34,7 +34,7 @@ DETAILS = {
         {"turn_no": 1, "unit_no": 2, "code": "Q", "excerpt": "e", "reason": "r", "uncertainty_note": None},
         {"turn_no": 3, "unit_no": 1, "code": "CR", "excerpt": "e", "reason": "r", "uncertainty_note": None},
     ],
-    "globals": [{"dimension": d, "score": 4, "reason": "r", "evidence_turn_nos": [1]}
+    "globals": [{"dimension": d, "score": 4, "reason": "r", "supporting_turn_nos": [1], "limiting_turn_nos": [3]}
                 for d in ("cultivating_change_talk", "softening_sustain_talk", "partnership", "empathy")],
     "processes": [{"process": "focusing", "start_turn_no": None, "end_turn_no": None, "excerpt": None, "reason": "r"}],
     "feedback": [
@@ -130,6 +130,12 @@ class TestGetEvaluation(BaseTestCase):
         self.assertFalse(res["processes"][0]["evidence_found"])
         self.assertNotIn("coding_debug", res)
 
+    def test_global_scores_split_supporting_and_limiting(self):  # Rubrik 3.2
+        res = self.run_with(self.get_sample_user(user_id=10), session(), evaluation())
+        g = res["global_scores"][0]
+        self.assertEqual((g["supporting_turn_nos"], g["limiting_turn_nos"]), ([1], [3]))
+        self.assertNotIn("evidence_turn_nos", g)
+
     def test_alternative_response_explanation_sent_and_optional(self):
         res = self.run_with(self.get_sample_user(user_id=10), session(), evaluation())
         alts = [f for f in res["feedback"] if f["kind"] == "alternative_response"]
@@ -171,6 +177,22 @@ class TestGetEvaluation(BaseTestCase):
         self.assertEqual(ctx.exception.status_code, 404)
 
 
+class TestTranscriptCodingNotes(BaseTestCase):
+    def test_merged_volleys_and_duplicates_only(self):
+        from services.evaluation.miti_rules import apply_rules
+        from tests.test_miti_rules import coding, turn, unit
+
+        res = apply_rules(coding(turn(1, unit("SR"), unit("CR"), unit("Q")), turn(3, unit("Q"), unit("AF", certain=False), cont=True)), [1, 3])
+        notes = transcript_coding_notes({"behavior_coding": res.debug})
+        self.assertEqual(notes["volley_continuations"], [{"turn_no": 3, "volley_head": 1}])
+        # SR kalah dari CR, Q kedua duplikat; AF ragu bukan duplikat jadi tidak ikut.
+        self.assertEqual([(u["turn_no"], u["code"]) for u in notes["uncounted_codes"]], [(1, "SR"), (3, "Q")])
+        self.assertEqual(set(notes["uncounted_codes"][0]), {"turn_no", "unit_no", "code", "excerpt", "note"})
+
+    def test_missing_debug_gives_empty_lists(self):
+        self.assertEqual(transcript_coding_notes(None), {"volley_continuations": [], "uncounted_codes": []})
+
+
 class TestEvaluationJob(BaseTestCase):
     def pool(self, conn):
         pool = MagicMock()
@@ -185,6 +207,18 @@ class TestEvaluationJob(BaseTestCase):
         self.assertEqual(inp.change_target, "Membagi tanggung jawab")
         self.assertEqual(inp.initial_summary, "Ringkasan publik")
         self.assertNotIn("RAHASIA", repr(inp))
+
+    @patch("api.evaluations.mark_evaluation_failed", new_callable=AsyncMock)
+    @patch("api.evaluations.run_evaluation", new_callable=AsyncMock)
+    @patch("api.evaluations.get_session_turns", new_callable=AsyncMock)
+    def test_empty_change_target_fails_with_clear_message(self, get_turns, run_eval, mark_failed):
+        get_turns.return_value = [{"id": 1, "turn_no": 1, "speaker": "counselor", "content": "Halo"}]
+        s = session()
+        for target in (None, "", "   "):
+            s["scenario_snapshot"]["scenario"]["change_target"] = target
+            self.run_async(run_evaluation_job(self.pool(self.create_mock_connection()), s, 77))
+            self.assertIn("target perubahan skenario kosong", mark_failed.call_args.args[2])
+        run_eval.assert_not_awaited()
 
     @patch("api.evaluations.save_evaluation_results", new_callable=AsyncMock)
     @patch("api.evaluations.run_evaluation", new_callable=AsyncMock)

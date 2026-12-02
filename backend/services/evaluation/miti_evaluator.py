@@ -25,6 +25,7 @@ from prompts.prompt_evaluation import (
     feedback_prompts,
     global_scoring_prompts,
     process_observation_prompts,
+    turn_labels,
 )
 from schemas.evaluation import (
     GLOBAL_DIMENSIONS,
@@ -232,14 +233,24 @@ async def run_evaluation(
 def _validate_globals(out: GlobalScoringOutput, turns_by_no: dict[int, Any], debug: dict[str, Any]) -> dict[str, dict[str, Any]]:
     scores: dict[str, dict[str, Any]] = {}
     dropped = {}
+    turn_of = {label: n for n, label in turn_labels(list(turns_by_no.values())).items()}
     for dim in GLOBAL_DIMENSIONS:
         rating = getattr(out, dim)
         if not 1 <= rating.score <= 5:
             raise EvaluationError(f"Global Scoring Agent memberi skor di luar 1–5 untuk {dim}: {rating.score}")
-        valid = [n for n in rating.evidence_turn_nos if n in turns_by_no]
-        if len(valid) != len(rating.evidence_turn_nos):
-            dropped[dim] = sorted(set(rating.evidence_turn_nos) - set(valid))
-        scores[dim] = {"score": rating.score, "reason": rating.reason, "evidence_turn_nos": valid}
+        # Agen mengutip label (K04); yang disimpan tetap turn_no. "[k04]" dan "K04" dianggap sama.
+        supporting, limiting = (
+            [label.strip(" []").upper() for label in given] for given in (rating.supporting_turns, rating.limiting_turns)
+        )
+        unknown = sorted({label for label in supporting + limiting if label not in turn_of})
+        if unknown:
+            dropped[dim] = unknown
+        scores[dim] = {
+            "score": rating.score,
+            "reason": rating.reason,
+            "supporting_turn_nos": [turn_of[label] for label in supporting if label in turn_of],
+            "limiting_turn_nos": [turn_of[label] for label in limiting if label in turn_of],
+        }
     debug["global_scoring"] = {"unknown_evidence_turns_removed": dropped}
     return scores
 

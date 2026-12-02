@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 from typing import Any, Awaitable, Callable, Coroutine
 import asyncpg
 from core.config import get_settings
@@ -12,12 +13,13 @@ from repositories.client_state import (
     save_client_state,
     update_client_state_details,
 )
+from repositories.observations import save_vocal_observation
 from repositories.topics import get_latest_topic_notes, save_topic_note
 from repositories.turns import get_next_turn_no, get_session_turns, save_turn
 from schemas.client_state import ClientState, StateDetail
 from schemas.session import TurnResponse
 from services.llm.gemini_client import track_usage
-from services.simulation.expression import expression_for_emotion
+from services.simulation.expression import expression_for_emotion, resolve_expression
 from services.simulation.intent import classify_greeting, generate_greeting_response
 from services.simulation.notes_updater import update_topic_notes_llm
 from services.simulation.responder import generate_client_response_llm
@@ -52,14 +54,16 @@ async def _save_turn_pair(
     start_ms: int,
     end_ms: int,
     word_timestamps: list[dict[str, Any]] | None = None,
+    reply_ms: int = 0,
+    vocal: dict[str, Any] | None = None,
 ) -> tuple[int, int, int]:
-    """Persistensi atomik: turn konselor + turn klien + client_state_log.
+    """Persistensi atomik: turn konselor + turn klien + client_state_log (+ pengamatan vokal bila ada).
 
     Mengembalikan (turn_no klien, turn_id klien, id baris client_state_log).
     """
     async with conn.transaction():
         c_turn_no = await get_next_turn_no(conn, session_id)
-        await save_turn(
+        counselor_turn_id = await save_turn(
             conn,
             session_id=session_id,
             turn_no=c_turn_no,
@@ -69,6 +73,8 @@ async def _save_turn_pair(
             end_ms=end_ms,
             word_timestamps=word_timestamps,
         )
+        if vocal is not None:
+            await save_vocal_observation(conn, session_id, counselor_turn_id, vocal)
         cl_turn_no = c_turn_no + 1
         cl_turn_id = await save_turn(
             conn,
@@ -76,8 +82,9 @@ async def _save_turn_pair(
             turn_no=cl_turn_no,
             speaker="client",
             content=client_reply,
-            start_ms=0,
-            end_ms=0,
+            # Posisi garis waktu saat jawaban siap; durasi suara klien tidak diketahui di sini.
+            start_ms=reply_ms,
+            end_ms=reply_ms,
         )
         state_id = await save_client_state(conn, session_id=session_id, turn_id=cl_turn_id, state=state)
     return cl_turn_no, cl_turn_id, state_id
@@ -218,6 +225,8 @@ async def process_turn(
     turn_lock: DbTurnLock | NullTurnLock | None = None,
     lock_wait_ms: float | None = None,
     word_timestamps: list[dict[str, Any]] | None = None,
+    sent_ms: int = 0,
+    vocal: dict[str, Any] | None = None,
 ) -> TurnResponse:
     """Memproses satu giliran. Mengambil alih turn_lock: lock selalu dilepas di sini,
     atau diserahkan ke tugas Peran C background yang melepasnya setelah selesai.
@@ -228,7 +237,7 @@ async def process_turn(
     succeeded = False
     try:
         response, handed_off = await _process_turn_locked(
-            conn, session, counselor_utterance, start_ms, end_ms, lock, lock_wait_ms, word_timestamps
+            conn, session, counselor_utterance, start_ms, end_ms, lock, lock_wait_ms, word_timestamps, sent_ms, vocal
         )
         succeeded = True
         return response
@@ -246,6 +255,8 @@ async def _process_turn_locked(
     turn_lock: DbTurnLock | NullTurnLock,
     lock_wait_ms: float | None = None,
     word_timestamps: list[dict[str, Any]] | None = None,
+    sent_ms: int = 0,
+    vocal: dict[str, Any] | None = None,
 ) -> tuple[TurnResponse, bool]:
     """Mengorkestrasi satu siklus giliran dialog konseling:
 
@@ -260,6 +271,13 @@ async def _process_turn_locked(
     Dipanggil sambil memegang lock giliran sesi. Mengembalikan (respons, lock_diserahkan).
     Durasi tiap tahap dicatat sebagai satu baris JSON per giliran (logger safesesi.timing).
     """
+    received = time.perf_counter()
+
+    def reply_ms() -> int:
+        """Posisi garis waktu sekarang: saat dikirim + antre lock + lama pemrosesan di server."""
+        processing = (time.perf_counter() - received) * 1000
+        return max(sent_ms, end_ms) + round((lock_wait_ms or 0) + processing)
+
     timings = TurnTimings()
     track_usage(timings.tokens)
     if lock_wait_ms is not None:
@@ -303,7 +321,8 @@ async def _process_turn_locked(
         with timings.stage("save"):
             # Salin state sebelumnya untuk giliran klien sapaan
             cl_turn_no, _, _ = await _save_turn_pair(
-                conn, session_id, counselor_utterance, client_reply, latest_state, start_ms, end_ms, word_timestamps
+                conn, session_id, counselor_utterance, client_reply, latest_state, start_ms, end_ms, word_timestamps,
+                reply_ms=reply_ms(), vocal=vocal,
             )
         timings.emit(session_id, cl_turn_no, path="greeting_shortcut")
 
@@ -347,7 +366,7 @@ async def _process_turn_locked(
 
     # 6. Peran B (Client Responder)
     with timings.stage("role_b"):
-        client_reply = await generate_client_response_llm(
+        client_output = await generate_client_response_llm(
             persona=persona,
             case_data=case_data,
             new_state=new_state,
@@ -357,6 +376,7 @@ async def _process_turn_locked(
             hidden_facts=hidden_facts,
             decision_only=split,
         )
+    client_reply = client_output.reply
 
     def detail_llm() -> Coroutine[Any, Any, StateDetail]:
         return update_client_state_detail(
@@ -380,13 +400,15 @@ async def _process_turn_locked(
             start_ms,
             end_ms,
             word_timestamps,
+            reply_ms=reply_ms(),
+            vocal=vocal,
         )
 
     internal_st = new_state if settings.DEBUG_INCLUDE_INTERNAL else None
     response = TurnResponse(
         turn_no=cl_turn_no,
         content=client_reply,
-        expression=expression_for_emotion(new_state.emotion_type, new_state.discord_present),
+        expression=resolve_expression(client_output.expression, new_state.emotion_type, new_state.discord_present),
         internal_state=internal_st,
     )
 

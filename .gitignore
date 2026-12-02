@@ -15,6 +15,7 @@ backend/docs/
 backend/evals/fixtures/casaa/
 # Hasil run evals (dapat memuat kutipan transkrip CASAA); folder tetap ada lewat .gitkeep
 backend/evals/results/*.json
+backend/evals/results/*.md
 
 # Python
 __pycache__/

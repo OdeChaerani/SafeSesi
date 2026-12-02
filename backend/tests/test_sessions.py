@@ -149,6 +149,8 @@ class TestSessions(BaseTestCase):
         mock_create_topics.return_value = [{"id": 1, "name": "Topik 1"}]
         mock_get_latest_state.return_value = parent_final_state
 
+        self.mock_conn.fetchval.return_value = False  # induk belum punya lanjutan
+
         payload = CreateSessionRequest(
             scenario_id=1, mode="continue", parent_session_id=101
         )
@@ -238,6 +240,7 @@ class TestSessions(BaseTestCase):
                     "main_problem": "Kewalahan membagi tanggung jawab",
                     "attempt_status": "unattempted",
                     "total_attempts": 0,
+                    "completed_attempts": 0,
                     "last_completed_session_id": None,
                     "active_session_id": None,
                 }

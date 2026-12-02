@@ -8,6 +8,7 @@ from fastapi import HTTPException
 
 from api.sessions import create_new_session
 from repositories.scenarios import validate_class_access
+from repositories.sessions import has_continuation
 from schemas.session import CreateSessionRequest
 from tests.base import BaseTestCase
 
@@ -29,7 +30,7 @@ class TestCreateSessionRules(BaseTestCase):
         }
         return {**base, **kw}
 
-    def create(self, payload: CreateSessionRequest, *, visibility="catalog", source=None, class_access=True):
+    def create(self, payload: CreateSessionRequest, *, visibility="catalog", source=None, class_access=True, continued=False):
         async def fake_create_session(**kw: Any) -> dict[str, Any]:
             return {"id": 200, "status": "in_progress", "started_at": "2026-11-21T10:00:00Z", "ended_at": None,
                     "duration_seconds": None, **kw}
@@ -42,10 +43,12 @@ class TestCreateSessionRules(BaseTestCase):
             "create": AsyncMock(side_effect=fake_create_session),
             "state": AsyncMock(return_value=None),
             "notes": AsyncMock(),
+            "continued": AsyncMock(return_value=continued),
         }
         m = self.mocks
         with patch("api.sessions.get_scenario_by_id", m["scenario"]), \
              patch("api.sessions.get_session_by_id", m["source"]), \
+             patch("api.sessions.has_continuation", m["continued"]), \
              patch("api.sessions.validate_class_access", m["access"]), \
              patch("api.sessions.build_scenario_snapshot", m["build"]), \
              patch("api.sessions.create_session", m["create"]), \
@@ -125,6 +128,21 @@ class TestCreateSessionRules(BaseTestCase):
 
     def test_continue_class_session_after_membership_removed(self):
         self.assertEqual(self.status_of(self.cont(), source=self.source(), class_access=False), 403)
+
+    def test_continue_session_that_already_has_continuation_rejected(self):
+        self.assertEqual(self.status_of(self.cont(), source=self.source(), continued=True), 409)
+        self.mocks["continued"].assert_awaited_once_with(self.conn, 50)
+        self.mocks["create"].assert_not_called()
+
+    def test_repeat_allowed_even_if_origin_was_continued(self):
+        self.create(self.rep(), source=self.source(), continued=True)
+        self.mocks["continued"].assert_not_called()
+
+    def test_has_continuation_locks_parent_and_ignores_deleted(self):
+        self.conn.fetchval.return_value = True
+        self.assertTrue(self.run_async(has_continuation(self.conn, 50)))
+        self.assertIn("FOR UPDATE", self.conn.execute.call_args.args[0])
+        self.assertIn("deleted_at IS NULL", self.conn.fetchval.call_args.args[0])
 
     # --- ulangi ----------------------------------------------------------------------------
 

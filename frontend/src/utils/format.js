@@ -7,6 +7,12 @@ export function formatDuration(seconds) {
   return `${Math.floor(minutes / 60)} jam${rest ? ` ${rest} menit` : ''}`
 }
 
+/** Posisi pada garis waktu sesi sebagai menit:detik. */
+export function formatClock(ms) {
+  const seconds = Math.floor(ms / 1000)
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+}
+
 const dateTime = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
   day: 'numeric',
