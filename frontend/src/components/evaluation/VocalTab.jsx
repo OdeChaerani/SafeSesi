@@ -4,6 +4,7 @@ import { getObservations } from '../../services/sessions'
 import { labelFor } from '../../utils/turnLabels'
 import { ErrorState } from '../dashboard/SectionState'
 import { TurnChips } from './Evidence'
+import FaceSection from './FaceSection'
 
 const num = (v, digits) => v.toLocaleString('id-ID', { maximumFractionDigits: digits })
 
@@ -95,7 +96,7 @@ export default function VocalTab({ sessionId, turns, labels }) {
           })}
         </ol>
       )}
-      <p className="text-[11px] text-[#d3daea]">Pengamatan ekspresi wajah masih dikembangkan.</p>
+      {data.face && <FaceSection face={data.face} turns={turns} />}
     </>
   )
 }

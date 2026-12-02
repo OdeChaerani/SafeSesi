@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import { CAMERA_HEIGHT_PX, CAMERA_WIDTH_PX } from '../../services/face/thresholds'
 
-// Pratinjau kamera mahasiswa. Tidak direkam, tidak disimpan, tidak dianalisis.
-export default function CameraPreview() {
+// Pratinjau kamera mahasiswa. Videonya tidak direkam dan tidak dikirim; analisis ekspresi (jika diizinkan) berjalan
+// di browser. onCamera({ video }) saat kamera aktif, ({ denied: true }) bila izin ditolak, (null) saat dimatikan.
+export default function CameraPreview({ onCamera }) {
   const videoRef = useRef(null)
   const [error, setError] = useState(null)
+  const onCameraRef = useRef(onCamera)
+  useEffect(() => {
+    onCameraRef.current = onCamera
+  })
 
   useEffect(() => {
     let stream
@@ -13,15 +19,22 @@ export default function CameraPreview() {
       return undefined
     }
     navigator.mediaDevices
-      .getUserMedia({ video: { width: 320, height: 240 }, audio: false })
+      .getUserMedia({ video: { width: { ideal: CAMERA_WIDTH_PX }, height: { ideal: CAMERA_HEIGHT_PX } }, audio: false })
       .then((s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop())
         stream = s
-        if (videoRef.current) videoRef.current.srcObject = s
+        if (videoRef.current) {
+          videoRef.current.srcObject = s
+          onCameraRef.current?.({ video: videoRef.current })
+        }
       })
-      .catch(() => setError('Izin kamera ditolak. Kamu tetap bisa berlatih tanpa kamera.'))
+      .catch(() => {
+        setError('Izin kamera ditolak. Kamu tetap bisa berlatih tanpa kamera.')
+        onCameraRef.current?.({ denied: true })
+      })
     return () => {
       cancelled = true
+      onCameraRef.current?.(null)
       stream?.getTracks().forEach((t) => t.stop())
     }
   }, [])
