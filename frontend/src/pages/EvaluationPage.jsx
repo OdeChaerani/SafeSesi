@@ -16,6 +16,9 @@ import ThresholdBar from '../components/evaluation/ThresholdBar'
 import VocalTab from '../components/evaluation/VocalTab'
 import { useRequest } from '../hooks/useRequest'
 import { formatDateTime } from '../utils/format'
+import { EXPRESSION_COLOR, expressionByTurn, voiceByTurn } from '../utils/observationView'
+import { LABEL_OF } from '../services/face/labels'
+import { getObservations } from '../services/sessions'
 import { numberSessions } from '../utils/sessionNumbers'
 import { buildTurnLabels, labelFor } from '../utils/turnLabels'
 import { MINA_CODES, MITI_CODES, codeFullName, codeLabel } from '../utils/mitiCodes'
@@ -599,8 +602,14 @@ function MitiTab({ evaluation, turns, isShort }) {
 // --- Tab Transkrip (g) ---------------------------------------------------------------------
 
 // Hanya isi percakapan dan kode MITI. Kondisi klien dan informasi tersembunyi tidak pernah dikirim ke mahasiswa.
-function TranscriptTab({ evaluation, turns, clientName, focusTurn, onOpenTurn }) {
+function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, onOpenTurn }) {
   const labels = useContext(TurnLabels)
+  // Ekspresi wajah dan suara per giliran konselor; bila pengamatan tidak bisa dimuat, transkrip tetap tampil tanpa keduanya.
+  const loadObserved = useCallback(
+    () => getObservations(sessionId).then((o) => ({ face: expressionByTurn(o.face), voice: voiceByTurn(o.vocal) })).catch(() => ({ face: {}, voice: {} })),
+    [sessionId],
+  )
+  const { data: observed } = useRequest(loadObserved)
   const [showCodes, setShowCodes] = useState(true)
   useEffect(() => {
     if (focusTurn) document.getElementById(`giliran-${focusTurn}`)?.scrollIntoView({ block: 'center' })
@@ -638,6 +647,8 @@ function TranscriptTab({ evaluation, turns, clientName, focusTurn, onOpenTurn })
           const uncounted = notes.uncounted[t.turn_no] || []
           const head = notes.volleyHead[t.turn_no]
           const alternatives = notes.alternatives[t.turn_no] ?? []
+          const face = observed?.face[t.turn_no]
+          const voice = observed?.voice[t.turn_no]
           return (
             <li
               key={t.turn_no}
@@ -652,6 +663,9 @@ function TranscriptTab({ evaluation, turns, clientName, focusTurn, onOpenTurn })
                 }`}
               >
                 <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{t.content}</p>
+                {mine && ((showCodes && (codes.length > 0 || uncounted.length > 0)) || face || voice) && (
+                  <hr className="border-0 border-t border-white/25" />
+                )}
                 {mine && showCodes && (codes.length > 0 || uncounted.length > 0) && (
                   <ul aria-label="Kode MITI" className="flex flex-wrap justify-end gap-1.5">
                     {codes.map((u) => (
@@ -668,6 +682,20 @@ function TranscriptTab({ evaluation, turns, clientName, focusTurn, onOpenTurn })
                       </li>
                     ))}
                   </ul>
+                )}
+                {mine && face && (
+                  <p
+                    className="flex items-center justify-end gap-1.5 text-[11px] font-semibold text-white/90"
+                    title="Perkiraan tampilan wajah saat giliran ini, bukan emosi yang dirasakan."
+                  >
+                    <span className="h-2 w-2 rounded-full ring-1 ring-white/70" style={{ background: EXPRESSION_COLOR[face.expression] }} aria-hidden="true" />
+                    Ekspresi wajahmu tampak {LABEL_OF[face.expression]}
+                  </p>
+                )}
+                {mine && voice && (
+                  <p className="text-right text-[11px] font-semibold text-white/90" title="Perbandingan dengan rata-rata suaramu sendiri di sesi ini; bukan penilaian.">
+                    Suara: {voice}
+                  </p>
                 )}
               </div>
               {mine && showCodes && evaluation && (codes.length > 0 || uncounted.length > 0 ? (
@@ -1061,6 +1089,7 @@ function SessionPage({ sessionId }) {
                 </Button>
               )}
               <TranscriptTab
+                sessionId={session.id}
                 evaluation={ready ? evaluation : null}
                 turns={session.turns}
                 clientName={session.scenario.client_name}

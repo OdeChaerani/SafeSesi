@@ -23,27 +23,19 @@ const row = (over) => ({
 })
 const render = (face) => renderFace(FaceSection, { face, turns })
 
-test('data layak: kalimat prediksi, bukan kepastian emosi', () => {
+test('data layak: ringkasan dengan pola "ekspresi wajahmu tampak", cakupan, dan satu penafian', () => {
   const html = render({ ...base, turns: [row()] })
-  assert.match(html, /menyerupai ekspresi <b>sedih<\/b>/)
-  assert.match(html, /5 frame layak/)
-  assert.match(html, /Saat kamu berbicara/)
-  assert.match(html, /netral 1, sedih 4/)
-  assert.match(html, /bukan kepastian emosi/)
-  assert.match(html, /20% di antaranya tidak layak/)
+  assert.match(html, /Ekspresi wajahmu paling sering tampak sedih \(80% dari bagian yang terlihat\)\./)
+  assert.match(html, /sedih <b>80%<\/b>/)
+  assert.match(html, /Wajahmu terlihat di 80% sesi\. Porsi di atas dihitung dari bagian yang terlihat saja\./)
+  assert.match(html, /Ini perkiraan tampilan wajah, bukan emosi yang dirasakan\./)
+  assert.doesNotMatch(html, /kamu sedih|kamu merasa|kepastian emosi/)
+  assert.doesNotMatch(html, /skor rata-rata|frame layak|Detail teknis|Rincian per giliran/) // angka teknis tidak ditampilkan
 })
 
-test('data tidak layak: tampil "data tidak cukup" dan alasannya, tanpa label', () => {
-  const html = render({ ...base, turns: [row({ turn_no: 2, speaker: 'client', enough: false, usable_frames: 1, expression: null, score: null, frame_expressions: {}, unusable_reasons: { no_face: 3, face_too_small: 1 } })] })
-  assert.match(html, /Data tidak cukup: hanya 1 dari 5 frame yang layak/)
-  assert.match(html, /wajah tidak terdeteksi 3×, wajah terlalu kecil di frame 1×/)
-  assert.match(html, /Saat kamu mendengarkan klien/)
-  assert.doesNotMatch(html, /menyerupai ekspresi/)
-})
-
-test('lebih dari satu wajah: ada penandanya', () => {
-  assert.match(render({ ...base, turns: [row({ multiple_faces: true })] }), /lebih dari satu wajah/)
-  assert.doesNotMatch(render({ ...base, turns: [row()] }), /lebih dari satu wajah/)
+test('ringkasan: di bawah 50% ditulis bervariasi', () => {
+  const html = render({ ...base, turns: [row({ frame_expressions: { neutral: 3, sad: 2, happy: 2 }, usable_frames: 7, expression: 'neutral' })] })
+  assert.match(html, /Ekspresi wajahmu bervariasi, paling sering tampak netral \(43% dari bagian yang terlihat\)\./)
 })
 
 test('kamera ditolak: dijelaskan tidak diamati, tanpa daftar giliran', () => {
@@ -56,4 +48,48 @@ test('belum ada data: pesan netral', () => {
   const html = render({ camera_consent: null, frames_total: 0, frames_unusable: 0, unusable_fraction: 0, turns: [] })
   assert.match(html, /Belum ada pengamatan wajah untuk sesi ini/)
   assert.doesNotMatch(html, /<ol/)
+})
+
+const sessionTurns = [
+  { turn_no: 1, speaker: 'counselor', content: 'Ceritakan lebih lanjut.', start_ms: 0, end_ms: 4000 },
+  { turn_no: 2, speaker: 'client', content: 'Aku capek sekali.', start_ms: 5000, end_ms: 9000 },
+  { turn_no: 3, speaker: 'counselor', content: 'Capek bagaimana?', start_ms: 10000, end_ms: 14000 },
+  { turn_no: 4, speaker: 'client', content: 'Semuanya menumpuk.', start_ms: 15000, end_ms: 20000 },
+]
+const laneFace = () => ({
+  ...base,
+  turns: [
+    row({ turn_no: 1, start_ms: 0, expression: 'sad' }),
+    row({ turn_no: 2, start_ms: 5000, speaker: 'client', expression: 'happy' }),
+    row({ turn_no: 3, start_ms: 10000, enough: false, usable_frames: 0, expression: null, score: null, frame_expressions: null, unusable_reasons: { no_face: 5 } }),
+    row({ turn_no: 4, start_ms: 15000, speaker: 'client', expression: 'sad' }),
+  ],
+})
+
+test('grafik jalur: jalur hanya kelas yang muncul (urutan tetap), batang per segmen, arsir tanpa data, garis awal giliran konselor', () => {
+  const html = renderFace(FaceSection, { face: laneFace(), turns: sessionTurns })
+  assert.deepEqual([...html.matchAll(/data-lane="(\w+)"/g)].map((m) => m[1]), ['happy', 'sad']) // tidak ada jalur untuk kelas yang tidak muncul
+  assert.deepEqual([...html.matchAll(/data-bar="(\w+)"/g)].map((m) => m[1]), ['sad', 'happy', 'sad'])
+  assert.equal((html.match(/data-gap=/g) ?? []).length, 1)
+  assert.deepEqual([...html.matchAll(/data-marker="(\d+)"/g)].map((m) => m[1]), ['1', '3']) // hanya giliran konselor
+  assert.match(html, /K01 · 00:00–00:04|#1 · 00:00–00:04/) // nomor giliran dan rentang waktu, tanpa kutipan
+  assert.doesNotMatch(html.slice(html.indexOf('data-marker')), /^[\s\S]{0,400}Ceritakan lebih lanjut/)
+  assert.match(html, /Arsir abu-abu: wajah kurang terlihat atau data tidak layak/)
+  assert.match(html, /Alur ekspresi wajah: sedih 00:00-00:05, senang 00:05-00:10, wajah kurang terlihat 00:10-00:15, sedih 00:15-00:20/)
+})
+
+test('grafik jalur: tidak ada penghubung antarbaris (tanpa garis atau path)', () => {
+  const html = renderFace(FaceSection, { face: laneFace(), turns: sessionTurns })
+  assert.doesNotMatch(html, /<svg|<path|<polyline/)
+})
+
+test('tanpa ekspresi sama sekali: tidak ada grafik, kalimat netral', () => {
+  const none = row({ turn_no: 1, enough: false, usable_frames: 0, expression: null, score: null, frame_expressions: null, unusable_reasons: { no_face: 5 } })
+  const html = renderFace(FaceSection, { face: { ...base, turns: [none] }, turns: sessionTurns })
+  assert.doesNotMatch(html, /data-lane=/)
+  assert.match(html, /Wajahmu kurang terlihat di kamera/)
+})
+
+test('tidak ada kartu "Saat ekspresimu bergeser"', () => {
+  assert.doesNotMatch(renderFace(FaceSection, { face: laneFace(), turns: sessionTurns }), /Saat ekspresimu bergeser/)
 })
