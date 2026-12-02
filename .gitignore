@@ -16,6 +16,7 @@ backend/evals/fixtures/casaa/
 # Hasil run evals (dapat memuat kutipan transkrip CASAA); folder tetap ada lewat .gitkeep
 backend/evals/results/*.json
 backend/evals/results/*.md
+backend/logs/
 # Foto wajah pribadi untuk uji pengamatan wajah, dan venv pembandingnya
 backend/evals/face_samples/
 backend/evals/local/

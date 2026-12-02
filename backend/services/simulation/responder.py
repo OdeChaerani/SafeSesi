@@ -5,9 +5,13 @@ import logging
 import re
 from typing import Any
 from core.config import get_settings
-from prompts.prompt_b_responder import PROMPT_B_VERSION, SYSTEM_INSTRUCTION_B
+from prompts.prompt_b_responder import (
+    PROMPT_B_VERSION,
+    SYSTEM_INSTRUCTION_B,
+    SYSTEM_INSTRUCTION_B_PER_SENTENCE,
+)
 from schemas.client_state import ClientState
-from schemas.session import ClientReply
+from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySingle, ReplySentence
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
 from services.simulation.disclosure import filter_hidden_facts
 
@@ -144,21 +148,45 @@ Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yan
 Tanggapi ucapan konselor terkini sesuai Petunjuk Menanggapi di atas.
 """.strip()
 
+    per_sentence = getattr(settings, "EXPRESSION_MODE", "single") == "per_sentence"
+    sys_instruction = SYSTEM_INSTRUCTION_B_PER_SENTENCE if per_sentence else SYSTEM_INSTRUCTION_B
+    schema = ClientReplyPerSentence if per_sentence else ClientReplySingle
+
     last_exc: Exception | None = None
     for attempt in range(2):
         try:
             output = await llm.generate_json(
                 model=settings.GEMINI_MODEL_RESPONDER,
-                system_instruction=SYSTEM_INSTRUCTION_B,
+                system_instruction=sys_instruction,
                 user_prompt=user_prompt,
-                response_schema=ClientReply,
+                response_schema=schema,
                 temperature=0.7,
                 thinking_budget=settings.GEMINI_THINKING_BUDGET_RESPONDER,
                 role="B",
             )
-            if not output.reply.strip():
+            sentences = getattr(output, "sentences", None) or []
+            if per_sentence and sentences:
+                cleaned = [
+                    ReplySentence(
+                        text=re.sub(r"\s+", " ", s.text).strip(),
+                        expression_reason=s.expression_reason,
+                        expression=s.expression,
+                    )
+                    for s in sentences
+                    if (s.text or "").strip()
+                ]
+                joined = " ".join(s.text for s in cleaned)
+                if not joined:
+                    raise ValueError("Peran B mengembalikan daftar kalimat kosong.")
+                return ClientReply(
+                    reply=limit_reply(joined),
+                    expression=cleaned[0].expression,
+                    sentences=cleaned,
+                )
+            raw_reply = (getattr(output, "reply", "") or "").strip()
+            if not raw_reply:
                 raise ValueError("Peran B mengembalikan ucapan kosong.")
-            return ClientReply(reply=limit_reply(output.reply), expression=output.expression)
+            return ClientReply(reply=limit_reply(raw_reply), expression=getattr(output, "expression", None))
         except LLMConfigRejected:
             raise  # salah konfigurasi: retry tidak menolong
         except Exception as exc:

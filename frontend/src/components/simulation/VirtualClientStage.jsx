@@ -154,7 +154,7 @@ export default function VirtualClientStage({
             </div>
           }
         >
-          <ClientAvatar url={avatarUrl(client.avatarFile, client.gender)} getSpeech={voice?.getSpeech} expression={expression} />
+          <ClientAvatar url={avatarUrl(client.avatarFile, client.gender)} getSpeech={voice?.getSpeech} getExpression={voice?.getExpression} expression={expression} />
         </Suspense>
         </AvatarErrorBoundary>
       </div>

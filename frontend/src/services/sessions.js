@@ -21,7 +21,21 @@ export const getBriefingTopics = (sessionId) => request(`/sessions/${sessionId}/
 
 /** POST /sessions/{id}/turns. turn = { content, start_ms, end_ms, sent_ms, words? }; words hanya untuk suara. */
 /** Pengamatan vokal sesi: { vocal: { averages, min_turns_for_ratio, turns } }. */
-export const getObservations = (sessionId) => request(`/sessions/${sessionId}/observations`)
+// Tab Suara & wajah dan tab Transkrip memakai data yang sama: satu permintaan dibagi, dibuang setelah gagal atau 30 detik.
+// shortcut: cache per halaman tanpa invalidasi lain; cukup karena sesi yang dievaluasi sudah selesai (data tidak bertambah).
+const OBSERVATIONS_TTL_MS = 30_000
+const observationRequests = new Map()
+export function getObservations(sessionId) {
+  let pending = observationRequests.get(sessionId)
+  if (!pending) {
+    pending = request(`/sessions/${sessionId}/observations`)
+    observationRequests.set(sessionId, pending)
+    const drop = () => observationRequests.delete(sessionId)
+    pending.catch(drop)
+    setTimeout(drop, OBSERVATIONS_TTL_MS)
+  }
+  return pending
+}
 
 export const sendTurn = (sessionId, turn) => postJson(`/sessions/${sessionId}/turns`, turn)
 

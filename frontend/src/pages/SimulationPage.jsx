@@ -143,11 +143,17 @@ function SimulationRoom({ session, user, onEnded }) {
     }
   }, [])
 
-  // Menampilkan jawaban klien di transkrip. Bila suara klien diputar, teks muncul mengikuti suaranya
-  // (waktu per huruf dari ElevenLabs); bila suara gagal atau menunggu izin autoplay, memakai efek ketik.
-  const showClientResponse = (fullText, turnNo, expression) => {
+  // Menampilkan jawaban klien di transkrip. Bila suara klien diputar, teks & ekspresi mengikuti waktunya
+  // (char_end_ms dari ElevenLabs); bila suara gagal atau menunggu izin autoplay, memakai efek ketik.
+  const showClientResponse = (fullText, turnNo, expression, expressionSegments = []) => {
     typingTimerRef.current?.()
     typingTimerRef.current = null
+
+    const segments = expressionSegments?.length
+      ? expressionSegments
+      : [{ start_char: 0, end_char: fullText.length, expression: expression || 'neutral' }]
+    const firstExpression = segments[0]?.expression || expression || 'neutral'
+    const lastExpression = segments.at(-1)?.expression || firstExpression
 
     setMessages((prev) => [
       ...prev,
@@ -169,6 +175,7 @@ function SimulationRoom({ session, user, onEnded }) {
       })
     const finish = () => {
       typingTimerRef.current = null
+      setClientExpression(lastExpression) // raut istirahat memakai segmen kalimat terakhir
       setClientText(fullText, false)
       setIsProcessing(false)
     }
@@ -204,15 +211,24 @@ function SimulationRoom({ session, user, onEnded }) {
       typingTimerRef.current = () => cancelAnimationFrame(raf)
     }
 
-    // Raut baru dipasang bersamaan dengan suara (atau teks, bila suara tidak diputar), bukan saat balasan tiba.
+    // Raut awal dipasang bersamaan dengan suara (atau teks, bila suara tidak diputar), bukan saat balasan tiba.
     const present = (show) => {
-      setClientExpression(expression)
+      setClientExpression(firstExpression)
       show()
     }
 
     setVoiceError(null)
     getClientAudio(sessionId, turnNo)
-      .then((speech) => isOpenRef.current && voice.speak({ ...speech, text: fullText }))
+      .then(
+        (speech) =>
+          isOpenRef.current &&
+          voice.speak({
+            ...speech,
+            text: fullText,
+            expressionSegments: segments,
+            fallbackExpression: firstExpression,
+          }),
+      )
       .then((playing) => present(playing ? followVoice : typewriter))
       .catch((err) => {
         setVoiceError(err.message)
@@ -244,7 +260,7 @@ function SimulationRoom({ session, user, onEnded }) {
     try {
       const data = await sendTurn(sessionId, { content: text, ...turn, sent_ms: sentMs })
       lastSentRef.current = sentMs
-      showClientResponse(data.content, data.turn_no, data.expression || 'neutral')
+      showClientResponse(data.content, data.turn_no, data.expression || 'neutral', data.expression_segments)
       return true
     } catch (err) {
       // Balasan bisa hilang di jalan padahal giliran sudah tersimpan: cek server agar tidak terkirim dua kali.

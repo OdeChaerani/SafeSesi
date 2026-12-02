@@ -6,8 +6,7 @@ from fastapi import HTTPException
 from api.sessions import send_counselor_turn
 from core.errors import LLMServiceError
 from schemas.client_state import ClientState
-from schemas.session import CreateTurnRequest
-from schemas.session import ClientReply
+from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySingle, CreateTurnRequest, ReplySentence
 from services.simulation.notes_updater import TopicNoteUpdate
 from services.simulation.orchestrator import get_session_lock
 from services.simulation.responder import generate_client_response_llm
@@ -87,6 +86,8 @@ class TestTurns(BaseTestCase):
         self.assertEqual(res.turn_no, 2)
         self.assertIn("Nadia", res.content)
         self.assertIsNone(res.internal_state)
+        self.assertEqual(len(res.expression_segments), 1)
+        self.assertEqual((res.expression_segments[0].start_char, res.expression_segments[0].end_char), (0, len(res.content)))
         self.assertEqual(mock_save_turn.call_count, 2)
         mock_save_state.assert_called_once()
 
@@ -229,10 +230,61 @@ class TestTurns(BaseTestCase):
         self.assertEqual(res.turn_no, 2)
         self.assertIn("tugas kuliah", res.content)
         self.assertIsNone(res.internal_state)
+        self.assertEqual(len(res.expression_segments), 1)
         mock_state_llm.assert_called_once()
         mock_resp_llm.assert_called_once()
         self.assertEqual(mock_save_turn.call_count, 2)
         mock_save_state.assert_called_once()
+
+    def test_responder_expression_modes_single_vs_per_sentence(self):
+        """Mode single memakai ClientReplySingle; mode per_sentence memakai ClientReplyPerSentence tanpa duplikasi reply."""
+        snap = self.get_sample_snapshot()
+        state = ClientState(emotion_type="Cemas", disclosure_level="guarded", ambivalence_lean="both")
+
+        llm_single = AsyncMock()
+        llm_single.generate_json.return_value = ClientReplySingle(reply="Saya agak lelah.", expression="sad")
+        cfg_single = MagicMock()
+        cfg_single.EXPRESSION_MODE = "single"
+        cfg_single.GEMINI_MODEL_RESPONDER = "gemini-3.1-flash-lite"
+        cfg_single.GEMINI_THINKING_BUDGET_RESPONDER = None
+
+        with (
+            patch("services.simulation.responder.get_gemini_client", return_value=llm_single),
+            patch("services.simulation.responder.get_settings", return_value=cfg_single),
+        ):
+            out_single = self.run_async(
+                generate_client_response_llm(snap["persona"], snap["case"], state, [], [], "Halo", [])
+            )
+        self.assertIs(llm_single.generate_json.await_args.kwargs["response_schema"], ClientReplySingle)
+        self.assertEqual(out_single.reply, "Saya agak lelah.")
+        self.assertEqual(out_single.expression, "sad")
+        self.assertEqual(out_single.sentences, [])
+
+        llm_per = AsyncMock()
+        llm_per.generate_json.return_value = ClientReplyPerSentence(
+            sentences=[
+                ReplySentence(text="Iya, saya mengerti.", expression_reason="Menanggapi sopan", expression="neutral"),
+                ReplySentence(text="Cuma rasanya berat sekali.", expression_reason="Merasa terbebani", expression="sad"),
+            ]
+        )
+        cfg_per = MagicMock()
+        cfg_per.EXPRESSION_MODE = "per_sentence"
+        cfg_per.GEMINI_MODEL_RESPONDER = "gemini-3.1-flash-lite"
+        cfg_per.GEMINI_THINKING_BUDGET_RESPONDER = None
+
+        with (
+            patch("services.simulation.responder.get_gemini_client", return_value=llm_per),
+            patch("services.simulation.responder.get_settings", return_value=cfg_per),
+        ):
+            out_per = self.run_async(
+                generate_client_response_llm(snap["persona"], snap["case"], state, [], [], "Halo", [])
+            )
+        schema_used = llm_per.generate_json.await_args.kwargs["response_schema"]
+        self.assertIs(schema_used, ClientReplyPerSentence)
+        self.assertNotIn("reply", schema_used.model_fields)
+        self.assertEqual(out_per.reply, "Iya, saya mengerti. Cuma rasanya berat sekali.")
+        self.assertEqual(len(out_per.sentences), 2)
+        self.assertIn("sentences:", llm_per.generate_json.await_args.kwargs["system_instruction"])
 
     def test_responder_code_level_boundary_guarded(self):
         """Memastikan responder.py memfilter hidden facts menjadi kosong jika disclosure_level == 'guarded'."""

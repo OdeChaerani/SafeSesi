@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     # Peran B, State Detail Agent setelah respons (bersama Peran C, di lock giliran).
     # Mode dipilih eksplisit; tidak ada perpindahan mode otomatis.
     STATE_UPDATE_MODE: Literal["combined", "split"] = "combined"
+    # single: satu ekspresi per giliran ({reply, expression}). per_sentence: satu ekspresi per kalimat.
+    EXPRESSION_MODE: Literal["single", "per_sentence"] = "single"
     # Saat startup, uji setiap kombinasi model + budget dengan satu panggilan ringan;
     # startup gagal jika Gemini menolak. Matikan untuk tes / tanpa akses jaringan.
     GEMINI_VALIDATE_ON_STARTUP: bool = True
@@ -59,6 +61,8 @@ class Settings(BaseSettings):
     TURN_LOCK_TIMEOUT_S: float = 30.0  # batas tunggu lock giliran sebelumnya
     GREETING_SHORTCUT_ENABLED: bool = False
     DEBUG_INCLUDE_INTERNAL: bool = False
+    # Log durasi simulasi ke file JSONL (relatif terhadap folder backend/). Kosongkan untuk menonaktifkan.
+    SIMULATION_TIMING_LOG_FILE: str = "logs/simulation_timing.jsonl"
 
     # Suara: STT konselor (Groq) dan TTS klien (ElevenLabs). Kunci hanya di backend.
     GROQ_API_KEY: str = ""

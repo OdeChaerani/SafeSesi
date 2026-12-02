@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
 import asyncio
 import json
 import logging
@@ -17,9 +18,12 @@ from repositories.observations import save_vocal_observation
 from repositories.topics import get_latest_topic_notes, save_topic_note
 from repositories.turns import get_next_turn_no, get_session_turns, save_turn
 from schemas.client_state import ClientState, StateDetail
-from schemas.session import TurnResponse
+from schemas.session import ExpressionSegment, TurnResponse
 from services.llm.gemini_client import track_usage
-from services.simulation.expression import expression_for_emotion, resolve_expression
+from services.simulation.expression import (
+    expression_for_emotion,
+    resolve_expression_segments,
+)
 from services.simulation.intent import classify_greeting, generate_greeting_response
 from services.simulation.notes_updater import update_topic_notes_llm
 from services.simulation.responder import generate_client_response_llm
@@ -56,54 +60,45 @@ async def _save_turn_pair(
     word_timestamps: list[dict[str, Any]] | None = None,
     reply_ms: int = 0,
     vocal: dict[str, Any] | None = None,
+    timings: TurnTimings | None = None,
 ) -> tuple[int, int, int]:
     """Persistensi atomik: turn konselor + turn klien + client_state_log (+ pengamatan vokal bila ada).
 
     Mengembalikan (turn_no klien, turn_id klien, id baris client_state_log).
     """
+    sub = (lambda name: timings.sub_stage("save", name)) if timings is not None else (lambda _name: nullcontext())
     async with conn.transaction():
-        c_turn_no = await get_next_turn_no(conn, session_id)
-        counselor_turn_id = await save_turn(
-            conn,
-            session_id=session_id,
-            turn_no=c_turn_no,
-            speaker="counselor",
-            content=counselor_utterance,
-            start_ms=start_ms,
-            end_ms=end_ms,
-            word_timestamps=word_timestamps,
-        )
+        with sub("next_turn_no"):
+            c_turn_no = await get_next_turn_no(conn, session_id)
+        with sub("counselor_turn"):
+            counselor_turn_id = await save_turn(
+                conn,
+                session_id=session_id,
+                turn_no=c_turn_no,
+                speaker="counselor",
+                content=counselor_utterance,
+                start_ms=start_ms,
+                end_ms=end_ms,
+                word_timestamps=word_timestamps,
+            )
         if vocal is not None:
-            await save_vocal_observation(conn, session_id, counselor_turn_id, vocal)
+            with sub("vocal"):
+                await save_vocal_observation(conn, session_id, counselor_turn_id, vocal)
         cl_turn_no = c_turn_no + 1
-        cl_turn_id = await save_turn(
-            conn,
-            session_id=session_id,
-            turn_no=cl_turn_no,
-            speaker="client",
-            content=client_reply,
-            # Posisi garis waktu saat jawaban siap; durasi suara klien tidak diketahui di sini.
-            start_ms=reply_ms,
-            end_ms=reply_ms,
-        )
-        state_id = await save_client_state(conn, session_id=session_id, turn_id=cl_turn_id, state=state)
+        with sub("client_turn"):
+            cl_turn_id = await save_turn(
+                conn,
+                session_id=session_id,
+                turn_no=cl_turn_no,
+                speaker="client",
+                content=client_reply,
+                # Posisi garis waktu saat jawaban siap; durasi suara klien tidak diketahui di sini.
+                start_ms=reply_ms,
+                end_ms=reply_ms,
+            )
+        with sub("client_state"):
+            state_id = await save_client_state(conn, session_id=session_id, turn_id=cl_turn_id, state=state)
     return cl_turn_no, cl_turn_id, state_id
-
-
-async def _run_notes_updater(
-    conn: asyncpg.Connection,
-    latest_topic_notes: list[dict[str, Any]],
-    counselor_utterance: str,
-    client_reply: str,
-    client_turn_id: int,
-) -> None:
-    """Peran C: memperbarui catatan topik dan menyimpannya ke topic_notes_log."""
-    updated_topics = await update_topic_notes_llm(
-        current_topic_notes=latest_topic_notes,
-        counselor_utterance=counselor_utterance,
-        actual_client_response=client_reply,
-    )
-    await _save_notes(conn, latest_topic_notes, updated_topics, client_turn_id)
 
 
 async def _save_notes(
@@ -151,7 +146,8 @@ async def _post_response_in_background(
 
     async def timed(stage: str, coro: Coroutine[Any, Any, Any]) -> Any:
         with timings.stage(stage):
-            return await asyncio.wait_for(coro, timeout=timeout_s)
+            with timings.sub_stage(stage, "llm"):
+                return await asyncio.wait_for(coro, timeout=timeout_s)
 
     # (tahap timing, kunci status, label log, coroutine LLM, penulis DB)
     jobs: list[tuple[str, str, str, Coroutine[Any, Any, Any], Callable[[Any], Awaitable[None]]]] = [
@@ -183,13 +179,14 @@ async def _post_response_in_background(
         results = await asyncio.gather(
             *(timed(stage, coro) for stage, _, _, coro, _ in jobs), return_exceptions=True
         )
-        for (_, key, label, _, write), result in zip(jobs, results):
+        for (stage, key, label, _, write), result in zip(jobs, results):
             status = "ok"
             try:
                 if isinstance(result, BaseException):
                     raise result
-                async with conn.transaction():  # savepoint di dalam transaksi lock
-                    await write(result)
+                with timings.sub_stage(stage, "db_save"):
+                    async with conn.transaction():  # savepoint di dalam transaksi lock
+                        await write(result)
             except Exception as exc:
                 status = "timeout" if isinstance(exc, asyncio.TimeoutError) else "error"
                 logger.error(
@@ -203,7 +200,8 @@ async def _post_response_in_background(
             statuses[key] = status
     finally:
         try:
-            await turn_lock.release(commit="ok" in statuses.values())
+            with timings.stage("lock_release"):
+                await turn_lock.release(commit="ok" in statuses.values())
         except Exception:
             logger.exception("Gagal melepas lock giliran sesi #%s", session_id)
         timings.emit(
@@ -212,6 +210,7 @@ async def _post_response_in_background(
             path="substantive",
             state_update_mode=state_mode,
             notes_mode="background",
+            status="ok" if all(v == "ok" for v in statuses.values()) else "partial_error",
             **statuses,
         )
 
@@ -227,6 +226,8 @@ async def process_turn(
     word_timestamps: list[dict[str, Any]] | None = None,
     sent_ms: int = 0,
     vocal: dict[str, Any] | None = None,
+    pre_stages: dict[str, float] | None = None,
+    endpoint_start: float | None = None,
 ) -> TurnResponse:
     """Memproses satu giliran. Mengambil alih turn_lock: lock selalu dilepas di sini,
     atau diserahkan ke tugas Peran C background yang melepasnya setelah selesai.
@@ -237,7 +238,18 @@ async def process_turn(
     succeeded = False
     try:
         response, handed_off = await _process_turn_locked(
-            conn, session, counselor_utterance, start_ms, end_ms, lock, lock_wait_ms, word_timestamps, sent_ms, vocal
+            conn,
+            session,
+            counselor_utterance,
+            start_ms,
+            end_ms,
+            lock,
+            lock_wait_ms,
+            word_timestamps,
+            sent_ms,
+            vocal,
+            pre_stages=pre_stages,
+            endpoint_start=endpoint_start,
         )
         succeeded = True
         return response
@@ -257,6 +269,8 @@ async def _process_turn_locked(
     word_timestamps: list[dict[str, Any]] | None = None,
     sent_ms: int = 0,
     vocal: dict[str, Any] | None = None,
+    pre_stages: dict[str, float] | None = None,
+    endpoint_start: float | None = None,
 ) -> tuple[TurnResponse, bool]:
     """Mengorkestrasi satu siklus giliran dialog konseling:
 
@@ -269,7 +283,7 @@ async def _process_turn_locked(
     7. Mengembalikan TurnResponse tanpa membocorkan internal state (kecuali debug).
 
     Dipanggil sambil memegang lock giliran sesi. Mengembalikan (respons, lock_diserahkan).
-    Durasi tiap tahap dicatat sebagai satu baris JSON per giliran (logger safesesi.timing).
+    Durasi tiap tahap dicatat di logger safesesi.timing dan file JSONL.
     """
     received = time.perf_counter()
 
@@ -278,137 +292,192 @@ async def _process_turn_locked(
         processing = (time.perf_counter() - received) * 1000
         return max(sent_ms, end_ms) + round((lock_wait_ms or 0) + processing)
 
-    timings = TurnTimings()
-    track_usage(timings.tokens)
-    if lock_wait_ms is not None:
+    timings = TurnTimings(endpoint_start=endpoint_start, pre_stages=pre_stages)
+    track_usage(timings.tokens, timings.llm_meta)
+    if lock_wait_ms is not None and "lock_wait" not in timings.stages:
         timings.stages["lock_wait"] = lock_wait_ms
     session_id = session["id"]
     settings = get_settings()
+    failed_stage = "load"
+    state_mode: str | None = None
 
-    # 1-3. Muat snapshot, state terkini, catatan topik, dan riwayat percakapan
-    with timings.stage("load"):
-        snapshot = session.get("scenario_snapshot", {})
-        if isinstance(snapshot, str):
-            snapshot = json.loads(snapshot)
+    try:
+        # 1-3. Muat snapshot, state terkini, catatan topik, dan riwayat percakapan
+        with timings.stage("load"):
+            with timings.sub_stage("load", "snapshot"):
+                snapshot = session.get("scenario_snapshot", {})
+                if isinstance(snapshot, str):
+                    snapshot = json.loads(snapshot)
 
-        persona = snapshot.get("persona", {})
-        case_data = snapshot.get("case", {})
-        initial_state = snapshot.get("initial_state", {})
-        hidden_facts = snapshot.get("hidden_facts", [])
+                persona = snapshot.get("persona", {})
+                case_data = snapshot.get("case", {})
+                initial_state = snapshot.get("initial_state", {})
+                hidden_facts = snapshot.get("hidden_facts", [])
 
-        latest_state = await get_latest_client_state(conn, session_id)
-        if not latest_state:
-            latest_state = initial_state
+            with timings.sub_stage("load", "state"):
+                latest_state = await get_latest_client_state(conn, session_id)
+                if not latest_state:
+                    latest_state = initial_state
 
-        latest_topic_notes = await get_latest_topic_notes(conn, session_id)
+            with timings.sub_stage("load", "topics"):
+                latest_topic_notes = await get_latest_topic_notes(conn, session_id)
 
-        # Riwayat sesi aktif + sesi induk jika mode continue
-        current_turns = await get_session_turns(conn, session_id)
-        parent_session_id = session.get("parent_session_id")
-        if parent_session_id:
-            parent_turns = await get_session_turns(conn, parent_session_id)
-            transcript_history = parent_turns + current_turns
+            # Riwayat sesi aktif + sesi induk jika mode continue
+            with timings.sub_stage("load", "turns"):
+                current_turns = await get_session_turns(conn, session_id)
+            parent_session_id = session.get("parent_session_id")
+            if parent_session_id:
+                with timings.sub_stage("load", "parent_turns"):
+                    parent_turns = await get_session_turns(conn, parent_session_id)
+                transcript_history = parent_turns + current_turns
+            else:
+                transcript_history = current_turns
+
+        # 4. Shortcut Sapaan (Greeting Bypass - hanya di turn pertama jika diaktifkan)
+        if settings.GREETING_SHORTCUT_ENABLED and not transcript_history:
+            failed_stage = "greeting_check"
+            with timings.stage("greeting_check"):
+                is_greeting = classify_greeting(counselor_utterance)
+            if is_greeting:
+                client_reply = generate_greeting_response(persona.get("name", "Klien"))
+                failed_stage = "save"
+                with timings.stage("save"):
+                    # Salin state sebelumnya untuk giliran klien sapaan
+                    cl_turn_no, _, _ = await _save_turn_pair(
+                        conn,
+                        session_id,
+                        counselor_utterance,
+                        client_reply,
+                        latest_state,
+                        start_ms,
+                        end_ms,
+                        word_timestamps,
+                        reply_ms=reply_ms(),
+                        vocal=vocal,
+                        timings=timings,
+                    )
+                timings.mark_response_ready()
+                timings.emit(
+                    session_id,
+                    cl_turn_no,
+                    path="greeting_shortcut",
+                    status="ok",
+                    reply_chars=len(client_reply),
+                    reply_words=len(client_reply.split()),
+                )
+
+                internal_st = (
+                    ClientState.model_validate(latest_state)
+                    if settings.DEBUG_INCLUDE_INTERNAL
+                    else None
+                )
+                greeting_expr = expression_for_emotion(
+                    latest_state.get("emotion_type"), bool(latest_state.get("discord_present"))
+                )
+                response = TurnResponse(
+                    turn_no=cl_turn_no,
+                    content=client_reply,
+                    expression=greeting_expr,
+                    expression_segments=[
+                        ExpressionSegment(start_char=0, end_char=len(client_reply), expression=greeting_expr)
+                    ],
+                    internal_state=internal_st,
+                )
+                return response, False
+
+        # 5. Peran A. combined: State Updater penuh. split: State Decision Agent saja (keputusan
+        # yang dibutuhkan Peran B); field deskriptif diisi State Detail Agent setelah respons.
+        split = settings.STATE_UPDATE_MODE == "split"
+        state_mode = "split" if split else "combined"
+        if split:
+            failed_stage = "state_decision"
+            with timings.stage("state_decision"):
+                decision = await update_client_state_decision(
+                    counselor_utterance=counselor_utterance,
+                    current_state=latest_state,
+                    persona=persona,
+                    case_data=case_data,
+                    transcript_history=transcript_history,
+                )
+            new_state = provisional_state(latest_state, decision)
         else:
-            transcript_history = current_turns
+            failed_stage = "role_a"
+            with timings.stage("role_a"):
+                new_state = await update_client_state_llm(
+                    counselor_utterance=counselor_utterance,
+                    current_state=latest_state,
+                    persona=persona,
+                    case_data=case_data,
+                    transcript_history=transcript_history,
+                    topic_notes=latest_topic_notes,
+                )
 
-    # 4. Shortcut Sapaan (Greeting Bypass - hanya di turn pertama jika diaktifkan)
-    if (
-        settings.GREETING_SHORTCUT_ENABLED
-        and not transcript_history
-        and classify_greeting(counselor_utterance)
-    ):
-        client_reply = generate_greeting_response(persona.get("name", "Klien"))
-        with timings.stage("save"):
-            # Salin state sebelumnya untuk giliran klien sapaan
-            cl_turn_no, _, _ = await _save_turn_pair(
-                conn, session_id, counselor_utterance, client_reply, latest_state, start_ms, end_ms, word_timestamps,
-                reply_ms=reply_ms(), vocal=vocal,
-            )
-        timings.emit(session_id, cl_turn_no, path="greeting_shortcut")
-
-        internal_st = (
-            ClientState.model_validate(latest_state)
-            if settings.DEBUG_INCLUDE_INTERNAL
-            else None
-        )
-        response = TurnResponse(
-            turn_no=cl_turn_no,
-            content=client_reply,
-            expression=expression_for_emotion(latest_state.get("emotion_type"), bool(latest_state.get("discord_present"))),
-            internal_state=internal_st,
-        )
-        return response, False
-
-    # 5. Peran A. combined: State Updater penuh. split: State Decision Agent saja (keputusan
-    # yang dibutuhkan Peran B); field deskriptif diisi State Detail Agent setelah respons.
-    split = settings.STATE_UPDATE_MODE == "split"
-    state_mode = "split" if split else "combined"
-    if split:
-        with timings.stage("state_decision"):
-            decision = await update_client_state_decision(
-                counselor_utterance=counselor_utterance,
-                current_state=latest_state,
+        # 6. Peran B (Client Responder)
+        failed_stage = "role_b"
+        with timings.stage("role_b"):
+            client_output = await generate_client_response_llm(
                 persona=persona,
                 case_data=case_data,
-                transcript_history=transcript_history,
-            )
-        new_state = provisional_state(latest_state, decision)
-    else:
-        with timings.stage("role_a"):
-            new_state = await update_client_state_llm(
-                counselor_utterance=counselor_utterance,
-                current_state=latest_state,
-                persona=persona,
-                case_data=case_data,
-                transcript_history=transcript_history,
+                new_state=new_state,
                 topic_notes=latest_topic_notes,
+                transcript_history=transcript_history,
+                counselor_utterance=counselor_utterance,
+                hidden_facts=hidden_facts,
+                decision_only=split,
+            )
+        client_reply = client_output.reply
+
+        def detail_llm() -> Coroutine[Any, Any, StateDetail]:
+            return update_client_state_detail(
+                counselor_utterance=counselor_utterance,
+                client_reply=client_reply,
+                previous_state=latest_state,
+                decided_state=new_state,
+                persona=persona,
+                case_data=case_data,
+                transcript_history=transcript_history,
             )
 
-    # 6. Peran B (Client Responder)
-    with timings.stage("role_b"):
-        client_output = await generate_client_response_llm(
-            persona=persona,
-            case_data=case_data,
-            new_state=new_state,
-            topic_notes=latest_topic_notes,
-            transcript_history=transcript_history,
-            counselor_utterance=counselor_utterance,
-            hidden_facts=hidden_facts,
-            decision_only=split,
-        )
-    client_reply = client_output.reply
-
-    def detail_llm() -> Coroutine[Any, Any, StateDetail]:
-        return update_client_state_detail(
-            counselor_utterance=counselor_utterance,
-            client_reply=client_reply,
-            previous_state=latest_state,
-            decided_state=new_state,
-            persona=persona,
-            case_data=case_data,
-            transcript_history=transcript_history,
-        )
-
-    # 7. Persistensi atomik turn konselor + turn klien + state klien
-    with timings.stage("save"):
-        cl_turn_no, cl_turn_id, state_id = await _save_turn_pair(
-            conn,
+        # 7. Persistensi atomik turn konselor + turn klien + state klien
+        failed_stage = "save"
+        with timings.stage("save"):
+            cl_turn_no, cl_turn_id, state_id = await _save_turn_pair(
+                conn,
+                session_id,
+                counselor_utterance,
+                client_reply,
+                new_state.model_dump(),
+                start_ms,
+                end_ms,
+                word_timestamps,
+                reply_ms=reply_ms(),
+                vocal=vocal,
+                timings=timings,
+            )
+    except Exception as exc:
+        timings.emit(
             session_id,
-            counselor_utterance,
-            client_reply,
-            new_state.model_dump(),
-            start_ms,
-            end_ms,
-            word_timestamps,
-            reply_ms=reply_ms(),
-            vocal=vocal,
+            None,
+            path="error",
+            status="error",
+            failed_stage=failed_stage,
+            error=type(exc).__name__,
+            state_update_mode=state_mode,
         )
+        raise
 
     internal_st = new_state if settings.DEBUG_INCLUDE_INTERNAL else None
+    segments = resolve_expression_segments(
+        client_output,
+        final_reply=client_reply,
+        emotion=new_state.emotion_type,
+        discord_present=new_state.discord_present,
+    )
     response = TurnResponse(
         turn_no=cl_turn_no,
         content=client_reply,
-        expression=resolve_expression(client_output.expression, new_state.emotion_type, new_state.discord_present),
+        expression=segments[0].expression,
+        expression_segments=segments,
         internal_state=internal_st,
     )
 
@@ -417,6 +486,15 @@ async def _process_turn_locked(
     # dikembalikan ke pool setelah respons.
     if settings.NOTES_UPDATE_MODE == "background" and turn_lock.conn is not None:
         timings.mark_response_ready()
+        timings.emit_response_ready(
+            session_id,
+            cl_turn_no,
+            state_update_mode=state_mode,
+            notes_mode="background",
+            status="ok",
+            reply_chars=len(client_reply),
+            reply_words=len(client_reply.split()),
+        )
         spawn_background(
             _post_response_in_background(
                 turn_lock,
@@ -442,8 +520,10 @@ async def _process_turn_locked(
         extra["detail_status"] = "ok"
         with timings.stage("state_detail"):
             try:
-                detail = await detail_llm()
-                await update_client_state_details(turn_lock.conn or conn, state_id, detail.model_dump())
+                with timings.sub_stage("state_detail", "llm"):
+                    detail = await detail_llm()
+                with timings.sub_stage("state_detail", "db_save"):
+                    await update_client_state_details(turn_lock.conn or conn, state_id, detail.model_dump())
             except Exception as exc:
                 extra["detail_status"] = "error"
                 logger.warning("State Detail Agent inline gagal (non-fatal): %s", exc)
@@ -451,13 +531,14 @@ async def _process_turn_locked(
     notes_status = "ok"
     with timings.stage("role_c"):
         try:
-            await _run_notes_updater(
-                turn_lock.conn or conn,
-                latest_topic_notes,
-                counselor_utterance,
-                client_reply,
-                cl_turn_id,
-            )
+            with timings.sub_stage("role_c", "llm"):
+                updated_topics = await update_topic_notes_llm(
+                    current_topic_notes=latest_topic_notes,
+                    counselor_utterance=counselor_utterance,
+                    actual_client_response=client_reply,
+                )
+            with timings.sub_stage("role_c", "db_save"):
+                await _save_notes(turn_lock.conn or conn, latest_topic_notes, updated_topics, cl_turn_id)
         except Exception as exc:
             notes_status = "error"
             logger.warning("Pembaruan catatan topik Peran C inline gagal (non-fatal): %s", exc)
@@ -469,6 +550,9 @@ async def _process_turn_locked(
         state_update_mode=state_mode,
         notes_mode="inline",
         notes_status=notes_status,
+        status="ok",
+        reply_chars=len(client_reply),
+        reply_words=len(client_reply.split()),
         **extra,
     )
     return response, False
