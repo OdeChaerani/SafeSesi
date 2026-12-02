@@ -25,17 +25,18 @@ const render = (face) => renderFace(FaceSection, { face, turns })
 
 test('data layak: ringkasan dengan pola "ekspresi wajahmu tampak", cakupan, dan satu penafian', () => {
   const html = render({ ...base, turns: [row()] })
-  assert.match(html, /Ekspresi wajahmu paling sering tampak sedih \(80% dari bagian yang terlihat\)\./)
-  assert.match(html, /sedih <b>80%<\/b>/)
-  assert.match(html, /Wajahmu terlihat di 80% sesi\. Porsi di atas dihitung dari bagian yang terlihat saja\./)
-  assert.match(html, /Ini perkiraan tampilan wajah, bukan emosi yang dirasakan\./)
-  assert.doesNotMatch(html, /kamu sedih|kamu merasa|kepastian emosi/)
+  assert.match(html, /Ekspresi wajah paling sering tampak sedih \(80% dari bagian yang terlihat\)\./)
+  assert.match(html, /Sedih<span[^>]*>80%<\/span>/) // persentase di sumbu y, huruf awal besar
+  assert.doesNotMatch(html, /aria-label="Porsi ekspresi"/) // tidak ada lagi baris persentase terpisah
+  assert.match(html, /Wajah terlihat 80%/) // di kanan atas kartu
+  assert.doesNotMatch(html, /bukan emosi yang dirasakan|tidak memengaruhi skor MITI/) // penafian hanya di catatan bawah tab
+  assert.doesNotMatch(html, /kamu|\bwajahmu|\bsuaramu|\b[a-z]+mu\b|kepastian emosi/)
   assert.doesNotMatch(html, /skor rata-rata|frame layak|Detail teknis|Rincian per giliran/) // angka teknis tidak ditampilkan
 })
 
 test('ringkasan: di bawah 50% ditulis bervariasi', () => {
   const html = render({ ...base, turns: [row({ frame_expressions: { neutral: 3, sad: 2, happy: 2 }, usable_frames: 7, expression: 'neutral' })] })
-  assert.match(html, /Ekspresi wajahmu bervariasi, paling sering tampak netral \(43% dari bagian yang terlihat\)\./)
+  assert.match(html, /Ekspresi wajah bervariasi, paling sering tampak netral \(43% dari bagian yang terlihat\)\./)
 })
 
 test('kamera ditolak: dijelaskan tidak diamati, tanpa daftar giliran', () => {
@@ -74,7 +75,7 @@ test('grafik jalur: jalur hanya kelas yang muncul (urutan tetap), batang per seg
   assert.deepEqual([...html.matchAll(/data-marker="(\d+)"/g)].map((m) => m[1]), ['1', '3']) // hanya giliran konselor
   assert.match(html, /K01 · 00:00–00:04|#1 · 00:00–00:04/) // nomor giliran dan rentang waktu, tanpa kutipan
   assert.doesNotMatch(html.slice(html.indexOf('data-marker')), /^[\s\S]{0,400}Ceritakan lebih lanjut/)
-  assert.match(html, /Arsir abu-abu: wajah kurang terlihat atau data tidak layak/)
+  assert.match(html, /Arsir: wajah kurang terlihat/)
   assert.match(html, /Alur ekspresi wajah: sedih 00:00-00:05, senang 00:05-00:10, wajah kurang terlihat 00:10-00:15, sedih 00:15-00:20/)
 })
 
@@ -87,9 +88,41 @@ test('tanpa ekspresi sama sekali: tidak ada grafik, kalimat netral', () => {
   const none = row({ turn_no: 1, enough: false, usable_frames: 0, expression: null, score: null, frame_expressions: null, unusable_reasons: { no_face: 5 } })
   const html = renderFace(FaceSection, { face: { ...base, turns: [none] }, turns: sessionTurns })
   assert.doesNotMatch(html, /data-lane=/)
-  assert.match(html, /Wajahmu kurang terlihat di kamera/)
+  assert.match(html, /Wajah kurang terlihat di kamera/)
 })
 
 test('tidak ada kartu "Saat ekspresimu bergeser"', () => {
   assert.doesNotMatch(renderFace(FaceSection, { face: laneFace(), turns: sessionTurns }), /Saat ekspresimu bergeser/)
+})
+
+test('catatan bawah tab: satu catatan yang memuat semua penafian', async () => {
+  const { default: ObservationNote } = await server.ssrLoadModule('/src/components/evaluation/ObservationNote.jsx')
+  const html = renderFace(ObservationNote, {})
+  assert.match(html, /Ini hanya pengamatan, tidak memengaruhi skor MITI\./)
+  assert.match(html, /bukan emosi yang dirasakan/)
+  assert.equal((html.match(/<p/g) ?? []).length, 1)
+})
+
+test('lencana ekspresi: ikon + nama berhuruf awal besar, bukan kalimat', async () => {
+  const { default: ExpressionBadge } = await server.ssrLoadModule('/src/components/evaluation/ExpressionBadge.jsx')
+  const { EXPRESSION_ICON } = await server.ssrLoadModule('/src/utils/observationView.js')
+  const html = renderFace(ExpressionBadge, { expression: 'happy' })
+  assert.match(html, /sentiment_satisfied/)
+  assert.match(html, />Senang</)
+  assert.doesNotMatch(html, /tampak/)
+  assert.deepEqual(Object.keys(EXPRESSION_ICON).sort(), ['angry', 'disgust', 'fear', 'happy', 'neutral', 'sad', 'surprise']) // semua kelas punya ikon
+})
+
+test('momen menonjol: ekspresi ditulis sebagai kalimat dengan ikon, tanpa menyapa pengguna', async () => {
+  const { default: StandoutMoments } = await server.ssrLoadModule('/src/components/evaluation/StandoutMoments.jsx')
+  const turn = { turn_no: 15, speaker: 'counselor', content: 'x', start_ms: 862000 }
+  const items = [
+    { turn, voice: null, deviation: null, expression: 'neutral', differs: true, dominant: 'happy' },
+    { turn: { ...turn, turn_no: 17 }, voice: null, deviation: null, expression: 'happy', differs: false, dominant: 'happy' },
+  ]
+  const html = renderFace(StandoutMoments, { items, evaluation: null })
+  assert.match(html, /Ekspresi konselor tampak <b>netral<\/b> pada giliran ini\s*, berbeda dari ekspresi yang paling sering di sesi ini \(<b>senang<\/b>\)\./)
+  assert.match(html, /Ekspresi konselor tampak <b>senang<\/b> pada giliran ini\s*\./) // sama dengan yang paling sering: tanpa pembanding
+  assert.match(html, /sentiment_neutral/)
+  assert.doesNotMatch(html, /biasanya|kamu|[a-z]+mu\b/)
 })

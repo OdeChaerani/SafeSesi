@@ -13,11 +13,12 @@ import TurnMeta from '../components/session/TurnMeta'
 import { EvidenceProvider, TurnChips, TurnText } from '../components/evaluation/Evidence'
 import InfoPopover from '../components/evaluation/InfoPopover'
 import ThresholdBar from '../components/evaluation/ThresholdBar'
+import Card, { EmptyNote } from '../components/evaluation/Card'
+import ExpressionBadge from '../components/evaluation/ExpressionBadge'
 import VocalTab from '../components/evaluation/VocalTab'
 import { useRequest } from '../hooks/useRequest'
 import { formatDateTime } from '../utils/format'
-import { EXPRESSION_COLOR, expressionByTurn, voiceByTurn } from '../utils/observationView'
-import { LABEL_OF } from '../services/face/labels'
+import { expressionByTurn, voiceByTurn } from '../utils/observationView'
 import { getObservations } from '../services/sessions'
 import { numberSessions } from '../utils/sessionNumbers'
 import { buildTurnLabels, labelFor } from '../utils/turnLabels'
@@ -65,29 +66,6 @@ async function loadSession(sessionId) {
 }
 
 // --- Komponen kecil -----------------------------------------------------------------------
-
-function Card({ title, subtitle, icon, action, children, className = '' }) {
-  return (
-    <section className={`ss-fade-up bg-white p-4 rounded-xl shadow-xs border border-slate-100 flex flex-col gap-3 ${className}`}>
-      {title && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 shrink-0 rounded-lg bg-[#ede9fe] text-[#352f55] flex items-center justify-center">
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>
-            </span>
-            <div>
-              <h2 className="text-sm font-bold text-[#1e1a34]">{title}</h2>
-              {subtitle && <p className="text-[11px] text-slate-600">{subtitle}</p>}
-            </div>
-          </div>
-          {action}
-        </div>
-      )}
-      {children}
-    </section>
-  )
-}
-
 
 function CodeChip({ code }) {
   const c = MITI_CODES[code]
@@ -141,18 +119,6 @@ function Reason({ children, label = 'Lihat alasan', end = false }) {
 
 // Peta { turn_no: 'K04' | 'C04' } sesi ini, sama dengan label di detail riwayat.
 const TurnLabels = createContext({})
-
-function EmptyNote({ icon, title, children }) {
-  return (
-    <div className="flex flex-col items-center text-center gap-2 py-8">
-      <div className="w-11 h-11 rounded-xl bg-[#ede9fe] text-[#352f55] flex items-center justify-center">
-        <span className="material-symbols-outlined text-[24px]">{icon}</span>
-      </div>
-      <h3 className="text-sm font-bold text-[#1e1a34]">{title}</h3>
-      <p className="text-xs text-[#64748b] max-w-sm">{children}</p>
-    </div>
-  )
-}
 
 // Isi yang dijanjikan harus sama dengan aturan durasi evaluator (sesi 5 menit atau kurang: kode perilaku saja).
 const RESULTS = [
@@ -683,19 +649,19 @@ function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, on
                     ))}
                   </ul>
                 )}
-                {mine && face && (
-                  <p
-                    className="flex items-center justify-end gap-1.5 text-[11px] font-semibold text-white/90"
-                    title="Perkiraan tampilan wajah saat giliran ini, bukan emosi yang dirasakan."
-                  >
-                    <span className="h-2 w-2 rounded-full ring-1 ring-white/70" style={{ background: EXPRESSION_COLOR[face.expression] }} aria-hidden="true" />
-                    Ekspresi wajahmu tampak {LABEL_OF[face.expression]}
-                  </p>
-                )}
-                {mine && voice && (
-                  <p className="text-right text-[11px] font-semibold text-white/90" title="Perbandingan dengan rata-rata suaramu sendiri di sesi ini; bukan penilaian.">
-                    Suara: {voice}
-                  </p>
+                {mine && (face || voice) && (
+                  <ul aria-label="Pengamatan suara dan wajah" className="flex flex-wrap justify-end gap-1.5">
+                    {face && (
+                      <li className="text-[11px] rounded-md px-2 py-0.5 bg-white/15 text-white">
+                        <ExpressionBadge expression={face.expression} tone="dark" />
+                      </li>
+                    )}
+                    {voice && (
+                      <li className="text-[11px] font-semibold rounded-md px-2 py-0.5 bg-white/15 text-white" title="Perbandingan dengan rata-rata suara pada sesi ini; bukan penilaian.">
+                        Suara: {voice}
+                      </li>
+                    )}
+                  </ul>
                 )}
               </div>
               {mine && showCodes && evaluation && (codes.length > 0 || uncounted.length > 0 ? (
@@ -1078,7 +1044,7 @@ function SessionPage({ sessionId }) {
           )}
           {ready && visited.has('vokal') && (
             <div className={panel('vokal')}>
-              <VocalTab sessionId={session.id} turns={session.turns} labels={labels} />
+              <VocalTab sessionId={session.id} turns={session.turns} labels={labels} evaluation={ready ? evaluation : null} />
             </div>
           )}
           {tab === 'transkrip' && (
