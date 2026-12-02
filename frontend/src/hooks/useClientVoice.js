@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { buildExpressionCues, expressionAtTime } from '../utils/expressionCues'
 
 // Memutar suara klien lewat Web Audio; avatar membaca viseme yang aktif (atau volume, bila cue tidak ada) untuk lip-sync.
 // Browser hanya mengizinkan audio setelah interaksi pengguna: panggil unlock() di dalam handler klik/tekan.
@@ -25,7 +26,14 @@ export default function useClientVoice() {
     return ctxRef.current
   }, [])
 
-  const playBuffer = useCallback(async ({ audio, visemes = [], charEndMs = [], text = '' }) => {
+  const playBuffer = useCallback(async ({
+    audio,
+    visemes = [],
+    charEndMs = [],
+    text = '',
+    expressionSegments = [],
+    fallbackExpression = 'neutral',
+  }) => {
     const ctx = context()
     const buffer = await ctx.decodeAudioData(audio)
     sourceRef.current?.stop()
@@ -39,8 +47,10 @@ export default function useClientVoice() {
         setIsSpeaking(false)
       }
     }
+    const durationMs = buffer.duration * 1000
+    const expressionCues = buildExpressionCues(expressionSegments, charEndMs, durationMs, fallbackExpression)
     sourceRef.current = source
-    playingRef.current = { visemes, charEndMs, text, durationMs: buffer.duration * 1000, startedAt: ctx.currentTime }
+    playingRef.current = { visemes, charEndMs, text, expressionCues, durationMs, startedAt: ctx.currentTime }
     setIsSpeaking(true)
     source.start()
   }, [context])
@@ -103,10 +113,18 @@ export default function useClientVoice() {
     return text.slice(0, count)
   }, [])
 
+  // Ekspresi wajah sesuai posisi suara saat ini; null bila tidak sedang bicara.
+  const getExpression = useCallback(() => {
+    const playing = playingRef.current
+    if (!playing) return null
+    const ms = (ctxRef.current.currentTime - playing.startedAt) * 1000
+    return expressionAtTime(playing.expressionCues, ms)
+  }, [])
+
   useEffect(() => () => {
     sourceRef.current?.stop()
     ctxRef.current?.close()
   }, [])
 
-  return { speak, stop, unlock, getSpeech, getCaption, isSpeaking, needsUnlock }
+  return { speak, stop, unlock, getSpeech, getCaption, getExpression, isSpeaking, needsUnlock }
 }
