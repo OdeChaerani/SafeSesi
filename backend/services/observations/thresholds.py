@@ -15,6 +15,11 @@ MIN_TURNS_FOR_RATIO = 3  # giliran terukur agar rata-rata sesi dan rasio ditampi
 
 # --- Wajah (dipakai pada tahap B) ---
 MIN_FACE_CONFIDENCE = 0.5  # keyakinan pendeteksi wajah (nilai bawaan MediaPipe Face Detector)
-MIN_FACE_WIDTH_PX = 80  # lebar wajah pada frame kamera
+# Frame layak bila lebar kotak wajah >= 80 px (potongan tidak diperbesar berlebihan ke 260 px) dan keyakinan
+# >= MIN_FACE_CONFIDENCE. Batas "wajah >= 20% frame" dari model card BlazeFace TIDAK dipakai: pada uji webcam
+# (8 foto, satu orang) wajah 13-15% frame tetap terdeteksi 8/8. Perlu divalidasi dengan lebih banyak pengguna.
+# Saat uji nyata, catat persentase frame tidak layak.
+MIN_FACE_WIDTH_PX = 80
+CAMERA_WIDTH_PX, CAMERA_HEIGHT_PX = 640, 480
 FACE_SAMPLE_INTERVAL_MS = 1000
 MIN_USABLE_FRAMES_PER_TURN = 3

@@ -1,6 +1,7 @@
-"""Penyimpanan pengamatan vokal (tabel vocal_observations dan vocal_session_averages)."""
+"""Penyimpanan pengamatan vokal (vocal_observations, vocal_session_averages) dan wajah (face_observations, consents)."""
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import asyncpg
@@ -72,3 +73,58 @@ async def finalize_vocal_summary(conn: asyncpg.Connection, session_id: int) -> N
             averages["mean_pitch"],
             averages["mean_energy"],
         )
+
+
+# --- Persetujuan dan pengamatan wajah ---
+
+
+async def save_consent(conn: asyncpg.Connection, user_id: int, kind: str, version: str, granted: bool) -> None:
+    await conn.execute(
+        "INSERT INTO consents (user_id, kind, version, granted) VALUES ($1, $2::consent_kind, $3, $4)",
+        user_id, kind, version, granted,
+    )
+
+
+async def latest_consent(conn: asyncpg.Connection, user_id: int, kind: str) -> bool | None:
+    """Persetujuan terakhir (True/False), atau None bila belum pernah dicatat."""
+    return await conn.fetchval(
+        "SELECT granted FROM consents WHERE user_id = $1 AND kind = $2::consent_kind ORDER BY recorded_at DESC, id DESC LIMIT 1",
+        user_id, kind,
+    )
+
+
+async def save_face_frames(conn: asyncpg.Connection, session_id: int, frames: list[dict[str, Any]]) -> int:
+    """Simpan satu batch; kiriman ulang (session_id, time_ms sama) diabaikan. Hasil: jumlah baris baru."""
+    rows = await conn.fetch(
+        """
+        INSERT INTO face_observations
+            (session_id, time_ms, expression, score, usable, note, scores, detection_confidence, face_count)
+        SELECT $1, f.time_ms, f.expression::facial_expression, f.score, f.usable, f.note, f.scores, f.detection_confidence, f.face_count
+        FROM jsonb_to_recordset($2::jsonb) AS f(
+            time_ms int, expression text, score numeric, usable boolean, note text,
+            scores jsonb, detection_confidence numeric, face_count smallint)
+        ON CONFLICT (session_id, time_ms) DO NOTHING
+        RETURNING id
+        """,
+        session_id,
+        json.dumps(frames),
+    )
+    return len(rows)
+
+
+async def get_face_frames(conn: asyncpg.Connection, session_id: int) -> list[dict[str, Any]]:
+    rows = await conn.fetch(
+        """
+        SELECT time_ms, usable, note, expression::text AS expression, score::float8 AS score, scores,
+               detection_confidence::float8 AS detection_confidence, face_count
+        FROM face_observations WHERE session_id = $1 ORDER BY time_ms
+        """,
+        session_id,
+    )
+    frames = []
+    for r in rows:
+        frame = dict(r)
+        if isinstance(frame["scores"], str):
+            frame["scores"] = json.loads(frame["scores"])
+        frames.append(frame)
+    return frames

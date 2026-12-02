@@ -19,7 +19,13 @@ from repositories.scenarios import (
 )
 from repositories.classes import get_class
 from repositories.evaluations import get_evaluation_by_session
-from repositories.observations import finalize_vocal_summary, get_vocal_averages, get_vocal_observations
+from repositories.observations import (
+    finalize_vocal_summary,
+    get_face_frames,
+    get_vocal_averages,
+    get_vocal_observations,
+    latest_consent,
+)
 from repositories.sessions import (
     create_session,
     end_session,
@@ -44,6 +50,7 @@ from schemas.session import (
     SessionResponse,
     TurnResponse,
 )
+from services.observations.face import summarize_face
 from services.observations.thresholds import MIN_TURNS_FOR_RATIO
 from services.simulation.orchestrator import get_session_lock, process_turn
 from services.simulation.turn_lock import (
@@ -355,7 +362,7 @@ async def get_session_observations(
     user: dict[str, Any] = Depends(get_current_user),
     conn: asyncpg.Connection = Depends(get_db),
 ) -> dict[str, Any]:
-    """Pengamatan vokal per giliran dan rata-rata sesi. Aturan akses sama dengan detail sesi."""
+    """Pengamatan vokal dan wajah per giliran. Aturan akses sama dengan detail sesi."""
     session = await get_session_by_id(conn, session_id)
     if not session:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sesi dengan ID {session_id} tidak ditemukan.")
@@ -367,6 +374,11 @@ async def get_session_observations(
             "averages": await get_vocal_averages(conn, session_id),
             "min_turns_for_ratio": MIN_TURNS_FOR_RATIO,
             "turns": [{k: v for k, v in t.items() if k != "id"} for t in turns],
+        },
+        "face": {
+            # Persetujuan kamera milik pemilik sesi: True/False, atau None bila belum pernah dicatat.
+            "camera_consent": await latest_consent(conn, session["student_id"], "camera"),
+            **summarize_face(await get_face_frames(conn, session_id), await get_session_turns(conn, session_id)),
         },
     }
 
