@@ -53,6 +53,7 @@ from schemas.session import (
 from services.observations.face import summarize_face
 from services.observations.thresholds import MIN_TURNS_FOR_RATIO
 from services.simulation.orchestrator import get_session_lock, process_turn
+from services.simulation.timing import log_turn_lock_timeout
 from services.simulation.turn_lock import (
     DbTurnLock,
     NullTurnLock,
@@ -410,7 +411,10 @@ async def send_counselor_turn(
     conn: asyncpg.Connection = Depends(get_db),
 ) -> Any:
     """Mengirim giliran ucapan konselor dan menerima respons klien virtual."""
+    t_endpoint = time.perf_counter()
+    t_fetch = time.perf_counter()
     session = await get_session_by_id(conn, session_id)
+    session_fetch_ms = round((time.perf_counter() - t_fetch) * 1000, 1)
     if not session:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -428,10 +432,24 @@ async def send_counselor_turn(
     # asyncio.Lock: antrean murah di dalam satu proses (tanpa memakai koneksi DB tambahan).
     # Lock DB (advisory): menunggu giliran/Peran C sebelumnya, juga dari worker lain.
     lock = await get_session_lock(session_id)
+    t_alock = time.perf_counter()
     async with lock:
-        t_lock = time.perf_counter()
-        turn_lock = await _acquire_turn_lock_or_409(session_id)
-        lock_wait_ms = round((time.perf_counter() - t_lock) * 1000, 1)
+        asyncio_lock_wait_ms = round((time.perf_counter() - t_alock) * 1000, 1)
+        t_dblock = time.perf_counter()
+        try:
+            turn_lock = await _acquire_turn_lock_or_409(session_id)
+        except HTTPException:
+            db_lock_wait_ms = round((time.perf_counter() - t_dblock) * 1000, 1)
+            log_turn_lock_timeout(
+                session_id,
+                session_fetch=session_fetch_ms,
+                asyncio_lock_wait=asyncio_lock_wait_ms,
+                db_lock_wait=db_lock_wait_ms,
+            )
+            raise
+        db_lock_wait_ms = round((time.perf_counter() - t_dblock) * 1000, 1)
+        lock_wait_ms = round(asyncio_lock_wait_ms + db_lock_wait_ms, 1)
+        t_preflight = time.perf_counter()
         try:
             # Validasi ulang status sesi setelah memperoleh lock
             current_session = await get_session_by_id(conn, session_id)
@@ -450,6 +468,15 @@ async def send_counselor_turn(
             vocal = decode_vocal_token(payload.vocal_token, session_id, payload.content, get_settings())
             if vocal is None:
                 logger.warning("Token pengamatan vokal tidak cocok (sesi #%s); giliran disimpan tanpa pengamatan.", session_id)
+        preflight_ms = round((time.perf_counter() - t_preflight) * 1000, 1)
+
+        pre_stages = {
+            "session_fetch": session_fetch_ms,
+            "asyncio_lock_wait": asyncio_lock_wait_ms,
+            "db_lock_wait": db_lock_wait_ms,
+            "lock_wait": lock_wait_ms,
+            "preflight": preflight_ms,
+        }
 
         try:
             # process_turn mengambil alih turn_lock (melepas atau menyerahkannya ke Peran C)
@@ -464,6 +491,8 @@ async def send_counselor_turn(
                 word_timestamps=None if payload.words is None else [w.model_dump() for w in payload.words],
                 sent_ms=payload.sent_ms,
                 vocal=vocal,
+                pre_stages=pre_stages,
+                endpoint_start=t_endpoint,
             )
         except LLMServiceError as exc:
             raise HTTPException(
