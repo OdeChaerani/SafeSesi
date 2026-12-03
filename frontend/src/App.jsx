@@ -9,6 +9,10 @@ import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
 import ActivationPage from './pages/ActivationPage'
 import LecturerPage from './pages/LecturerPage'
+import StudentClassDetailPage from './pages/StudentClassDetailPage'
+import StudentClassesPage from './pages/StudentClassesPage'
+import AdminClassDetailPage from './pages/AdminClassDetailPage'
+import AdminClassesPage from './pages/AdminClassesPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import EvaluationPage from './pages/EvaluationPage'
 import ProfilePage from './pages/ProfilePage'
@@ -186,19 +190,18 @@ function App() {
         element={
           <ProtectedRoute user={user} allowedRoles={['student']}>
             <DashboardLayout user={user} onLogout={handleLogout}>
-              <div className="bg-white p-6 md:p-8 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center justify-center text-center gap-3 py-14">
-                <div className="w-12 h-12 rounded-xl bg-[#ede9fe] text-[#352f55] flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[28px]">
-                    school
-                  </span>
-                </div>
-                <h2 className="text-lg md:text-xl text-[#1e1a34] font-bold">
-                  Kelas Praktikum Saya
-                </h2>
-                <p className="text-xs md:text-sm text-[#64748b] max-w-md">
-                  Daftar penugasan terstruktur dari dosen pengampu praktikum konseling Anda.
-                </p>
-              </div>
+              <StudentClassesPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/kelas-saya/:classId"
+        element={
+          <ProtectedRoute user={user} allowedRoles={['student']}>
+            <DashboardLayout user={user} onLogout={handleLogout}>
+              <StudentClassDetailPage />
             </DashboardLayout>
           </ProtectedRoute>
         }
@@ -253,6 +256,22 @@ function App() {
         element={
           <ProtectedRoute user={user} allowedRoles={['admin']}>
             <AdminUsersPage user={user} onLogout={handleLogout} />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/kelas"
+        element={
+          <ProtectedRoute user={user} allowedRoles={['admin']}>
+            <AdminClassesPage user={user} onLogout={handleLogout} />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/kelas/:classId"
+        element={
+          <ProtectedRoute user={user} allowedRoles={['admin']}>
+            <AdminClassDetailPage user={user} onLogout={handleLogout} />
           </ProtectedRoute>
         }
       />

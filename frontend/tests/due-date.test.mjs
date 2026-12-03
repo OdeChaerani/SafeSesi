@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { formatRemaining, isLate, isLocked, isPastDue, nearestDue } from '../src/utils/dueDate.js'
+
+const NOW = Date.parse('2026-12-03T12:00:00Z')
+const at = (offsetMs, extra = {}) => ({ due_at: new Date(NOW + offsetMs).toISOString(), completed_attempts: 0, ...extra })
+const HOUR = 3_600_000
+
+test('tanpa tenggat tidak pernah lewat, terlambat, atau terkunci', () => {
+  const item = { due_at: null, lock_after_due: false, completed_attempts: 0 }
+  assert.equal(isPastDue(item, NOW), false)
+  assert.equal(isLate(item, NOW), false)
+  assert.equal(isLocked(item, NOW), false)
+})
+
+test('terkunci hanya bila tenggat lewat dan dosen memilih kunci', () => {
+  assert.equal(isLocked(at(-HOUR, { lock_after_due: true }), NOW), true)
+  assert.equal(isLocked(at(-HOUR, { lock_after_due: false }), NOW), false)
+  assert.equal(isLocked(at(HOUR, { lock_after_due: true }), NOW), false)
+})
+
+test('latihan yang sudah selesai tidak berlabel terlambat', () => {
+  assert.equal(isLate(at(-HOUR), NOW), true)
+  assert.equal(isLate(at(-HOUR, { completed_attempts: 1 }), NOW), false)
+})
+
+test('tenggat terdekat: yang belum lewat dan belum selesai saja', () => {
+  const items = [at(-HOUR, { id: 1 }), at(5 * HOUR, { id: 2 }), at(2 * HOUR, { id: 3 }), at(HOUR, { id: 4, completed_attempts: 1 }), { id: 5, due_at: null }]
+  assert.equal(nearestDue(items, NOW).id, 3)
+  assert.equal(nearestDue([items[0], items[3]], NOW), null)
+})
+
+test('sisa waktu dalam hari, jam, atau menit', () => {
+  assert.equal(formatRemaining(new Date(NOW + 3 * 24 * HOUR + HOUR).toISOString(), NOW), '3 hari lagi')
+  assert.equal(formatRemaining(new Date(NOW + 5 * HOUR).toISOString(), NOW), '5 jam lagi')
+  assert.equal(formatRemaining(new Date(NOW + 20 * 60_000).toISOString(), NOW), '20 menit lagi')
+})

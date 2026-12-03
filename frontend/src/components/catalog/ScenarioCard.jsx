@@ -1,3 +1,5 @@
+import { formatRemaining, isLate, isLocked, isPastDue } from '../../utils/dueDate'
+import { formatDateTime } from '../../utils/format'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
@@ -13,9 +15,12 @@ function StatusBadge({ scenario }) {
   return <Badge icon="radio_button_unchecked">Belum dicoba</Badge>
 }
 
+/** Latihan mandiri, atau latihan kelas (yang punya tenggat: scenario.due_at). */
 export default function ScenarioCard({ scenario, index, onStart }) {
   const titleId = `skenario-${scenario.id}`
   const details = [scenario.client_age && `${scenario.client_age} tahun`, scenario.client_role].filter(Boolean).join(' · ')
+  const late = isLate(scenario)
+  const locked = isLocked(scenario)
 
   return (
     <li
@@ -35,6 +40,14 @@ export default function ScenarioCard({ scenario, index, onStart }) {
         )}
       </div>
 
+      {scenario.due_at && (
+        <p className={`flex items-center gap-1 text-[11px] ${late ? 'text-rose-700 font-semibold' : 'text-slate-600'}`}>
+          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{late ? 'event_busy' : 'event'}</span>
+          Tenggat: {formatDateTime(scenario.due_at)}
+          {late ? ' · Terlambat' : !isPastDue(scenario) && !(scenario.completed_attempts > 0) ? ` · ${formatRemaining(scenario.due_at)}` : ''}
+        </p>
+      )}
+
       <div className="mt-auto flex items-center gap-2.5 pt-3 border-t border-slate-100">
         <Avatar name={scenario.client_name} />
         <div className="min-w-0">
@@ -43,9 +56,15 @@ export default function ScenarioCard({ scenario, index, onStart }) {
         </div>
       </div>
 
-      <Button size="sm" iconRight="play_arrow" className="w-full min-h-9" aria-describedby={titleId} onClick={() => onStart(scenario.id)}>
-        Mulai latihan
-      </Button>
+      {locked ? (
+        <Button size="sm" icon="lock" variant="outline" disabled className="w-full min-h-9" aria-describedby={titleId}>
+          Tenggat lewat
+        </Button>
+      ) : (
+        <Button size="sm" iconRight="play_arrow" className="w-full min-h-9" aria-describedby={titleId} onClick={() => onStart(scenario.id)}>
+          Mulai latihan
+        </Button>
+      )}
     </li>
   )
 }
