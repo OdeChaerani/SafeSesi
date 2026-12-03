@@ -19,6 +19,7 @@ const LECTURER_NAV_ITEMS = [
 
 const ADMIN_NAV_ITEMS = [
   { id: 'pengguna', label: 'Pengguna', icon: 'group', path: '/admin/pengguna' },
+  { id: 'kelas', label: 'Kelas', icon: 'school', path: '/admin/kelas' },
 ]
 
 export default function Sidebar({
