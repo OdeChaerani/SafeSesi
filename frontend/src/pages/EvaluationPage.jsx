@@ -1,5 +1,6 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { avatarThumb } from '../components/simulation/avatarModels'
 import Avatar from '../components/ui/Avatar'
 import BackLink from '../components/ui/BackLink'
 import Badge from '../components/ui/Badge'
@@ -944,7 +945,7 @@ function SessionPage({ sessionId, isLecturer }) {
       {session && (
         <header className="ss-fade-up bg-white rounded-xl shadow-xs border border-slate-100 divide-y divide-slate-100">
           <div className="p-4 flex flex-wrap items-center gap-3">
-            <Avatar name={session.scenario.client_name} className="w-11 h-11 text-sm" />
+            <Avatar name={session.scenario.client_name} src={avatarThumb(session.scenario.client_avatar_file, session.scenario.client_gender)} className="w-11 h-11 text-sm" />
             <div className="flex-1 min-w-[12rem]">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-base md:text-lg text-[#1e1a34] font-bold tracking-tight break-words">{session.scenario.title}</h1>

@@ -1,3 +1,4 @@
+import { avatarThumb } from '../simulation/avatarModels'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
 
@@ -12,7 +13,7 @@ export default function ClientProfileCard({ scenario }) {
   return (
     <section aria-labelledby="profil-klien" className="ss-fade-up bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-3">
       <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-        <Avatar name={scenario.client_name} className="w-10 h-10 text-sm" />
+        <Avatar name={scenario.client_name} src={avatarThumb(scenario.client_avatar_file, scenario.client_gender)} className="w-14 h-14 text-sm" />
         <div className="min-w-0">
           <p className="text-[11px] font-semibold text-slate-600">Klien virtual</p>
           <h2 id="profil-klien" className="text-sm md:text-base font-bold text-[#1e1a34] break-words">{scenario.client_name}</h2>

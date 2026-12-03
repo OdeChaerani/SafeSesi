@@ -34,3 +34,8 @@ TalkingHead tidak dipakai dan tidak diunduh.
 |---|---|---|---|
 | animations.glb | 8.306.680 | fab542a45edb09441c44c2dc3b007d6f6667bb693304b5ebb9d7f3392b73919b | Klip Idle, Talking_0–2, Angry, Crying, Laughing, Rumba, Terrified; dibuat ulang dengan Blender glTF I/O 3.3.27, kompresi Draco. Sumber asli dan lisensi **(perlu diisi)** |
 | rpm.fbx | 2.103.836 | 6b720530bfb71e94f82d8a376de7571f17f5d4ee1adcb33db505ed06a3120df1 | Tidak dipakai di kode. Sumber dan lisensi **(perlu diisi)** |
+
+## thumbs/
+
+Potret kepala-bahu 256x256 (PNG) yang dirender dari file GLB bernama sama, dipakai sebagai foto profil klien.
+Avatar baru perlu potretnya di folder ini; tanpa itu tampil inisial.

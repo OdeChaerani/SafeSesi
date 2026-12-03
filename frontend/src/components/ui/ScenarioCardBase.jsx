@@ -1,4 +1,5 @@
 import { formatDateTime } from '../../utils/format'
+import { avatarThumb } from '../simulation/avatarModels'
 import Avatar from './Avatar'
 
 /**
@@ -36,7 +37,7 @@ export default function ScenarioCardBase({ scenario, titleId, index, badge, late
 
       {scenario.client_name && (
         <div className="mt-auto flex items-center gap-2.5 pt-3 border-t border-slate-100">
-          <Avatar name={scenario.client_name} />
+          <Avatar name={scenario.client_name} src={avatarThumb(scenario.client_avatar_file, scenario.client_gender)} className="w-10 h-10 text-xs" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#1e1a34] truncate">{scenario.client_name}</p>
             <p className="text-[11px] text-slate-600 truncate" title={details}>{details}</p>
