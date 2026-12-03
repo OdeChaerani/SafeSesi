@@ -11,7 +11,7 @@ const getStream = (constraints) =>
  * Cek perangkat sebelum masuk sesi: pratinjau wajah dan uji mikrofon. Tidak ada yang direkam atau disimpan.
  * Sesi tetap bisa dimulai tanpa izin (mahasiswa bisa mengetik). Perangkat dilepas saat modal ditutup.
  */
-export default function DeviceCheckModal({ confirmLabel, isStarting, onConfirm, onClose }) {
+export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, onConfirm, onClose }) {
   const [camera, setCamera] = useState('waiting') // waiting | ready | blocked
   const [mic, setMic] = useState('waiting') // waiting | ready | heard | blocked
   const dialogRef = useRef(null)
@@ -106,6 +106,9 @@ export default function DeviceCheckModal({ confirmLabel, isStarting, onConfirm, 
           <p className="text-xs text-slate-600">
             Saat sesi, kamera dipakai untuk mengamati tampilan ekspresi wajahmu. Gambar diproses di browser dan tidak dikirim; yang disimpan hanya label ekspresi, skor, dan waktunya. Kamu tetap bisa berlatih tanpa kamera.
           </p>
+          {isClass && (
+            <p className="text-xs font-semibold text-[#352f55]">Dosen kelas dapat melihat pengamatan suara dan wajahmu.</p>
+          )}
         </div>
 
         <div className="relative aspect-video rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center">

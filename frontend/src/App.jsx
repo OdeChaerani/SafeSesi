@@ -8,6 +8,9 @@ import SimulationPage from './pages/SimulationPage'
 import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
 import ActivationPage from './pages/ActivationPage'
+import LecturerActivityPage from './pages/LecturerActivityPage'
+import LecturerClassDetailPage from './pages/LecturerClassDetailPage'
+import LecturerClassesPage from './pages/LecturerClassesPage'
 import LecturerPage from './pages/LecturerPage'
 import StudentClassDetailPage from './pages/StudentClassDetailPage'
 import StudentClassesPage from './pages/StudentClassesPage'
@@ -231,9 +234,9 @@ function App() {
       <Route
         path="/evaluasi/:sessionId"
         element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
+          <ProtectedRoute user={user} allowedRoles={['student', 'lecturer']}>
             <DashboardLayout user={user} onLogout={handleLogout}>
-              <EvaluationPage />
+              <EvaluationPage isLecturer={user?.role === 'lecturer'} />
             </DashboardLayout>
           </ProtectedRoute>
         }
@@ -245,6 +248,31 @@ function App() {
         element={
           <ProtectedRoute user={user} allowedRoles={['lecturer']}>
             <LecturerPage user={user} onLogout={handleLogout} />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/dosen/kelas"
+        element={
+          <ProtectedRoute user={user} allowedRoles={['lecturer']}>
+            <LecturerClassesPage user={user} onLogout={handleLogout} />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/dosen/kelas/:classId"
+        element={
+          <ProtectedRoute user={user} allowedRoles={['lecturer']}>
+            <LecturerClassDetailPage user={user} onLogout={handleLogout} />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/dosen/kelas/:classId/latihan/:scenarioId"
+        element={
+          <ProtectedRoute user={user} allowedRoles={['lecturer']}>
+            <LecturerActivityPage user={user} onLogout={handleLogout} />
           </ProtectedRoute>
         }
       />

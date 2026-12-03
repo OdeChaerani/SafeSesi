@@ -213,6 +213,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
 
       {pending && (
         <DeviceCheckModal
+          isClass={Boolean(classId)}
           confirmLabel={pending.type === 'resume' ? 'Buka lagi sesi' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
           isStarting={isStarting}
           onConfirm={confirm}

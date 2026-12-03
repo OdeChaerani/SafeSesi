@@ -1,28 +1,76 @@
+import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
 import DashboardLayout from '../components/layout/DashboardLayout'
+import LecturerClassCard from '../components/lecturer/LecturerClassCard'
+import ReviewList from '../components/lecturer/ReviewList'
+import StatCards from '../components/ui/StatCards'
+import { useRequest } from '../hooks/useRequest'
+import { getLecturerSummary, listLecturerClasses, listReviewSessions } from '../services/lecturer'
+import { weekDelta } from '../utils/lecturer'
+
+const loadPending = () => listReviewSessions('review=pending&per_page=10')
+
+function Section({ source, label, children }) {
+  if (source.data !== undefined) return children(source.data)
+  if (source.error) return <ErrorState message={`${label} belum bisa dimuat. ${source.error.message}`} onRetry={source.reload} />
+  return <p role="status" className="text-sm text-[#e6deff]">Memuat {label.toLowerCase()}...</p>
+}
 
 export default function LecturerPage({ user, onLogout }) {
+  const summary = useRequest(getLecturerSummary)
+  const classes = useRequest(listLecturerClasses)
+  const pending = useRequest(loadPending)
+  const s = summary.data
+  const stat = (id, title, icon, value, subtitle, barColor) => ({
+    id, title, icon, value, subtitle, barColor, source: summary, progressPercent: value > 0 ? 100 : 0,
+  })
+  const stats = [
+    stat('kelas', 'Kelas diampu', 'school', s?.class_count, 'Kelas aktif', '#352f55'),
+    stat('mahasiswa', 'Mahasiswa terdaftar', 'group', s?.student_count, 'Di semua kelasmu', '#f5b51b'),
+    stat('selesai', 'Sesi selesai', 'check_circle', s?.completed_last_7_days,
+      s ? `7 hari, ${weekDelta(s.completed_last_7_days, s.completed_previous_7_days)}` : '7 hari terakhir', '#352f55'),
+    stat('tinjauan', 'Perlu tinjauan', 'rate_review', s?.pending_review_count, 'Belum kamu tandai', '#f5b51b'),
+  ]
+
   return (
     <DashboardLayout user={user} onLogout={onLogout}>
-      <div className="bg-white p-6 md:p-10 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center justify-center text-center gap-4 py-16">
-        <div className="w-16 h-16 rounded-2xl bg-amber-50 text-[#f5b51b] flex items-center justify-center border border-amber-200">
-          <span className="material-symbols-outlined text-[36px]">school</span>
+      <div className="flex flex-col gap-3 w-full -my-2">
+        <div className="text-white">
+          <h1 className="text-xl font-bold font-display">Beranda</h1>
+          <p className="text-xs text-[#e6deff]">Hasil praktik mahasiswa di kelas yang kamu ampu.</p>
         </div>
-        <div className="max-w-lg">
-          <span className="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold mb-2">
-            Peran: Dosen Pengampu Praktikum
-          </span>
-          <h2 className="text-xl md:text-2xl text-[#1e1a34] font-bold mb-2">
-            Portal Praktikum Dosen
-          </h2>
-          <p className="text-xs md:text-sm text-slate-500 leading-relaxed mb-6">
-            Selamat datang, <strong className="text-slate-700">{user?.name || 'Bapak/Ibu Dosen'}</strong>.
-            Fitur manajemen penugasan kelas, pemantauan progres praktikum konseling mahasiswa, dan rekapitulasi penilaian OARS sedang dalam tahap penyelesaian.
-          </p>
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs text-slate-600">
-            <span className="font-semibold text-slate-800 block mb-1">Status Akses:</span>
-            Sebagai dosen kelas, Anda nantinya dapat meninjau sesi praktikum mahasiswa kelas yang Anda ampu setelah sesi diselesaikan.
-          </div>
-        </div>
+
+        <StatCards stats={stats} />
+
+        <h2 className="text-base text-white font-bold mt-1">Kelas</h2>
+        <Section source={classes} label="Kelas">
+          {(items) =>
+            items.length === 0 ? (
+              <EmptyState icon="school" title="Belum ada kelas">Admin belum memasukkanmu ke kelas mana pun.</EmptyState>
+            ) : (
+              <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {items.map((c, i) => <LecturerClassCard key={c.id} klass={c} index={i} />)}
+              </ul>
+            )
+          }
+        </Section>
+
+        <h2 className="text-base text-white font-bold mt-1">Perlu tinjauan</h2>
+        <Section source={pending} label="Sesi">
+          {({ items, total }) =>
+            items.length === 0 ? (
+              <EmptyState icon="task_alt" title="Tidak ada sesi yang menunggu tinjauanmu" />
+            ) : (
+              <div className="flex flex-col gap-2">
+                <ReviewList items={items} />
+                {total > items.length && (
+                  <p className="text-xs text-[#e6deff]">
+                    Menampilkan {items.length} terbaru dari {total}. Sisanya ada di daftar latihan tiap kelas.
+                  </p>
+                )}
+              </div>
+            )
+          }
+        </Section>
       </div>
     </DashboardLayout>
   )

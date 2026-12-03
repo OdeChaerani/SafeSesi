@@ -5,7 +5,7 @@ export default function PrivacyNote({ isClass }) {
     <>
       <p className="flex items-center gap-1.5 text-[11px] text-slate-700">
         <span className={icon} aria-hidden="true">{isClass ? 'visibility' : 'lock'}</span>
-        {isClass ? 'Terlihat olehmu dan dosen kelas ini.' : 'Hanya kamu yang bisa melihat sesi ini.'}
+        {isClass ? 'Terlihat olehmu dan dosen kelas ini. Dosen kelas dapat melihat pengamatan suara dan wajahmu.' : 'Hanya kamu yang bisa melihat sesi ini.'}
       </p>
       <p className="flex items-center gap-1.5 text-[11px] text-slate-700">
         <span className={icon} aria-hidden="true">mic</span>
