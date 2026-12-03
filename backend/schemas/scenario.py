@@ -134,6 +134,8 @@ class CatalogScenarioItem(PublicScenarioInfo):
     completed_attempts: int  # sesi selesai milik pemanggil pada konteks ini
     last_completed_session_id: int | None = None
     active_session_id: int | None = None
+    due_at: datetime | None = None  # tenggat latihan kelas; kosong untuk latihan mandiri
+    lock_after_due: bool = False
 
 
 class CatalogScenarioResponse(BaseModel):

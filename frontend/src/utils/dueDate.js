@@ -1,0 +1,27 @@
+// Tenggat latihan kelas (item.due_at ISO, item.lock_after_due). Semua fungsi menerima `now` (ms) agar bisa diuji.
+
+export const isPastDue = (item, now = Date.now()) => Boolean(item.due_at) && new Date(item.due_at).getTime() < now
+
+/** Tenggat lewat dan dosen memilih mengunci: latihan tidak bisa dimulai lagi (backend yang menegakkan). */
+export const isLocked = (item, now = Date.now()) => Boolean(item.lock_after_due) && isPastDue(item, now)
+
+/** Tenggat lewat dan belum pernah diselesaikan. */
+export const isLate = (item, now = Date.now()) => isPastDue(item, now) && !(item.completed_attempts > 0)
+
+/** Latihan belum selesai dengan tenggat paling dekat yang belum lewat, atau null. */
+export function nearestDue(items, now = Date.now()) {
+  const upcoming = items.filter((item) => item.due_at && !(item.completed_attempts > 0) && !isPastDue(item, now))
+  return upcoming.reduce((best, item) => (!best || new Date(item.due_at) < new Date(best.due_at) ? item : best), null)
+}
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+/** "12 hari lagi", "5 jam lagi", "20 menit lagi". */
+export function formatRemaining(due, now = Date.now()) {
+  const diff = new Date(due).getTime() - now
+  if (diff >= DAY) return `${Math.floor(diff / DAY)} hari lagi`
+  if (diff >= HOUR) return `${Math.floor(diff / HOUR)} jam lagi`
+  return `${Math.max(1, Math.floor(diff / MINUTE))} menit lagi`
+}

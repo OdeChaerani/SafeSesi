@@ -18,6 +18,9 @@ class ClassSummary(BaseModel):
     academic_year: str
     lecturers: list[str]
     scenario_count: int = 0
+    completed_count: int = 0
+    student_count: int = 0
+    next_due_at: datetime | None = None
 
 
 class ClassScenariosResponse(BaseModel):

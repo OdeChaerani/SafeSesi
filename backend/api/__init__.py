@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 from api.admin import router as admin_router
+from api.admin_classes import router as admin_classes_router
 from api.auth import router as auth_router
 from api.classes import router as classes_router
 from api.evaluations import router as evaluations_router
@@ -18,6 +19,7 @@ api_router.include_router(sessions_router)
 api_router.include_router(classes_router)
 api_router.include_router(auth_router)
 api_router.include_router(admin_router)
+api_router.include_router(admin_classes_router)
 api_router.include_router(evaluations_router)
 api_router.include_router(speech_router)
 api_router.include_router(face_router)

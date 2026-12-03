@@ -52,11 +52,19 @@ class TestStudentClasses(BaseTestCase):
             self.assertIn(fragment, sql)
 
     def test_list_my_classes_returns_class_with_lecturers(self):
-        rows = [{"id": 3, "name": "Kelas Uji", "academic_year": "2026/2027", "lecturers": ["Dr. A"], "scenario_count": 2}]
+        rows = [{"id": 3, "name": "Kelas Uji", "academic_year": "2026/2027", "lecturers": ["Dr. A"], "scenario_count": 2, "completed_count": 1}]
         with patch("api.classes.list_user_classes", AsyncMock(return_value=rows)) as repo:
             res = self.run_async(list_my_classes(user=self.user, conn=self.conn))
         repo.assert_awaited_once_with(self.conn, STUDENT)
         self.assertEqual(res[0]["lecturers"], ["Dr. A"])
+        self.assertEqual(res[0]["completed_count"], 1)
+
+    def test_class_list_counts_only_this_students_completed_sessions_in_this_class(self):
+        self.conn.fetch.return_value = []
+        self.run_async(list_user_classes(self.conn, STUDENT))
+        sql = self.conn.fetch.call_args.args[0]
+        for fragment in ("se.student_id = $1", "se.class_id = cs.class_id", "se.deleted_at IS NULL", "se.status = 'completed'", "count(DISTINCT cs.scenario_id)"):
+            self.assertIn(fragment, sql)
 
     def call_scenarios(self, *, class_info: Any, member: bool):
         with patch("api.classes.get_class", AsyncMock(return_value=class_info)), \
@@ -87,6 +95,7 @@ class TestStudentClasses(BaseTestCase):
         fetch.assert_awaited_once_with(self.conn, STUDENT, class_id=3)
         body = ClassScenariosResponse.model_validate(res).model_dump(mode="json")
         self.assertEqual(body["class_info"]["scenario_count"], 1)
+        self.assertEqual(body["class_info"]["completed_count"], 0)  # satu-satunya skenario di fixture belum selesai
         self.assertEqual(body["items"][0]["client_name"], "Nadia Maharani")
         dumped = json.dumps(body)
         for key in HIDDEN_KEYS:
@@ -164,7 +173,7 @@ class TestScenarioBriefingEndpoint(BaseTestCase):
             set(res.json()),
             {"id", "title", "change_target", "client_name", "client_age", "client_gender", "client_avatar_file",
              "client_role", "initial_summary", "attempt_status", "total_attempts", "completed_attempts", "last_completed_session_id",
-             "active_session_id"},
+             "active_session_id", "due_at", "lock_after_due"},
         )
         for key in HIDDEN_KEYS:
             self.assertNotIn(key, res.json())
