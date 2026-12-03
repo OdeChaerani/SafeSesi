@@ -16,17 +16,17 @@ export default function Button({
   ...props
 }) {
   const baseStyles =
-    'inline-flex items-center justify-center font-bold transition-all cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#352f55] focus-visible:ring-offset-2'
+    'inline-flex items-center justify-center font-bold transition-all cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
 
   const variants = {
     primary:
-      'bg-[#f5b51b] hover:bg-[#e2a613] text-[#1e1a34] shadow-xs active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
+      'bg-accent hover:bg-accent-hover text-ink shadow-xs active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
     secondary:
-      'bg-[#352f55] hover:bg-[#282343] text-white shadow-xs active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
+      'bg-brand hover:bg-brand-deep text-white shadow-xs active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
     outline:
-      'bg-slate-100 hover:bg-slate-200 text-[#352f55] border border-slate-200/80 shadow-xs active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
+      'bg-slate-100 hover:bg-slate-200 text-brand border border-slate-200/80 shadow-xs active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
     ghost:
-      'bg-transparent hover:bg-slate-100 text-[#352f55] active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
+      'bg-transparent hover:bg-slate-100 text-brand active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
     danger:
       'bg-rose-500 hover:bg-rose-600 text-white shadow-xs active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
   }

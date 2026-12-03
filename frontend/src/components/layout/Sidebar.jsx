@@ -43,7 +43,7 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`fixed left-0 top-14 bottom-0 w-60 bg-surface-container-low shadow-xs z-40 flex flex-col justify-between p-3 border-r border-[#d3daea] transition-transform duration-300 ease-in-out ${
+      className={`fixed left-0 top-14 bottom-0 w-60 bg-surface-container-low shadow-xs z-40 flex flex-col justify-between p-3 border-r border-brand-on-muted transition-transform duration-300 ease-in-out ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
@@ -66,7 +66,7 @@ export default function Sidebar({
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all text-left text-xs md:text-sm cursor-pointer ${
                   isActive
-                    ? 'font-semibold text-white bg-[#352f55] shadow-xs'
+                    ? 'font-semibold text-white bg-brand shadow-xs'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -87,7 +87,7 @@ export default function Sidebar({
       {/* User Info Card (Bottom) */}
       <div className="flex items-center justify-between p-2 rounded-xl bg-white shadow-xs border border-slate-100">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-full bg-[#352f55] flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-full bg-brand flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-white text-[16px]">
               person
             </span>

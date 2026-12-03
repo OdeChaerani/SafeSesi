@@ -68,17 +68,17 @@ export default function ClassActivities({ classes, onOpenBriefing }) {
       {/* Section Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#f5b51b] inline-block" />
+          <span className="w-2 h-2 rounded-full bg-accent inline-block" />
           <h2 className="text-base md:text-lg text-white font-bold tracking-tight">Kegiatan kelas</h2>
         </div>
         <div className="flex items-center gap-2">
           {data?.length > 0 && (
-            <span className="text-[11px] text-[#d3daea] font-medium bg-white/10 px-2.5 py-0.5 rounded-full">
+            <span className="text-[11px] text-brand-on-muted font-medium bg-white/10 px-2.5 py-0.5 rounded-full">
               {data.length} kelas belum selesai
             </span>
           )}
           {allClasses?.length > 0 && (
-            <Link to="/kelas-saya" className="text-[11px] font-semibold text-[#e6deff] hover:text-white underline-offset-2 hover:underline">
+            <Link to="/kelas-saya" className="text-[11px] font-semibold text-brand-on hover:text-white underline-offset-2 hover:underline">
               Semua kelas
             </Link>
           )}
@@ -100,7 +100,7 @@ export default function ClassActivities({ classes, onOpenBriefing }) {
         </EmptyState>
       ) : data.length === 0 ? (
         <>
-          <p className="flex items-center gap-1.5 text-xs text-[#d3daea]">
+          <p className="flex items-center gap-1.5 text-xs text-brand-on-muted">
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">task_alt</span>
             Tidak ada latihan kelas yang perlu dikerjakan. Ringkasan kelasmu:
           </p>

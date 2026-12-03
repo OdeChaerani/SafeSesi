@@ -9,10 +9,10 @@ function Note({ review }) {
   return (
     <li className="border border-slate-100 rounded-lg p-3">
       <p className="text-[11px] text-slate-600">
-        <b className="text-[#1e1a34]">{review.reviewer_name}</b> · {formatDateTime(review.reviewed_at)}
+        <b className="text-ink">{review.reviewer_name}</b> · {formatDateTime(review.reviewed_at)}
       </p>
       {review.note ? (
-        <p className="mt-1 text-xs text-[#1e1a34] whitespace-pre-wrap break-words">{review.note}</p>
+        <p className="mt-1 text-xs text-ink whitespace-pre-wrap break-words">{review.note}</p>
       ) : (
         <p className="mt-1 text-xs text-slate-500">Ditandai tanpa catatan.</p>
       )}
@@ -25,7 +25,7 @@ export function StudentNotes({ reviews }) {
   if (!reviews.length) return null
   return (
     <section className="bg-white rounded-xl border border-slate-100 shadow-xs p-4 flex flex-col gap-2">
-      <h2 className="text-sm font-bold text-[#1e1a34]">Catatan dosen</h2>
+      <h2 className="text-sm font-bold text-ink">Catatan dosen</h2>
       <ul className="flex flex-col gap-2">
         {reviews.map((r) => <Note key={r.reviewer_id} review={r} />)}
       </ul>
@@ -58,7 +58,7 @@ export default function ReviewPanel({ sessionId, reviews, onChanged }) {
   return (
     <section className="bg-white rounded-xl border border-slate-100 shadow-xs p-4 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-[#1e1a34]">Tinjauan dosen</h2>
+        <h2 className="text-sm font-bold text-ink">Tinjauan dosen</h2>
         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${mine ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
           {mine ? `Sudah kamu tinjau · ${formatDateTime(mine.reviewed_at)}` : 'Belum kamu tinjau'}
         </span>
@@ -72,7 +72,7 @@ export default function ReviewPanel({ sessionId, reviews, onChanged }) {
         onChange={(e) => setNote(e.target.value)}
         maxLength={NOTE_MAX}
         rows={4}
-        className="w-full text-xs text-[#1e1a34] bg-slate-50 border border-slate-300 rounded-xl p-3 outline-none focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40"
+        className="w-full text-xs text-ink bg-slate-50 border border-slate-300 rounded-xl p-3 outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40"
       />
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" icon="task_alt" className="min-h-9" disabled={busy} onClick={() => run(() => saveReview(sessionId, note), 'Tersimpan.')}>
@@ -94,7 +94,7 @@ export default function ReviewPanel({ sessionId, reviews, onChanged }) {
       </div>
       {others.length > 0 && (
         <>
-          <h3 className="text-xs font-bold text-[#1e1a34] mt-1">Tinjauan dosen lain</h3>
+          <h3 className="text-xs font-bold text-ink mt-1">Tinjauan dosen lain</h3>
           <ul className="flex flex-col gap-2">
             {others.map((r) => <Note key={r.reviewer_id} review={r} />)}
           </ul>

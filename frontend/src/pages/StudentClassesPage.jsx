@@ -8,7 +8,7 @@ import { getClasses } from '../services/classes'
 import { formatDateTime } from '../utils/format'
 
 const controlClass =
-  'h-9 px-3 bg-white text-[#1e1a34] text-xs rounded-xl border border-slate-300 outline-none transition focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+  'h-9 px-3 bg-white text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/40'
 
 function CardSkeleton() {
   return (
@@ -52,7 +52,7 @@ export default function StudentClassesPage() {
     <div className="flex flex-col gap-3 w-full -my-2">
       <div className="text-white">
         <h1 className="text-xl font-bold font-display">Kelas saya</h1>
-        <p className="text-xs text-[#e6deff]">Kelas praktikum yang kamu ikuti beserta latihan yang ditetapkan dosen.</p>
+        <p className="text-xs text-brand-on">Kelas praktikum yang kamu ikuti beserta latihan yang ditetapkan dosen.</p>
       </div>
 
       {data === undefined ? (

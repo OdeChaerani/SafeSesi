@@ -39,7 +39,7 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
     <>
       <p className="sm:hidden px-4 pb-2 text-[11px] text-slate-600">Geser tabel ke samping untuk melihat kolom lain.</p>
       <div
-        className="overflow-auto max-h-[calc(100vh-15rem)] min-h-60 rounded-b-2xl focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none"
+        className="overflow-auto max-h-[calc(100vh-15rem)] min-h-60 rounded-b-2xl focus-visible:ring-2 focus-visible:ring-brand outline-none"
         tabIndex={0}
         role="region"
         aria-label="Tabel pengguna"
@@ -105,7 +105,7 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
                       <div className="flex items-center gap-2 min-w-0">
                         <Avatar name={user.name} />
                         <div className="min-w-0 leading-tight">
-                          <Truncated className="font-bold text-[#1e1a34]">{user.name}</Truncated>
+                          <Truncated className="font-bold text-ink">{user.name}</Truncated>
                           <Truncated className="text-[11px] text-slate-600">{user.email}</Truncated>
                         </div>
                       </div>

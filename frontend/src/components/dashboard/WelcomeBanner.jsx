@@ -8,8 +8,8 @@ export default function WelcomeBanner({ userName, academicYears = [] }) {
         <div className="flex items-center gap-1.5 min-h-4">
           {academicYears.length > 0 && (
             <>
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#f5b51b]" />
-              <span className="ss-fade-in text-[11px] text-[#d3daea] font-medium tracking-wide">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent" />
+              <span className="ss-fade-in text-[11px] text-brand-on-muted font-medium tracking-wide">
                 Tahun Akademik {academicYears.join(', ')}
               </span>
             </>
@@ -18,7 +18,7 @@ export default function WelcomeBanner({ userName, academicYears = [] }) {
         <h1 className="text-xl md:text-2xl text-white tracking-tight font-bold">
           {userName ? `Halo, ${userName}` : 'Halo'} <span aria-hidden="true">👋</span>
         </h1>
-        <p className="text-xs md:text-sm text-[#d3daea] max-w-xl leading-relaxed">
+        <p className="text-xs md:text-sm text-brand-on-muted max-w-xl leading-relaxed">
           Selamat datang di ruang belajar SafeSesi. Latih keterampilan konseling dan
           refleksi secara terarah dalam lingkungan simulasi yang aman.
         </p>
@@ -29,11 +29,11 @@ export default function WelcomeBanner({ userName, academicYears = [] }) {
         aria-disabled="true"
         className="flex items-center gap-2.5 bg-white px-3.5 py-2 rounded-xl shadow-sm border border-white/20 self-start md:self-auto cursor-default"
       >
-        <div className="w-8 h-8 rounded-lg bg-[#ede9fe] text-[#352f55] flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-brand-soft text-brand flex items-center justify-center shrink-0">
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">auto_stories</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-xs font-bold text-[#1e1a34]">Panduan MI Terintegrasi</span>
+          <span className="text-xs font-bold text-ink">Panduan MI Terintegrasi</span>
           <span className="text-[11px] text-[#64748b]">Segera hadir</span>
         </div>
       </div>

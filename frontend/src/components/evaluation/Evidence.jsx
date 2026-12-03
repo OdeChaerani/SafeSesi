@@ -7,7 +7,7 @@ import { EvidenceContext } from './evidenceContext'
 
 const CHIP_LIMIT = 6
 const WIDTH = 352
-const focusRing = 'focus-visible:ring-2 focus-visible:ring-[#f5b51b] outline-none'
+const focusRing = 'focus-visible:ring-2 focus-visible:ring-accent outline-none'
 
 // Posisi di dekat chip asal, di sisi (bawah/atas) yang ruangnya lebih lega. Layar sempit: lembar bawah (CSS).
 function placeNear(anchor) {
@@ -29,7 +29,7 @@ function Bubble({ turn, labels, name, codes = [] }) {
       <TurnMeta turn={turn} label={labelFor(labels, turn.turn_no)} name={name} />
       <div
         className={`rounded-2xl px-3.5 py-2 flex flex-col gap-1.5 ${
-          mine ? 'bg-[#5b5480] text-white rounded-tr-sm' : 'bg-[#ede9fe] text-[#1e1a34] rounded-tl-sm'
+          mine ? 'bg-[#5b5480] text-white rounded-tr-sm' : 'bg-brand-soft text-ink rounded-tl-sm'
         }`}
       >
         <p className="text-xs leading-relaxed break-words line-clamp-5">{turn.content}</p>
@@ -64,7 +64,7 @@ function EvidenceDialog({ view, turns, labels, evaluation, clientName, onStep, o
   const codes = evaluation?.codes_by_turn?.find((t) => t.turn_no === counselor?.turn_no)?.codes ?? []
   const head = transcriptNotes(evaluation).volleyHead[counselor?.turn_no]
   const label = labelFor(labels, turnNo)
-  const step = `w-9 h-9 inline-flex items-center justify-center rounded-lg text-[#352f55] cursor-pointer hover:bg-slate-100 disabled:opacity-30 disabled:cursor-default disabled:hover:bg-transparent ${focusRing}`
+  const step = `w-9 h-9 inline-flex items-center justify-center rounded-lg text-brand cursor-pointer hover:bg-slate-100 disabled:opacity-30 disabled:cursor-default disabled:hover:bg-transparent ${focusRing}`
 
   return (
     <dialog
@@ -78,7 +78,7 @@ function EvidenceDialog({ view, turns, labels, evaluation, clientName, onStep, o
     >
       {/* Judul dan tombol tutup menempel di atas saat isi digulir. */}
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 pb-1.5 pt-2.5">
-        <p className="text-sm font-bold text-[#1e1a34]">Giliran {label}</p>
+        <p className="text-sm font-bold text-ink">Giliran {label}</p>
         <button type="button" aria-label="Tutup" onClick={() => ref.current.close()} className={step}>
           <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">close</span>
         </button>
@@ -102,7 +102,7 @@ function EvidenceDialog({ view, turns, labels, evaluation, clientName, onStep, o
           <button
             type="button"
             onClick={() => onOpenTranscript(turnNo)}
-            className={`min-h-9 inline-flex items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-[#352f55] cursor-pointer hover:underline ${focusRing}`}
+            className={`min-h-9 inline-flex items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-brand cursor-pointer hover:underline ${focusRing}`}
           >
             Buka di transkrip
             <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">north_east</span>
@@ -154,7 +154,7 @@ export function TurnChips({ turnNos, group }) {
   const unique = known(turnNos)
   const members = known(group ?? turnNos)
   const shown = all ? unique : unique.slice(0, CHIP_LIMIT)
-  const chip = `min-h-6 inline-flex items-center rounded-md border border-[#352f55]/25 bg-white px-1.5 text-[11px] font-bold not-italic text-[#352f55] cursor-pointer hover:bg-[#ede9fe] ${focusRing}`
+  const chip = `min-h-6 inline-flex items-center rounded-md border border-brand/25 bg-white px-1.5 text-[11px] font-bold not-italic text-brand cursor-pointer hover:bg-brand-soft ${focusRing}`
   return (
     <span className="inline-flex flex-wrap items-center gap-1 align-baseline">
       {shown.map((n) => (

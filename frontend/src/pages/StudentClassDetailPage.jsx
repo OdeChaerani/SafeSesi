@@ -31,7 +31,7 @@ export default function StudentClassDetailPage() {
             <ErrorState message={`Kelas belum bisa dimuat. ${error.message}`} onRetry={reload} />
           )
         ) : (
-          <p role="status" className="text-sm text-[#e6deff]">Memuat kelas...</p>
+          <p role="status" className="text-sm text-brand-on">Memuat kelas...</p>
         )}
       </div>
     )
@@ -47,9 +47,9 @@ export default function StudentClassDetailPage() {
       {back}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="text-white">
-          <span className="inline-block bg-[#ede9fe] text-[#352f55] text-[11px] px-2 py-0.5 rounded-full font-semibold">{klass.academic_year}</span>
+          <span className="inline-block bg-brand-soft text-brand text-[11px] px-2 py-0.5 rounded-full font-semibold">{klass.academic_year}</span>
           <h1 className="text-xl font-bold font-display mt-1">{klass.name}</h1>
-          <p className="text-xs text-[#e6deff]">
+          <p className="text-xs text-brand-on">
             Dosen: {klass.lecturers.join(', ') || 'belum ditetapkan'} · {klass.student_count} mahasiswa terdaftar
           </p>
         </div>

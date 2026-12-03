@@ -10,7 +10,7 @@ import { useToasts } from '../hooks/useToasts'
 import { getMe, getRoleLabel } from '../services/auth'
 
 const cardClass = 'bg-white p-4 rounded-2xl shadow-xs border border-slate-100'
-const titleClass = 'text-sm font-bold text-[#1e1a34] mb-2'
+const titleClass = 'text-sm font-bold text-ink mb-2'
 const ROLE_ICONS = { student: 'school', lecturer: 'psychology', admin: 'admin_panel_settings' }
 
 const formatDate = (value) => new Date(value).toLocaleDateString('id-ID', { dateStyle: 'long' })
@@ -66,7 +66,7 @@ function AccountCard({ me, onCopyError }) {
             <div key={label} className="flex items-center gap-3 py-2">
               <dt className="w-28 shrink-0 text-xs text-slate-600">{label}</dt>
               <dd className="flex-1 min-w-0 flex items-center gap-1">
-                <span className="text-xs font-semibold text-[#1e1a34] break-all">{value || '-'}</span>
+                <span className="text-xs font-semibold text-ink break-all">{value || '-'}</span>
                 {canCopy && value && <CopyButton value={value} label={label} onError={onCopyError} />}
               </dd>
             </div>
@@ -74,12 +74,12 @@ function AccountCard({ me, onCopyError }) {
         </dl>
       )}
       {timeline.length > 0 && (
-        <ol className="ml-1.5 border-l-2 border-[#e6deff]">
+        <ol className="ml-1.5 border-l-2 border-brand-on">
           {timeline.map(([label, value]) => (
             <li key={label} className="relative pl-4 pb-2.5 last:pb-0">
-              <span className="absolute -left-[6px] top-1 w-2.5 h-2.5 rounded-full bg-[#352f55]" aria-hidden="true" />
+              <span className="absolute -left-[6px] top-1 w-2.5 h-2.5 rounded-full bg-brand" aria-hidden="true" />
               <p className="text-[11px] text-slate-600">{label}</p>
-              <p className="text-xs font-semibold text-[#1e1a34]">{formatDate(value)}</p>
+              <p className="text-xs font-semibold text-ink">{formatDate(value)}</p>
             </li>
           ))}
         </ol>
@@ -154,7 +154,7 @@ function ClassCards({ me }) {
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {me.classes.map((kelas) => (
             <li key={kelas.id} className="ss-lift p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <p className="text-xs font-bold text-[#1e1a34] break-words">{kelas.name}</p>
+              <p className="text-xs font-bold text-ink break-words">{kelas.name}</p>
               <p className="text-[11px] text-slate-600">Tahun akademik {kelas.academic_year}</p>
               {me.role === 'student' &&
                 (kelas.lecturers.length === 0 ? (
@@ -216,7 +216,7 @@ export default function ProfilePage() {
           <header className={`${cardClass} flex items-center gap-3`}>
             <Avatar name={me.name} className="w-14 h-14 text-lg" />
             <div className="min-w-0">
-              <h1 className="text-lg font-bold text-[#1e1a34] break-words">{me.name}</h1>
+              <h1 className="text-lg font-bold text-ink break-words">{me.name}</h1>
               <div className="flex items-center gap-1">
                 <span className="text-xs text-slate-600 break-all">{me.email}</span>
                 <CopyButton value={me.email} label="Email" onError={copyError} />

@@ -113,7 +113,7 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, d
   return (
     <div className="relative shrink-0">
       {(review || error || busy || isRecording) && (
-        <div className="absolute bottom-full right-0 mb-3 w-[min(22rem,calc(100vw-3rem))] bg-white rounded-2xl shadow-2xl border border-slate-100 p-3.5 text-[#1e1a34] ss-fade-up">
+        <div className="absolute bottom-full right-0 mb-3 w-[min(22rem,calc(100vw-3rem))] bg-white rounded-2xl shadow-2xl border border-slate-100 p-3.5 text-ink ss-fade-up">
           {isRecording && (
             <p className="text-xs font-semibold flex items-center gap-2" role="status">
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" /> Mendengarkan… tekan lagi jika sudah selesai, atau diam sejenak.
@@ -155,7 +155,7 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, d
         className={`h-11 w-11 shrink-0 rounded-xl flex items-center justify-center transition border select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isRecording
             ? 'bg-slate-400 text-white border-slate-400 scale-105 shadow-[0_0_0_4px_rgba(148,163,184,0.3)]'
-            : 'bg-[#352f55] text-white border-[#352f55] hover:bg-[#453b6a]'
+            : 'bg-brand text-white border-brand hover:bg-brand-hover'
         }`}
       >
         <span className={`material-symbols-outlined text-xl ${busy ? 'animate-spin' : ''}`} aria-hidden="true">

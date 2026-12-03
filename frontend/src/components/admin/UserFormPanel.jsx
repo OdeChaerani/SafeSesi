@@ -12,7 +12,7 @@ const ROLES = [
 const EMPTY = { name: '', email: '', role: 'student', npm: '', isExternal: false, institution: '', nip: '' }
 
 const inputClass =
-  'w-full h-10 px-3.5 bg-slate-50 text-[#1e1a34] text-sm rounded-xl border border-slate-300 placeholder-slate-500 outline-none transition-all duration-200 focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40 disabled:opacity-50 disabled:cursor-not-allowed aria-[invalid=true]:border-rose-500'
+  'w-full h-10 px-3.5 bg-slate-50 text-ink text-sm rounded-xl border border-slate-300 placeholder-slate-500 outline-none transition-all duration-200 focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40 disabled:opacity-50 disabled:cursor-not-allowed aria-[invalid=true]:border-rose-500'
 
 /** Peringatan lunak (tidak memblokir): panjang nomor di luar kebiasaan setelah spasi dibuang. */
 function lengthWarning(value, expected, label) {
@@ -23,7 +23,7 @@ function lengthWarning(value, expected, label) {
 function Field({ id, label, value, onChange, help, warning, error, inputRef, ...inputProps }) {
   return (
     <div className="group">
-      <label htmlFor={id} className="block text-xs font-semibold text-[#1e1a34] mb-1.5 transition-colors group-focus-within:text-[#7b5800]">
+      <label htmlFor={id} className="block text-xs font-semibold text-ink mb-1.5 transition-colors group-focus-within:text-[#7b5800]">
         {label}
       </label>
       <input
@@ -147,7 +147,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
         if (e.target === dialogRef.current) requestClose()
       }}
     >
-      <div className="h-full flex flex-col bg-white text-[#1e1a34]">
+      <div className="h-full flex flex-col bg-white text-ink">
         <header className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200">
           <div>
             <h2 id="user-panel-title" className="text-lg font-bold">
@@ -161,7 +161,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
             type="button"
             onClick={requestClose}
             aria-label="Tutup panel"
-            className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none cursor-pointer transition"
+            className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer transition"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
@@ -202,9 +202,9 @@ export default function UserFormPanel({ onClose, onCreated }) {
               {ROLES.map((option) => (
                 <label
                   key={option.value}
-                  className={`flex items-center gap-2 min-h-11 px-3 rounded-xl border cursor-pointer text-xs transition focus-within:ring-2 focus-within:ring-[#352f55] ${
+                  className={`flex items-center gap-2 min-h-11 px-3 rounded-xl border cursor-pointer text-xs transition focus-within:ring-2 focus-within:ring-brand ${
                     role === option.value
-                      ? 'border-[#352f55] bg-[#f0f3ff] text-[#352f55] font-bold'
+                      ? 'border-brand bg-[#f0f3ff] text-brand font-bold'
                       : 'border-slate-300 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -214,7 +214,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
                     value={option.value}
                     checked={role === option.value}
                     onChange={() => edit('role')(option.value)}
-                    className="accent-[#352f55]"
+                    className="accent-brand"
                   />
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{option.icon}</span>
                   {option.label}
@@ -231,7 +231,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
                     type="checkbox"
                     checked={isExternal}
                     onChange={(e) => edit('isExternal')(e.target.checked)}
-                    className="ss-check w-4 h-4 accent-[#352f55]"
+                    className="ss-check w-4 h-4 accent-brand"
                   />
                   Mahasiswa kampus lain (tanpa NPM)
                 </label>

@@ -73,8 +73,8 @@ function Swimlane({ segments, turns, span, shares }) {
             const text = `${labelFor(labels, m.turn_no)} · ${formatClock(m.startMs)}–${formatClock(m.endMs)}`
             return (
               <button key={m.turn_no} type="button" data-marker={m.turn_no} aria-label={`Awal giliran ${text}`} className="group absolute inset-y-0 z-20 w-2 -translate-x-1/2 cursor-default outline-none" style={{ left: `${x}%` }}>
-                <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[#352f55]/25 group-hover:bg-[#352f55] group-focus-visible:bg-[#352f55]" />
-                <span role="tooltip" className={`pointer-events-none absolute bottom-full z-30 mb-1 hidden whitespace-nowrap rounded-md bg-[#1e1a34] px-2 py-1 text-[11px] font-semibold text-white shadow group-hover:block group-focus-visible:block ${align}`}>{text}</span>
+                <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-brand/25 group-hover:bg-brand group-focus-visible:bg-brand" />
+                <span role="tooltip" className={`pointer-events-none absolute bottom-full z-30 mb-1 hidden whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-semibold text-white shadow group-hover:block group-focus-visible:block ${align}`}>{text}</span>
               </button>
             )
           })}
@@ -89,7 +89,7 @@ function Swimlane({ segments, turns, span, shares }) {
           <p className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded-sm border border-slate-300" style={{ backgroundImage: HATCH }} aria-hidden="true" />Arsir: wajah kurang terlihat</p>
         )}
         {markers.length > 0 && (
-          <p className="flex items-center gap-1.5"><span className="inline-block h-3 w-px bg-[#352f55]/60" aria-hidden="true" />Garis tipis: awal giliran</p>
+          <p className="flex items-center gap-1.5"><span className="inline-block h-3 w-px bg-brand/60" aria-hidden="true" />Garis tipis: awal giliran</p>
         )}
       </div>
     </div>
@@ -117,7 +117,7 @@ export default function FaceSection({ face, turns }) {
       action={
         !empty && visible != null && (
           <span
-            className="inline-flex items-center gap-1 rounded-full bg-[#ede9fe] px-2.5 py-1 text-[11px] font-semibold text-[#352f55]"
+            className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand"
             title="Porsi ekspresi dihitung dari bagian yang terlihat saja."
           >
             <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">visibility</span>
@@ -130,7 +130,7 @@ export default function FaceSection({ face, turns }) {
         <EmptyNote icon={empty.icon} title="Tidak ada pengamatan wajah">{empty.text}</EmptyNote>
       ) : (
         <>
-          <p className="text-sm font-semibold text-[#1e1a34]">{sentence}</p>
+          <p className="text-sm font-semibold text-ink">{sentence}</p>
           <Swimlane segments={segments} turns={turns} span={span} shares={shares} />
         </>
       )}

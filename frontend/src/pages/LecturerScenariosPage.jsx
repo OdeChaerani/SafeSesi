@@ -20,7 +20,7 @@ export default function LecturerScenariosPage({ user, onLogout }) {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="text-white">
             <h1 className="text-xl font-bold font-display">Skenario</h1>
-            <p className="text-xs text-[#e6deff]">Skenario yang kamu buat.</p>
+            <p className="text-xs text-brand-on">Skenario yang kamu buat.</p>
           </div>
           {createButton}
         </div>
@@ -29,7 +29,7 @@ export default function LecturerScenariosPage({ user, onLogout }) {
           error ? (
             <ErrorState message={`Skenario belum bisa dimuat. ${error.message}`} onRetry={reload} />
           ) : (
-            <p role="status" className="text-sm text-[#e6deff]">Memuat skenario...</p>
+            <p role="status" className="text-sm text-brand-on">Memuat skenario...</p>
           )
         ) : data.length === 0 ? (
           <EmptyState icon="description" title="Belum ada skenario" action={createButton}>
@@ -44,9 +44,9 @@ export default function LecturerScenariosPage({ user, onLogout }) {
               maxLength={100}
               placeholder="Cari judul atau nama klien"
               aria-label="Cari skenario"
-              className="w-full sm:max-w-sm h-9 px-3 bg-white text-[#1e1a34] text-xs rounded-xl border border-slate-300 outline-none focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40"
+              className="w-full sm:max-w-sm h-9 px-3 bg-white text-ink text-xs rounded-xl border border-slate-300 outline-none focus:border-brand focus:ring-2 focus:ring-brand/40"
             />
-            {shown.length === 0 && <p className="text-sm text-[#e6deff]">Tidak ada skenario yang cocok.</p>}
+            {shown.length === 0 && <p className="text-sm text-brand-on">Tidak ada skenario yang cocok.</p>}
             <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {shown.map((s, index) => (
                 <ScenarioCardBase

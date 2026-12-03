@@ -96,7 +96,7 @@ function App() {
 
   if (isInitializing) {
     return (
-      <div className="w-full min-h-screen flex flex-col items-center justify-center bg-[#352f55] text-white">
+      <div className="w-full min-h-screen flex flex-col items-center justify-center bg-brand text-white">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-3 border-amber-400 border-t-transparent rounded-full animate-spin" />
           <span className="text-sm font-medium tracking-wide text-slate-200">

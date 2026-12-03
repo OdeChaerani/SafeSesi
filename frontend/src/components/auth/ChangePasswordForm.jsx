@@ -99,7 +99,7 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef }
         const isVisible = Boolean(visible[field.key])
         return (
           <div key={field.key}>
-            <label htmlFor={field.id} className="block text-xs font-semibold text-[#1e1a34] mb-1">
+            <label htmlFor={field.id} className="block text-xs font-semibold text-ink mb-1">
               {field.label}
             </label>
             <div className={`relative ${fieldError ? 'ss-shake' : ''}`}>
@@ -117,13 +117,13 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef }
                 required
                 aria-invalid={Boolean(fieldError)}
                 aria-describedby={fieldError ? `${field.id}-error` : undefined}
-                className="w-full h-10 pl-3 pr-11 bg-slate-50 text-[#1e1a34] text-sm rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40 aria-[invalid=true]:border-rose-500"
+                className="w-full h-10 pl-3 pr-11 bg-slate-50 text-ink text-sm rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40 aria-[invalid=true]:border-rose-500"
               />
               <button
                 type="button"
                 onClick={() => setVisible((prev) => ({ ...prev, [field.key]: !prev[field.key] }))}
                 aria-label={`${isVisible ? 'Sembunyikan' : 'Tampilkan'} ${field.label.toLowerCase()}`}
-                className="absolute inset-y-0 right-0 w-10 rounded-xl flex items-center justify-center text-slate-600 hover:text-[#1e1a34] focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none cursor-pointer transition"
+                className="absolute inset-y-0 right-0 w-10 rounded-xl flex items-center justify-center text-slate-600 hover:text-ink focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer transition"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {isVisible ? 'visibility_off' : 'visibility'}

@@ -19,7 +19,7 @@ export default function StatCards({ stats }) {
             {/* Header */}
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-500">{stat.title}</span>
-              <div className="w-7 h-7 rounded-lg bg-[#ede9fe] flex items-center justify-center text-[#352f55]">
+              <div className="w-7 h-7 rounded-lg bg-brand-soft flex items-center justify-center text-brand">
                 <span
                   className="material-symbols-outlined text-[17px]"
                   aria-hidden="true"
@@ -35,7 +35,7 @@ export default function StatCards({ stats }) {
               <div className="h-8 flex items-baseline gap-1.5">
                 {isReady ? (
                   <>
-                    <span className="text-2xl font-bold text-[#1e1a34] leading-tight">
+                    <span className="text-2xl font-bold text-ink leading-tight">
                       <span aria-hidden="true">
                         <CountUp value={stat.value} format={stat.format} />
                       </span>

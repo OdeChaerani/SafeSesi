@@ -8,7 +8,7 @@ const MIN_LABEL_GAP = 72
 function position(value, { cukup, baik }) {
   if (value >= baik) return { color: 'bg-green-800', text: 'mencapai atau melewati acuan baik' }
   if (value >= cukup) return { color: 'bg-green-400', text: 'mencapai acuan cukup, di bawah acuan baik' }
-  return { color: 'bg-[#f5b51b]', text: 'di bawah acuan cukup' }
+  return { color: 'bg-accent', text: 'di bawah acuan cukup' }
 }
 
 const labelClass = 'absolute -translate-x-1/2 whitespace-nowrap text-[10px] leading-[14px] font-semibold text-slate-700'
@@ -40,7 +40,7 @@ export default function ThresholdBar({ name, value, min, max, thresholds, unit =
           <div className={`ss-grow-x h-full rounded-full ${color}`} style={{ width: `${percent(value)}%` }} />
         </div>
         {['cukup', 'baik'].map((key) => (
-          <span key={key} className="absolute top-0 h-[1.125rem] w-0.5 -translate-x-1/2 rounded-full bg-[#1e1a34]" style={{ left: `${percent(thresholds[key])}%` }}>
+          <span key={key} className="absolute top-0 h-[1.125rem] w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${percent(thresholds[key])}%` }}>
             {!combined && (
               <span data-label className={`${labelClass} left-1/2 bottom-full mb-0.5`}>
                 {key === 'cukup' ? 'Cukup' : 'Baik'} = {format(thresholds[key])}

@@ -40,7 +40,7 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
             className="ss-fade-up p-2.5 rounded-lg border border-slate-200 bg-slate-50"
             style={{ animationDelay: `${index * 60}ms` }}
           >
-            <h3 className="text-xs font-bold text-[#1e1a34] break-words">{topic.name}</h3>
+            <h3 className="text-xs font-bold text-ink break-words">{topic.name}</h3>
             <p className="text-[11px] text-slate-700 leading-relaxed mt-0.5">{topic.description}</p>
           </li>
         ))}
@@ -50,7 +50,7 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
 
   return (
     <section aria-labelledby="catatan-sebelumnya" className="bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-2.5">
-      <h2 id="catatan-sebelumnya" className="text-xs font-bold text-[#1e1a34]">Catatan dari {sessionLabel}</h2>
+      <h2 id="catatan-sebelumnya" className="text-xs font-bold text-ink">Catatan dari {sessionLabel}</h2>
       {content}
       <div className="flex flex-wrap gap-2 pt-1">
         {!isLoading && !error && (

@@ -1,6 +1,6 @@
 /** Catatan sebelum mulai: siapa yang bisa melihat sesi (harus sama dengan aturan akses backend, api/deps.py) dan saran ruangan. */
 export default function PrivacyNote({ isClass }) {
-  const icon = 'material-symbols-outlined text-[16px] text-[#352f55] shrink-0'
+  const icon = 'material-symbols-outlined text-[16px] text-brand shrink-0'
   return (
     <>
       <p className="flex items-center gap-1.5 text-[11px] text-slate-700">

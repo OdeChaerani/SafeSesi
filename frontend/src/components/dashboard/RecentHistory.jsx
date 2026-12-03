@@ -38,13 +38,13 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll
       {/* Section Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#ede9fe] inline-block" />
+          <span className="w-2 h-2 rounded-full bg-brand-soft inline-block" />
           <h2 className="text-base md:text-lg text-white font-bold tracking-tight">Riwayat terbaru</h2>
         </div>
         <button
           type="button"
           onClick={onSeeAll}
-          className="min-h-8 text-xs text-[#d3daea] hover:text-white flex items-center gap-1 font-medium rounded-lg cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-white outline-none"
+          className="min-h-8 text-xs text-brand-on-muted hover:text-white flex items-center gap-1 font-medium rounded-lg cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-white outline-none"
         >
           <span>Lihat semua</span>
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>

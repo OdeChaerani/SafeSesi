@@ -30,17 +30,17 @@ export default function SimulationHeader({
       {/* Left Section: Logo SafeSesi & Context */}
       <div className="flex items-center gap-3">
         <div className="flex items-center tracking-tight font-display text-base md:text-lg leading-none font-bold">
-          <span className="text-[#f5b51b]">Safe</span>
-          <span className="text-[#352f55]">Sesi</span>
+          <span className="text-accent">Safe</span>
+          <span className="text-brand">Sesi</span>
         </div>
 
         <div className="h-5 w-px bg-slate-200 hidden sm:block" />
 
         <div className="flex items-center gap-2">
-          <span className="text-xs md:text-sm text-[#1e1a34] font-semibold truncate max-w-[200px] sm:max-w-xs md:max-w-md">
+          <span className="text-xs md:text-sm text-ink font-semibold truncate max-w-[200px] sm:max-w-xs md:max-w-md">
             {scenarioTitle}
           </span>
-          <span className="bg-[#ede9fe] text-[#352f55] text-[10px] font-semibold px-2.5 py-0.5 rounded-full tracking-wide uppercase shrink-0">
+          <span className="bg-brand-soft text-brand text-[10px] font-semibold px-2.5 py-0.5 rounded-full tracking-wide uppercase shrink-0">
             {category}
           </span>
         </div>
@@ -58,7 +58,7 @@ export default function SimulationHeader({
             <span className="text-[10px] text-emerald-700 font-bold tracking-wide uppercase">
               Sesi Aktif
             </span>
-            <span className="text-xs font-bold tracking-wider text-[#1e1a34]">
+            <span className="text-xs font-bold tracking-wider text-ink">
               {formatTimer(seconds)}
             </span>
           </div>

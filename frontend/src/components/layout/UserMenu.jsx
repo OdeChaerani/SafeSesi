@@ -52,11 +52,11 @@ export default function UserMenu({ user, onLogout }) {
         aria-controls="user-menu"
         className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition cursor-pointer"
       >
-        <span className="w-7 h-7 rounded-full bg-[#352f55] flex items-center justify-center shrink-0">
+        <span className="w-7 h-7 rounded-full bg-brand flex items-center justify-center shrink-0">
           <span className="material-symbols-outlined text-white text-[16px]" aria-hidden="true">person</span>
         </span>
         <span className="flex flex-col items-start min-w-0 max-w-[10rem] leading-tight">
-          <span className="text-xs font-semibold text-[#1e1a34] truncate max-w-full">{user.name}</span>
+          <span className="text-xs font-semibold text-ink truncate max-w-full">{user.name}</span>
           <span className="text-[10px] text-slate-500 truncate max-w-full">{getRoleLabel(user.role)}</span>
         </span>
         <span className="material-symbols-outlined text-[16px] text-slate-500" aria-hidden="true">expand_more</span>

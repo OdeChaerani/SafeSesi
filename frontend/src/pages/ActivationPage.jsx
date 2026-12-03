@@ -67,7 +67,7 @@ export default function ActivationPage({ mode = 'activate' }) {
   }
 
   return (
-    <main className="w-full min-h-screen flex items-center justify-center relative bg-[#352f55] select-none p-4">
+    <main className="w-full min-h-screen flex items-center justify-center relative bg-brand select-none p-4">
       <AuthBackground />
 
       <div
@@ -79,14 +79,14 @@ export default function ActivationPage({ mode = 'activate' }) {
       >
         {/* Header */}
         <div className="mb-6 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#ede9fe] text-[#352f55] mb-3">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-soft text-brand mb-3">
             <span className="material-symbols-outlined text-[28px]">
               verified_user
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl text-[#1e1a34] font-bold tracking-tight mb-1">
-            {copy.title} <span className="text-[#f5b51b]">Safe</span>
-            <span className="text-[#352f55]">Sesi</span>
+          <h2 className="text-xl sm:text-2xl text-ink font-bold tracking-tight mb-1">
+            {copy.title} <span className="text-accent">Safe</span>
+            <span className="text-brand">Sesi</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
             {copy.subtitle}
@@ -122,7 +122,7 @@ export default function ActivationPage({ mode = 'activate' }) {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="w-full h-10 mt-2 bg-[#f5b51b] hover:bg-[#e2a613] text-[#1e1a34] font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full h-10 mt-2 bg-accent hover:bg-accent-hover text-ink font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>Menuju Halaman Masuk</span>
               <span className="material-symbols-outlined text-[18px]">
@@ -137,7 +137,7 @@ export default function ActivationPage({ mode = 'activate' }) {
             <div>
               <label
                 htmlFor="new-password"
-                className="block text-xs font-semibold text-[#1e1a34] mb-1.5"
+                className="block text-xs font-semibold text-ink mb-1.5"
               >
                 Kata Sandi Baru
               </label>
@@ -152,7 +152,7 @@ export default function ActivationPage({ mode = 'activate' }) {
                   placeholder="Minimal 8 karakter"
                   required
                   minLength={8}
-                  className="w-full h-10 pl-3.5 pr-10 bg-slate-50 text-[#1e1a34] text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-1 focus:ring-[#352f55]"
+                  className="w-full h-10 pl-3.5 pr-10 bg-slate-50 text-ink text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand"
                 />
                 <button
                   type="button"
@@ -171,7 +171,7 @@ export default function ActivationPage({ mode = 'activate' }) {
             <div>
               <label
                 htmlFor="confirm-password"
-                className="block text-xs font-semibold text-[#1e1a34] mb-1.5"
+                className="block text-xs font-semibold text-ink mb-1.5"
               >
                 Ulangi Kata Sandi Baru
               </label>
@@ -186,7 +186,7 @@ export default function ActivationPage({ mode = 'activate' }) {
                   placeholder="Ketik ulang kata sandi baru"
                   required
                   minLength={8}
-                  className="w-full h-10 px-3.5 bg-slate-50 text-[#1e1a34] text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-1 focus:ring-[#352f55]"
+                  className="w-full h-10 px-3.5 bg-slate-50 text-ink text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand"
                 />
               </div>
             </div>
@@ -199,7 +199,7 @@ export default function ActivationPage({ mode = 'activate' }) {
             <button
               type="submit"
               disabled={isLoading || !token}
-              className="w-full h-10 mt-2 bg-[#f5b51b] hover:bg-[#e2a613] disabled:opacity-60 disabled:cursor-not-allowed text-[#1e1a34] font-bold text-xs sm:text-sm rounded-xl shadow-xs active:scale-[0.99] transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full h-10 mt-2 bg-accent hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed text-ink font-bold text-xs sm:text-sm rounded-xl shadow-xs active:scale-[0.99] transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {isLoading ? (
                 <span>{copy.loading}</span>
@@ -220,7 +220,7 @@ export default function ActivationPage({ mode = 'activate' }) {
           <button
             type="button"
             onClick={() => navigate('/login')}
-            className="text-xs text-[#352f55] hover:underline font-semibold"
+            className="text-xs text-brand hover:underline font-semibold"
           >
             Kembali ke Halaman Masuk
           </button>

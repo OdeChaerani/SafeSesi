@@ -75,12 +75,12 @@ function CodeChip({ code }) {
   const c = MITI_CODES[code]
   return (
     <span className="relative group inline-flex">
-      <button type="button" className="cursor-help rounded-full transition-transform duration-150 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b51b]" aria-label={`${codeFullName(code)}. ${c.info}`}>
+      <button type="button" className="cursor-help rounded-full transition-transform duration-150 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={`${codeFullName(code)}. ${c.info}`}>
         <Badge variant="primary">{c.label}</Badge>
       </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute left-0 top-full mt-1 z-20 w-56 rounded-lg bg-[#1e1a34] text-white text-[11px] leading-snug px-2.5 py-1.5 shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150"
+        className="pointer-events-none absolute left-0 top-full mt-1 z-20 w-56 rounded-lg bg-ink text-white text-[11px] leading-snug px-2.5 py-1.5 shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150"
       >
         <b>{c.name}</b> · {c.info}
       </span>
@@ -94,13 +94,13 @@ function Term({ meaning, children }) {
   const place = (e) => setAlignRight(e.currentTarget.getBoundingClientRect().left + 220 > document.documentElement.clientWidth)
   return (
     <span className="relative group/term inline-block" onPointerEnter={place} onFocus={place}>
-      <button type="button" className="cursor-help text-left underline decoration-dotted underline-offset-4 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b51b]">
+      <button type="button" className="cursor-help text-left underline decoration-dotted underline-offset-4 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         {children}
         <span className="sr-only">: {meaning}</span>
       </button>
       <span
         aria-hidden="true"
-        className={`${alignRight ? 'right-0' : 'left-0'} pointer-events-none absolute top-full mt-1.5 z-30 w-52 text-left rounded-lg bg-[#1e1a34] text-white text-[11px] font-medium normal-case tracking-normal leading-snug px-2.5 py-1.5 shadow-lg opacity-0 translate-y-1 group-hover/term:opacity-100 group-hover/term:translate-y-0 group-focus-within/term:opacity-100 group-focus-within/term:translate-y-0 transition-all duration-150`}
+        className={`${alignRight ? 'right-0' : 'left-0'} pointer-events-none absolute top-full mt-1.5 z-30 w-52 text-left rounded-lg bg-ink text-white text-[11px] font-medium normal-case tracking-normal leading-snug px-2.5 py-1.5 shadow-lg opacity-0 translate-y-1 group-hover/term:opacity-100 group-hover/term:translate-y-0 group-focus-within/term:opacity-100 group-focus-within/term:translate-y-0 transition-all duration-150`}
       >
         {meaning}
       </span>
@@ -111,8 +111,8 @@ function Term({ meaning, children }) {
 // end: tombol tetap di kanan saat isinya terbuka (dipakai di bawah gelembung chatmu).
 function Reason({ children, label = 'Lihat alasan', end = false }) {
   return (
-    <details className="group text-xs text-[#1e1a34]">
-      <summary className={`cursor-pointer list-none text-[#352f55] font-semibold flex items-center gap-0.5 select-none w-fit hover:text-[#1e1a34] transition-colors ${end ? 'ml-auto' : ''}`}>
+    <details className="group text-xs text-ink">
+      <summary className={`cursor-pointer list-none text-brand font-semibold flex items-center gap-0.5 select-none w-fit hover:text-ink transition-colors ${end ? 'ml-auto' : ''}`}>
         <span className="material-symbols-outlined text-[16px] group-open:rotate-90 transition-transform">chevron_right</span>
         {label}
       </summary>
@@ -138,7 +138,7 @@ function ReadyPanel({ seconds, onRun, busy }) {
     <section className="ss-fade-up bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold text-[#1e1a34]">Sesi ini belum dinilai</h2>
+          <h2 className="text-sm font-bold text-ink">Sesi ini belum dinilai</h2>
           <p className="text-xs text-slate-600">Penilaian memakai MITI dan hanya sebagai bahan latihan.</p>
         </div>
         <Button icon="play_arrow" loading={busy} onClick={onRun} className="min-h-10">
@@ -154,10 +154,10 @@ function ReadyPanel({ seconds, onRun, busy }) {
               style={{ animationDelay: `${index * 70}ms` }}
               className={`ss-fade-up rounded-xl p-3 flex flex-col gap-1.5 border ${off ? 'border-dashed border-slate-300' : 'ss-lift border-slate-100 bg-[#f0f3ff]'}`}
             >
-              <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${off ? 'bg-slate-100 text-slate-500' : 'bg-[#352f55] text-white'}`}>
+              <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${off ? 'bg-slate-100 text-slate-500' : 'bg-brand text-white'}`}>
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>
               </span>
-              <span className="text-xs font-bold text-[#1e1a34]">{title}</span>
+              <span className="text-xs font-bold text-ink">{title}</span>
               <span className="text-[11px] text-slate-600">{off ? 'Tidak untuk sesi 5 menit atau kurang' : info}</span>
             </li>
           )
@@ -174,8 +174,8 @@ function StatusPanel({ evaluation, onRun, busy }) {
     return (
       <Card>
         <div className="flex flex-col items-center text-center gap-2 py-8" role="status">
-          <span className="material-symbols-outlined animate-spin text-[32px] text-[#352f55]">progress_activity</span>
-          <h3 className="text-sm font-bold text-[#1e1a34]">Sedang dinilai</h3>
+          <span className="material-symbols-outlined animate-spin text-[32px] text-brand">progress_activity</span>
+          <h3 className="text-sm font-bold text-ink">Sedang dinilai</h3>
           <p className="text-xs text-[#64748b]">Biasanya butuh 1–2 menit. Halaman ini akan diperbarui sendiri.</p>
         </div>
       </Card>
@@ -222,7 +222,7 @@ function EvidenceRow({ label, turnNos }) {
   if (!turnNos?.length) return null
   return (
     <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="text-[11px] font-semibold text-[#1e1a34]">{label}</span>
+      <span className="text-[11px] font-semibold text-ink">{label}</span>
       <TurnChips turnNos={turnNos} />
     </span>
   )
@@ -232,13 +232,13 @@ function EvidenceRow({ label, turnNos }) {
 function GlobalScore({ score: g }) {
   const meta = MITI_GLOBALS[g.dimension]
   return (
-    <div className="rounded-xl p-3 flex flex-col gap-2 bg-[#ede9fe]">
+    <div className="rounded-xl p-3 flex flex-col gap-2 bg-brand-soft">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 break-words">
-          <h3 className="text-xs font-bold text-[#1e1a34]">{meta.name}</h3>
+          <h3 className="text-xs font-bold text-ink">{meta.name}</h3>
           <p className="text-[11px] leading-snug text-slate-600">{meta.description}</p>
         </div>
-        <span className="shrink-0 text-xl font-bold text-[#1e1a34]">{g.score}</span>
+        <span className="shrink-0 text-xl font-bold text-ink">{g.score}</span>
       </div>
       <div role="img" aria-label={`Skor ${g.score} dari 5`} className="grid grid-cols-5 gap-1">
         {[1, 2, 3, 4, 5].map((i) => (
@@ -305,7 +305,7 @@ function GlobalGroup({ group, evaluation }) {
 function FeedbackColumn({ title, icon, tone, items, empty }) {
   return (
     <section className={`ss-fade-up rounded-xl p-4 flex flex-col gap-2.5 border ${tone.box}`}>
-      <h2 className="flex items-center gap-2 text-sm font-bold text-[#1e1a34]">
+      <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
         <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${tone.chip}`}>
           <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{icon}</span>
         </span>
@@ -315,7 +315,7 @@ function FeedbackColumn({ title, icon, tone, items, empty }) {
       <ul className="flex flex-col gap-2">
         {items.map((item, i) => (
           <li key={i} className={`rounded-lg p-3 flex flex-col items-start gap-1 ${tone.item}`}>
-            <p className="text-xs leading-relaxed text-[#1e1a34]"><TurnText text={item.content} /></p>
+            <p className="text-xs leading-relaxed text-ink"><TurnText text={item.content} /></p>
             <p className="text-[11px] italic text-slate-600">“{item.excerpt}”</p>
             <TurnChips turnNos={[item.turn_no, ...(item.evidence_turn_nos ?? [])]} />
           </li>
@@ -349,14 +349,14 @@ function SummaryTab({ session, evaluation, isShort }) {
             <FeedbackColumn
               title="Kekuatan"
               icon="thumb_up"
-              tone={{ box: 'bg-white border-slate-100', chip: 'bg-[#352f55] text-white', item: 'bg-[#f0f3ff]' }}
+              tone={{ box: 'bg-white border-slate-100', chip: 'bg-brand text-white', item: 'bg-[#f0f3ff]' }}
               items={evaluation.feedback.filter((f) => f.kind === 'strength')}
               empty="Belum terlihat cukup bukti untuk kekuatan tertentu."
             />
             <FeedbackColumn
               title="Bisa dikembangkan"
               icon="trending_up"
-              tone={{ box: 'bg-white border-slate-100', chip: 'bg-[#f5b51b] text-[#1e1a34]', item: 'bg-amber-50' }}
+              tone={{ box: 'bg-white border-slate-100', chip: 'bg-accent text-ink', item: 'bg-amber-50' }}
               items={evaluation.feedback.filter((f) => f.kind === 'improvement')}
               empty="Tidak ada hal yang menonjol untuk dikembangkan."
             />
@@ -371,25 +371,25 @@ function SummaryTab({ session, evaluation, isShort }) {
 // --- Tab Detail MITI (e, f) ----------------------------------------------------------------
 
 // Warna tema saja; merah muda hanya menandai perilaku yang tidak sejalan dengan MI.
-const codeChip = (code) => (MINA_CODES.includes(code) ? 'bg-rose-100 text-rose-800' : 'bg-[#ede9fe] text-[#352f55]')
+const codeChip = (code) => (MINA_CODES.includes(code) ? 'bg-rose-100 text-rose-800' : 'bg-brand-soft text-brand')
 
 /** empty: kalimat pengganti saat nilai tidak dapat dihitung. scale: batang acuan (tanpa ini: angka saja). */
 function MeasureCard({ label, name, meaning, description, measure, display = num, formula, note, empty, scale, delay }) {
   return (
     <div style={{ animationDelay: `${delay}ms` }} className="ss-fade-up bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col items-start gap-2">
       {label && <h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-600">{label}</h3>}
-      <div className="flex flex-wrap items-baseline gap-x-2 text-[#1e1a34]">
+      <div className="flex flex-wrap items-baseline gap-x-2 text-ink">
         {meaning ? <span className="text-base font-bold"><Term meaning={meaning}>{name}</Term></span> : <h3 className="text-base font-bold">{name}</h3>}
         {measure.value != null && (
-          <span className="text-3xl font-bold text-[#352f55]"><CountUp value={measure.value} format={display} /></span>
+          <span className="text-3xl font-bold text-brand"><CountUp value={measure.value} format={display} /></span>
         )}
       </div>
       {description && <p className="-mt-1.5 text-[11px] leading-snug text-slate-600">{description}</p>}
       {measure.value == null ? (
-        <p className="bg-amber-50 rounded-md px-2 py-1.5 text-xs font-semibold text-[#1e1a34]">{empty}</p>
+        <p className="bg-amber-50 rounded-md px-2 py-1.5 text-xs font-semibold text-ink">{empty}</p>
       ) : (
         <>
-          <div className="bg-[#f0f3ff] rounded-md px-2 py-1 text-[11px] font-semibold text-[#1e1a34]">{formula}</div>
+          <div className="bg-[#f0f3ff] rounded-md px-2 py-1 text-[11px] font-semibold text-ink">{formula}</div>
           {scale && <ThresholdBar name={name} value={measure.value} thresholds={measure.reference_thresholds} {...scale} />}
         </>
       )}
@@ -430,7 +430,7 @@ function CodeTable({ frequencies, codesByTurn }) {
                     <td className="px-3 py-2.5">
                       <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 font-bold ${codeChip(code)}`}>{meta.label}</span>
                     </td>
-                    <td className="px-3 py-2.5 font-semibold text-[#1e1a34]">{codeFullName(code)}</td>
+                    <td className="px-3 py-2.5 font-semibold text-ink">{codeFullName(code)}</td>
                     <td className="hidden md:table-cell px-3 py-2.5 text-slate-600">{meta.info}</td>
                     <td className="px-3 py-2.5 text-center">
                       {n ? (
@@ -440,7 +440,7 @@ function CodeTable({ frequencies, codesByTurn }) {
                           aria-controls={`giliran-kode-${code}`}
                           aria-label={`${n} ${codeLabel(code)}. ${expanded ? 'Sembunyikan' : 'Tampilkan'} giliran`}
                           onClick={() => setOpen((o) => ({ ...o, [code]: !o[code] }))}
-                          className="inline-flex min-h-7 items-center gap-0.5 rounded-full bg-[#ede9fe] pl-2.5 pr-1 font-bold text-[#1e1a34] cursor-pointer hover:bg-[#ddd6fe] focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none"
+                          className="inline-flex min-h-7 items-center gap-0.5 rounded-full bg-brand-soft pl-2.5 pr-1 font-bold text-ink cursor-pointer hover:bg-brand-line focus-visible:ring-2 focus-visible:ring-brand outline-none"
                         >
                           {n}
                           <span className={`material-symbols-outlined !text-[16px] transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
@@ -483,7 +483,7 @@ function AlternativesCard({ evaluation, turns }) {
   }
   return (
     <>
-      <p className="text-[11px] text-[#d3daea]">Contoh untuk belajar, bukan satu-satunya jawaban benar.</p>
+      <p className="text-[11px] text-brand-on-muted">Contoh untuk belajar, bukan satu-satunya jawaban benar.</p>
       {items.map((f, i) => {
         const client = clientAfter(f.turn_no)
         const codes = codesOf(f.turn_no)
@@ -495,26 +495,26 @@ function AlternativesCard({ evaluation, turns }) {
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="w-7 h-7 rounded-full bg-[#352f55] text-white text-xs font-bold flex items-center justify-center" aria-hidden="true">{i + 1}</span>
+                <span className="w-7 h-7 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center" aria-hidden="true">{i + 1}</span>
                 {codes.map((u) => <CodeChip key={u.unit_no} code={u.code} />)}
               </div>
               <TurnChips turnNos={[f.turn_no, ...(f.evidence_turn_nos ?? [])]} />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-stretch">
-              <div className="bg-[#ede9fe] rounded-xl p-3">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-[#352f55]">Ucapanmu</span>
-                <p className="text-sm text-[#1e1a34] mt-1">“{f.excerpt}”</p>
-                {client && <p className="text-xs text-slate-700 mt-2 border-t border-[#352f55]/15 pt-2">Klien: “{client.content}”</p>}
+              <div className="bg-brand-soft rounded-xl p-3">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-brand">Ucapanmu</span>
+                <p className="text-sm text-ink mt-1">“{f.excerpt}”</p>
+                {client && <p className="text-xs text-slate-700 mt-2 border-t border-brand/15 pt-2">Klien: “{client.content}”</p>}
               </div>
-              <span className="material-symbols-outlined self-center justify-self-center w-9 h-9 rounded-full bg-[#352f55] text-white !text-[20px] !flex items-center justify-center rotate-90 md:rotate-0 transition-transform md:group-hover/alt:translate-x-1" aria-hidden="true">arrow_forward</span>
-              <div className="bg-amber-50 border border-[#f5b51b]/50 rounded-xl p-3">
+              <span className="material-symbols-outlined self-center justify-self-center w-9 h-9 rounded-full bg-brand text-white !text-[20px] !flex items-center justify-center rotate-90 md:rotate-0 transition-transform md:group-hover/alt:translate-x-1" aria-hidden="true">arrow_forward</span>
+              <div className="bg-amber-50 border border-accent/50 rounded-xl p-3">
                 <span className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Bisa dicoba</span>
-                <p className="text-sm font-semibold text-[#1e1a34] mt-1">“{f.content}”</p>
+                <p className="text-sm font-semibold text-ink mt-1">“{f.content}”</p>
               </div>
             </div>
             {f.explanation && (
-              <p className="flex gap-2 text-xs text-[#1e1a34] leading-relaxed bg-[#f0f3ff] rounded-lg p-2.5">
-                <span className="material-symbols-outlined !text-[16px] text-[#352f55]" aria-hidden="true">tips_and_updates</span>
+              <p className="flex gap-2 text-xs text-ink leading-relaxed bg-[#f0f3ff] rounded-lg p-2.5">
+                <span className="material-symbols-outlined !text-[16px] text-brand" aria-hidden="true">tips_and_updates</span>
                 <span><TurnText text={f.explanation} /></span>
               </p>
             )}
@@ -557,7 +557,7 @@ function MitiTab({ evaluation, turns, isShort }) {
         <MeasureCard meaning="MI-Adherent: jumlah perilaku yang sejalan dengan MI." label="MI-Adherent" name="Total MIA" measure={sm.total_mia} delay={120} formula={sum(sm.total_mia.counts)} note="Affirm, Seeking Collaboration, dan Emphasizing Autonomy." />
         <MeasureCard meaning="MI Non-Adherent: jumlah perilaku yang tidak sejalan dengan MI." label="MI Non-Adherent" name="Total MINA" measure={sm.total_mina} delay={180} formula={sum(sm.total_mina.counts)} note="Persuade (tanpa izin) dan Confront." />
       </div>
-      <p className="text-[11px] text-[#d3daea]">{REFERENCE_NOTE}</p>
+      <p className="text-[11px] text-brand-on-muted">{REFERENCE_NOTE}</p>
       <CodeTable frequencies={evaluation.frequencies} codesByTurn={evaluation.codes_by_turn} />
       {!isShort && (
         <>
@@ -599,12 +599,12 @@ function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, on
       icon="forum"
       action={
         evaluation && (
-          <label className="min-h-8 flex items-center gap-2 text-xs font-semibold text-[#1e1a34] cursor-pointer">
+          <label className="min-h-8 flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
             Tampilkan kode MITI
             <input type="checkbox" role="switch" checked={showCodes} onChange={(e) => setShowCodes(e.target.checked)} className="peer sr-only" />
             <span
               aria-hidden="true"
-              className="relative w-9 h-5 rounded-full bg-slate-300 transition-colors peer-checked:bg-[#352f55] peer-focus-visible:ring-2 peer-focus-visible:ring-[#f5b51b] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"
+              className="relative w-9 h-5 rounded-full bg-slate-300 transition-colors peer-checked:bg-brand peer-focus-visible:ring-2 peer-focus-visible:ring-accent after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"
             />
           </label>
         )
@@ -629,7 +629,7 @@ function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, on
               <TurnMeta turn={t} label={labelFor(labels, t.turn_no)} name={mine ? 'Kamu' : clientName} />
               <div
                 className={`rounded-2xl px-4 py-2.5 flex flex-col gap-2 ${
-                  mine ? 'bg-[#5b5480] text-white rounded-tr-sm' : 'bg-[#ede9fe] text-[#1e1a34] rounded-tl-sm'
+                  mine ? 'bg-[#5b5480] text-white rounded-tr-sm' : 'bg-brand-soft text-ink rounded-tl-sm'
                 }`}
               >
                 <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{t.content}</p>
@@ -690,7 +690,7 @@ function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, on
               {mine && showCodes && evaluation && head != null && (
                 <span className="text-[11px] text-slate-600">
                   Bagian dari volley giliran{' '}
-                  <button type="button" onClick={() => onOpenTurn(head)} className="font-semibold text-[#352f55] underline hover:no-underline cursor-pointer">
+                  <button type="button" onClick={() => onOpenTurn(head)} className="font-semibold text-brand underline hover:no-underline cursor-pointer">
                     {labelFor(labels, head)}
                   </button>
                   ; kode volley ini dihitung di sana.
@@ -700,9 +700,9 @@ function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, on
                 <Reason end label="Contoh respons lain">
                   <ul className="flex flex-col gap-2">
                     {alternatives.map((f, i) => (
-                      <li key={i} className="rounded-lg border border-[#f5b51b]/50 bg-amber-50 p-3 text-left">
+                      <li key={i} className="rounded-lg border border-accent/50 bg-amber-50 p-3 text-left">
                         <span className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Bisa dicoba</span>
-                        <p className="mt-1 text-sm font-semibold text-[#1e1a34]">“{f.content}”</p>
+                        <p className="mt-1 text-sm font-semibold text-ink">“{f.content}”</p>
                         {f.explanation && <p className="mt-1.5"><TurnText text={f.explanation} /></p>}
                       </li>
                     ))}
@@ -731,14 +731,14 @@ function ProcessTab({ processes, turns, isShort }) {
   }
   return (
     <>
-      <p className="text-[11px] text-[#d3daea]">Proses MI yang terlihat. Tanpa skor, dan bukan tahap wajib.</p>
+      <p className="text-[11px] text-brand-on-muted">Proses MI yang terlihat. Tanpa skor, dan bukan tahap wajib.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
         {Object.entries(PROCESSES).map(([key, meta], index) => {
           const spans = seenSpans(byName[key])
           const seen = spans.length > 0
           return (
             <article key={key} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up bg-white rounded-xl overflow-hidden shadow-xs flex flex-col">
-              <div className={`relative overflow-hidden p-3.5 flex items-center gap-3 ${seen ? 'bg-[#352f55] text-white' : 'bg-slate-100 text-slate-700'}`}>
+              <div className={`relative overflow-hidden p-3.5 flex items-center gap-3 ${seen ? 'bg-brand text-white' : 'bg-slate-100 text-slate-700'}`}>
                 <span className="absolute -right-4 -top-6 w-20 h-20 rounded-full bg-white/20" aria-hidden="true" />
                 <span className="w-10 h-10 shrink-0 rounded-xl bg-white/25 flex items-center justify-center">
                   <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">{meta.icon}</span>
@@ -752,10 +752,10 @@ function ProcessTab({ processes, turns, isShort }) {
                 <ul className="flex flex-col divide-y divide-slate-100">
                   {spans.map((p, i) => (
                     <li key={i} className="p-3.5 flex flex-col items-start gap-2.5">
-                      <p className="text-xs leading-relaxed text-[#1e1a34]"><TurnText text={p.reason} /></p>
+                      <p className="text-xs leading-relaxed text-ink"><TurnText text={p.reason} /></p>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-600">
-                          <span className="material-symbols-outlined !text-[16px] text-[#352f55]" aria-hidden="true">check_circle</span>
+                          <span className="material-symbols-outlined !text-[16px] text-brand" aria-hidden="true">check_circle</span>
                           Terlihat di giliran
                         </span>
                         <TurnChips turnNos={turns.map((t) => t.turn_no).filter((n) => n >= p.start_turn_no && n <= p.end_turn_no)} />
@@ -948,7 +948,7 @@ function SessionPage({ sessionId, isLecturer }) {
             <Avatar name={session.scenario.client_name} src={avatarThumb(session.scenario.client_avatar_file, session.scenario.client_gender)} className="w-11 h-11 text-sm" />
             <div className="flex-1 min-w-[12rem]">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base md:text-lg text-[#1e1a34] font-bold tracking-tight break-words">{session.scenario.title}</h1>
+                <h1 className="text-base md:text-lg text-ink font-bold tracking-tight break-words">{session.scenario.title}</h1>
                 <StatusBadge status={session.status} evaluationStatus={evaluation?.status ?? 'none'} />
               </div>
               {isLecturer && reviews.data?.student && (
@@ -960,7 +960,7 @@ function SessionPage({ sessionId, isLecturer }) {
                 <p className="flex flex-wrap gap-x-3 text-[11px] text-slate-600">
                   {session.class_id && <span>Kelas: <b>{record?.class_name || 'Latihan kelas'}</b></span>}
                   {exact && record?.parentNumber && (
-                    <Link to={`/evaluasi/${session.parent_session_id}`} className="font-semibold text-[#352f55] underline hover:no-underline">
+                    <Link to={`/evaluasi/${session.parent_session_id}`} className="font-semibold text-brand underline hover:no-underline">
                       Lanjutan dari Sesi {record.parentNumber}
                     </Link>
                   )}
@@ -983,13 +983,13 @@ function SessionPage({ sessionId, isLecturer }) {
                 ].map(([term, value]) => (
                   <Fragment key={term}>
                     <dt className="text-slate-600">{term}</dt>
-                    <dd className="font-semibold text-[#1e1a34] break-words">{value}</dd>
+                    <dd className="font-semibold text-ink break-words">{value}</dd>
                   </Fragment>
                 ))}
               </dl>
-              <div className="bg-[#ede9fe] rounded-lg p-3">
-                <h2 className="text-[10px] font-bold uppercase tracking-wide text-[#352f55]">Target perubahan</h2>
-                <p className="mt-1 text-xs leading-relaxed text-[#1e1a34]">{session.scenario.change_target?.trim() || 'Target perubahan belum ditetapkan'}</p>
+              <div className="bg-brand-soft rounded-lg p-3">
+                <h2 className="text-[10px] font-bold uppercase tracking-wide text-brand">Target perubahan</h2>
+                <p className="mt-1 text-xs leading-relaxed text-ink">{session.scenario.change_target?.trim() || 'Target perubahan belum ditetapkan'}</p>
               </div>
             </div>
             <div className="flex flex-col gap-4">
@@ -1002,7 +1002,7 @@ function SessionPage({ sessionId, isLecturer }) {
                 {facts.map(([term, value]) => (
                   <div key={term}>
                     <dt className="text-[11px] text-slate-600">{term}</dt>
-                    <dd className="text-sm font-bold text-[#1e1a34]">{value}</dd>
+                    <dd className="text-sm font-bold text-ink">{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -1022,7 +1022,7 @@ function SessionPage({ sessionId, isLecturer }) {
             : <StudentNotes reviews={reviews.data.reviews} />)}
 
           {ready && (
-            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[#d3daea]">
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-brand-on-muted">
               <span className="material-symbols-outlined !text-[15px]" aria-hidden="true">info</span>
               <span><b>Umpan balik latihan.</b> Bukan nilai akhir, bukan penilaian kompetensi konseling, dan bukan diagnosis. Yang dinilai: seluruh sesi.</span>
             </p>
@@ -1043,8 +1043,8 @@ function SessionPage({ sessionId, isLecturer }) {
                   // Berpindah tab dari tengah halaman: mulai dari awal isi tab yang baru.
                   if (tabsStart.current.getBoundingClientRect().top < 60) tabsStart.current.scrollIntoView({ behavior: 'instant' })
                 }}
-                className={`flex-1 min-w-max min-h-9 inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 rounded-lg cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-[#352f55] focus-visible:ring-inset outline-none ${
-                  tab === t.id ? 'bg-[#ede9fe] text-[#1e1a34] !font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-[#1e1a34]'
+                className={`flex-1 min-w-max min-h-9 inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 rounded-lg cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset outline-none ${
+                  tab === t.id ? 'bg-brand-soft text-ink !font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'
                 }`}
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{t.icon}</span>

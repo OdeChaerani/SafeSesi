@@ -71,7 +71,7 @@ export default function RowMenu({ label, items, busy = false }) {
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         aria-busy={busy}
-        className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none cursor-pointer aria-disabled:cursor-wait transition"
+        className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer aria-disabled:cursor-wait transition"
       >
         {busy ? (
           <span className="ss-spinner" aria-hidden="true" />

@@ -99,7 +99,7 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
         if (!dialogRef.current?.open) requestClose() // ditutup paksa oleh browser
       }}
     >
-      <div className="bg-white text-[#1e1a34] p-5 flex flex-col gap-4">
+      <div className="bg-white text-ink p-5 flex flex-col gap-4">
         <div>
           <h2 id="cek-perangkat" className="text-base font-bold">Cek kamera dan mikrofon</h2>
           <p className="text-xs text-slate-600">Tidak ada yang direkam atau disimpan di tahap ini.</p>
@@ -107,7 +107,7 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
             Saat sesi, kamera dipakai untuk mengamati tampilan ekspresi wajahmu. Gambar diproses di browser dan tidak dikirim; yang disimpan hanya label ekspresi, skor, dan waktunya. Kamu tetap bisa berlatih tanpa kamera.
           </p>
           {isClass && (
-            <p className="text-xs font-semibold text-[#352f55]">Dosen kelas dapat melihat pengamatan suara dan wajahmu.</p>
+            <p className="text-xs font-semibold text-brand">Dosen kelas dapat melihat pengamatan suara dan wajahmu.</p>
           )}
         </div>
 

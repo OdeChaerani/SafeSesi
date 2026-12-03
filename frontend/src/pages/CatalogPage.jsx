@@ -70,7 +70,7 @@ export default function CatalogPage() {
     <div className="flex flex-col gap-3 w-full">
       <header className="text-white">
         <h1 className="text-lg md:text-xl font-bold tracking-tight">Latihan Mandiri</h1>
-        <p className="text-xs text-[#d3daea]">Pilih skenario percakapan dengan klien virtual.</p>
+        <p className="text-xs text-brand-on-muted">Pilih skenario percakapan dengan klien virtual.</p>
       </header>
 
       <CatalogFilters

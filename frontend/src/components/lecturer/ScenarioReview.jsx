@@ -22,7 +22,7 @@ function Block({ name, values, className = '' }) {
   return (
     <div className={`min-w-0 ${className}`}>
       <Label>{label}</Label>
-      <p className="text-xs leading-relaxed text-[#1e1a34] break-words whitespace-pre-line">
+      <p className="text-xs leading-relaxed text-ink break-words whitespace-pre-line">
         {filled(values[name]) ? values[name] : <Empty required={required} />}
       </p>
     </div>
@@ -30,14 +30,14 @@ function Block({ name, values, className = '' }) {
 }
 
 /** Isian berupa poin. */
-function Points({ name, values, tone = 'bg-[#f4f2ff]' }) {
+function Points({ name, values, tone = 'bg-brand-faint' }) {
   const { label, required } = FIELDS[name]
   const points = String(values[name] ?? '').split('\n').filter(filled)
   return (
     <div className={`min-w-0 rounded-xl p-3 ${tone}`}>
       <Label>{label}</Label>
       {points.length ? (
-        <ul className="list-disc pl-4 text-xs leading-relaxed text-[#1e1a34] break-words">
+        <ul className="list-disc pl-4 text-xs leading-relaxed text-ink break-words">
           {points.map((p, i) => <li key={i}>{p}</li>)}
         </ul>
       ) : (
@@ -52,8 +52,8 @@ function Card({ step, onEdit, children }) {
   return (
     <section aria-label={label} className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 md:p-5 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-[#1e1a34]">
-          <span className="material-symbols-outlined text-[20px] text-[#352f55]" aria-hidden="true">{icon}</span>
+        <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+          <span className="material-symbols-outlined text-[20px] text-brand" aria-hidden="true">{icon}</span>
           {label}
         </h3>
         <Button variant="ghost" size="sm" icon="edit" onClick={() => onEdit(step)} aria-label={`Ubah ${label}`}>Ubah</Button>
@@ -68,7 +68,7 @@ function Level({ value }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span className="inline-flex gap-0.5" aria-hidden="true">
-        {LEVELS.map(([v], i) => <span key={v} className={`w-3 h-1.5 rounded-full ${i <= index ? 'bg-[#352f55]' : 'bg-[#ddd6fe]'}`} />)}
+        {LEVELS.map(([v], i) => <span key={v} className={`w-3 h-1.5 rounded-full ${i <= index ? 'bg-brand' : 'bg-brand-line'}`} />)}
       </span>
       {LEVELS[index]?.[1] ?? value}
     </span>
@@ -77,9 +77,9 @@ function Level({ value }) {
 
 function Tile({ label, children }) {
   return (
-    <div className="min-w-0 rounded-xl bg-[#f4f2ff] p-3">
+    <div className="min-w-0 rounded-xl bg-brand-faint p-3">
       <Label>{label}</Label>
-      <div className="text-sm font-bold text-[#1e1a34] break-words">{children}</div>
+      <div className="text-sm font-bold text-ink break-words">{children}</div>
     </div>
   )
 }
@@ -95,7 +95,7 @@ function Persona({ persona }) {
   const avatar = persona.avatar_file
   return (
     <>
-      <div className="flex items-center gap-3 rounded-xl bg-[#352f55] text-white p-4">
+      <div className="flex items-center gap-3 rounded-xl bg-brand text-white p-4">
         <Avatar name={persona.name || '?'} src={avatar ? avatarThumb(avatar) : undefined} className="w-16 h-16 text-base" />
         <div className="min-w-0">
           <p className="text-base font-bold break-words">{persona.name || 'Nama belum diisi'}</p>
@@ -123,10 +123,10 @@ function Case({ content }) {
   return (
     <>
       <div>
-        <p className="text-base font-bold font-display text-[#1e1a34] break-words">{content.title || <Empty required />}</p>
-        <div className="mt-2 border-l-4 border-[#f5b51b] pl-3"><Block name="change_target" values={content} /></div>
+        <p className="text-base font-bold font-display text-ink break-words">{content.title || <Empty required />}</p>
+        <div className="mt-2 border-l-4 border-accent pl-3"><Block name="change_target" values={content} /></div>
       </div>
-      <div className="rounded-xl bg-[#f4f2ff] p-3"><Block name="initial_summary" values={content.case} /></div>
+      <div className="rounded-xl bg-brand-faint p-3"><Block name="initial_summary" values={content.case} /></div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Block name="main_problem" values={content.case} />
         <Block name="history_impact" values={content.case} />
@@ -141,9 +141,9 @@ function Case({ content }) {
 function Facts({ facts }) {
   const cell = 'block sm:table-cell sm:px-3 sm:py-2.5 align-top break-words'
   return (
-    <table className="w-full table-fixed text-left text-xs text-[#1e1a34]">
+    <table className="w-full table-fixed text-left text-xs text-ink">
       <thead className="sr-only sm:not-sr-only sm:table-header-group">
-        <tr className="sm:bg-[#ede9fe] text-[11px] uppercase text-[#352f55]">
+        <tr className="sm:bg-brand-soft text-[11px] uppercase text-brand">
           <th scope="col" className="sm:w-10 px-3 py-2">No</th>
           <th scope="col" className="sm:w-1/4 px-3 py-2">Judul</th>
           <th scope="col" className="px-3 py-2">Isi informasi</th>

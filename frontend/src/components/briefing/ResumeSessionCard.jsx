@@ -27,7 +27,7 @@ export default function ResumeSessionCard({ history, session, isClass, onResume,
     content = (
       <>
         <p className="text-xs text-slate-700">
-          <b className="text-[#1e1a34]">Sesi {session.number}</b> · {formatDateTime(session.started_at)}. Percakapan
+          <b className="text-ink">Sesi {session.number}</b> · {formatDateTime(session.started_at)}. Percakapan
           dilanjutkan di sesi yang sama.
         </p>
         <PrivacyNote isClass={isClass} />
@@ -40,7 +40,7 @@ export default function ResumeSessionCard({ history, session, isClass, onResume,
 
   return (
     <section aria-labelledby="buka-lagi" className="ss-fade-up bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-2.5">
-      <h2 id="buka-lagi" className="text-sm font-bold text-[#1e1a34]">Buka lagi sesi ini</h2>
+      <h2 id="buka-lagi" className="text-sm font-bold text-ink">Buka lagi sesi ini</h2>
       {content}
     </section>
   )

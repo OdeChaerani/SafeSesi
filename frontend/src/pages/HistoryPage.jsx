@@ -14,7 +14,7 @@ const KINDS = [
   { value: 'class', label: 'Kelas' },
 ]
 const controlClass =
-  'h-9 bg-slate-50 text-[#1e1a34] text-xs rounded-lg border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+  'h-9 bg-slate-50 text-ink text-xs rounded-lg border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 
 // shortcut: API membatasi 100 sesi dan belum punya offset; saringan dan halaman diproses di browser.
 const loadSessions = () => listSessions({ limit: 100 })
@@ -100,7 +100,7 @@ export default function HistoryPage() {
     <div className="flex flex-col gap-3 w-full">
       <header className="text-white">
         <h1 className="text-lg md:text-xl font-bold tracking-tight">Riwayat</h1>
-        <p className="text-xs text-[#d3daea]">Sesi latihanmu, terbaru di atas.</p>
+        <p className="text-xs text-brand-on-muted">Sesi latihanmu, terbaru di atas.</p>
       </header>
 
       <div role="search" className="flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-3 rounded-xl border border-slate-100 shadow-xs">
@@ -109,8 +109,8 @@ export default function HistoryPage() {
           {KINDS.map(({ value, label }) => (
             <label
               key={value}
-              className={`flex-1 min-h-7 px-3 flex items-center justify-center rounded-md text-xs font-bold cursor-pointer transition focus-within:ring-2 focus-within:ring-[#352f55] ${
-                kind === value ? 'bg-white text-[#1e1a34] shadow-xs' : 'text-slate-600 hover:text-[#1e1a34]'
+              className={`flex-1 min-h-7 px-3 flex items-center justify-center rounded-md text-xs font-bold cursor-pointer transition focus-within:ring-2 focus-within:ring-brand ${
+                kind === value ? 'bg-white text-ink shadow-xs' : 'text-slate-600 hover:text-ink'
               }`}
             >
               <input type="radio" name="jenis-latihan" checked={kind === value} onChange={() => onKind(value)} className="sr-only" />
@@ -147,7 +147,7 @@ export default function HistoryPage() {
 
       {totalPages > 1 && (
         <nav aria-label="Halaman riwayat" className="flex items-center justify-between gap-3 text-white">
-          <span className="text-xs text-[#d3daea]">Halaman {currentPage} dari {totalPages}</span>
+          <span className="text-xs text-brand-on-muted">Halaman {currentPage} dari {totalPages}</span>
           <div className="flex gap-2">
             <Button
               variant="outline"

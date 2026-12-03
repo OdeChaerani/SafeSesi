@@ -14,7 +14,7 @@ export default function LecturerClassesPage({ user, onLogout }) {
           error ? (
             <ErrorState message={`Daftar kelas belum bisa dimuat. ${error.message}`} onRetry={reload} />
           ) : (
-            <p role="status" className="text-sm text-[#e6deff]">Memuat kelas...</p>
+            <p role="status" className="text-sm text-brand-on">Memuat kelas...</p>
           )
         ) : data.length === 0 ? (
           <EmptyState icon="school" title="Belum ada kelas">Admin belum memasukkanmu ke kelas mana pun.</EmptyState>

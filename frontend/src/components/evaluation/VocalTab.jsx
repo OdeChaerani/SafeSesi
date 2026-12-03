@@ -20,7 +20,7 @@ const MEASURES = [
 ]
 
 const BAR = { counselor: '#352f55', client: '#d4cdf7', highlight: '#f5b51b' }
-const focusRing = 'focus-visible:ring-2 focus-visible:ring-[#f5b51b] outline-none'
+const focusRing = 'focus-visible:ring-2 focus-visible:ring-accent outline-none'
 
 // Tinggi batang: rasio 1,0 di tengah, 2,0 atau lebih penuh; batang terendah tetap terlihat.
 const barHeight = (ratio) => `${Math.min(100, Math.max(10, (ratio / 2) * 100))}%`
@@ -39,7 +39,7 @@ function Timeline({ turns, byTurn, measure, highlights, labels }) {
   return (
     <div>
       <div className="relative grid h-32 items-end gap-[3px] overflow-x-auto rounded-xl bg-[#f0f3ff] px-3 pb-2 pt-3" style={{ gridTemplateColumns: `repeat(${turns.length}, minmax(5px, 1fr))` }}>
-        <span className="pointer-events-none absolute inset-x-3 top-1/2 border-t border-dashed border-[#352f55]/25" aria-hidden="true" />
+        <span className="pointer-events-none absolute inset-x-3 top-1/2 border-t border-dashed border-brand/25" aria-hidden="true" />
         {turns.map((turn, index) => {
           const delay = { animationDelay: `${Math.min(index * 25, 500)}ms` }
           if (turn.speaker !== 'counselor') {
@@ -102,14 +102,14 @@ export default function VocalTab({ sessionId, turns, labels, evaluation }) {
             <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {MEASURES.map((m, index) => (
                 <li key={m.key} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up ss-lift rounded-xl p-3 bg-[#f0f3ff] flex flex-col gap-1">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-[#352f55]">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-brand">
                     <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{m.icon}</span>
                     {m.title}
                   </span>
                   {averages?.[m.key] == null ? (
                     <span className="text-xs text-slate-700">Butuh minimal {minTurns} giliran yang terukur.</span>
                   ) : (
-                    <span className="text-lg font-bold text-[#1e1a34]">
+                    <span className="text-lg font-bold text-ink">
                       {num(averages[m.key], m.digits)} <span className="text-[11px] font-semibold text-slate-600">{m.unit}</span>
                     </span>
                   )}
@@ -119,7 +119,7 @@ export default function VocalTab({ sessionId, turns, labels, evaluation }) {
 
             {summary.length > 0 && (
               <div className="flex flex-col gap-1" aria-label="Ringkasan suara">
-                {summary.map((sentence) => <p key={sentence} className="text-sm font-semibold text-[#1e1a34]">{sentence}</p>)}
+                {summary.map((sentence) => <p key={sentence} className="text-sm font-semibold text-ink">{sentence}</p>)}
               </div>
             )}
 
@@ -132,7 +132,7 @@ export default function VocalTab({ sessionId, turns, labels, evaluation }) {
                     type="button"
                     aria-pressed={m.key === measureKey}
                     onClick={() => setMeasureKey(m.key)}
-                    className={`min-h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold transition active:scale-95 ${focusRing} ${m.key === measureKey ? 'bg-[#352f55] text-white' : 'bg-[#ede9fe] text-[#352f55] hover:bg-[#ddd6fe]'}`}
+                    className={`min-h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold transition active:scale-95 ${focusRing} ${m.key === measureKey ? 'bg-brand text-white' : 'bg-brand-soft text-brand hover:bg-brand-line'}`}
                   >
                     {m.short}
                   </button>

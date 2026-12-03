@@ -13,7 +13,7 @@ export default function TranscriptPanel({ messages = [] }) {
   if (messages.length === 0) {
     return (
       <div className="flex flex-col items-center text-center py-6 px-4 select-text">
-        <span className="material-symbols-outlined text-2xl text-[#f5b51b] mb-2">forum</span>
+        <span className="material-symbols-outlined text-2xl text-accent mb-2">forum</span>
         <p className="text-xs font-bold mb-1">Transkrip masih kosong</p>
         <p className="text-[11px] leading-relaxed text-slate-500">
           Sampaikan sapaan atau pertanyaan pembuka lewat suara atau kolom teks.
@@ -30,7 +30,7 @@ export default function TranscriptPanel({ messages = [] }) {
         return (
           <div key={index} className={`flex flex-col w-full ${isCounselor ? 'items-end' : 'items-start'}`}>
             <div className="flex items-center gap-1.5 mb-1 px-1">
-              <span className={`text-[10px] font-bold ${isCounselor ? 'text-[#352f55]' : 'text-amber-700'}`}>{msg.name}</span>
+              <span className={`text-[10px] font-bold ${isCounselor ? 'text-brand' : 'text-amber-700'}`}>{msg.name}</span>
               <span className="text-[9px] text-slate-400">
                 {msg.time}
                 {msg.isTyped && ' · diketik'}
@@ -39,7 +39,7 @@ export default function TranscriptPanel({ messages = [] }) {
             <div
               className={`max-w-[88%] px-3.5 py-2.5 text-xs md:text-[13px] leading-relaxed rounded-2xl border ${
                 isCounselor
-                  ? 'bg-[#352f55] border-[#352f55] text-white rounded-tr-xs'
+                  ? 'bg-brand border-brand text-white rounded-tr-xs'
                   : 'bg-slate-50 border-slate-200 rounded-tl-xs'
               }`}
             >
@@ -47,7 +47,7 @@ export default function TranscriptPanel({ messages = [] }) {
               {msg.isTyping && (
                 <span className="inline-flex items-center">
                   {!msg.text && <span className="text-slate-400 italic text-[11px] mr-1">Sedang menjawab</span>}
-                  <span className="inline-block w-1.5 h-3.5 bg-[#f5b51b] rounded-xs animate-pulse align-middle ml-0.5" aria-hidden="true" />
+                  <span className="inline-block w-1.5 h-3.5 bg-accent rounded-xs animate-pulse align-middle ml-0.5" aria-hidden="true" />
                 </span>
               )}
             </div>

@@ -9,9 +9,9 @@ export default function Badge({
 
   const variants = {
     unattempted: 'bg-slate-100 text-slate-600',
-    attempted: 'bg-[#352f55] text-white',
+    attempted: 'bg-brand text-white',
     neutral: 'bg-slate-100 text-slate-600',
-    primary: 'bg-[#352f55] text-white',
+    primary: 'bg-brand text-white',
     success: 'bg-emerald-50 text-emerald-700 border border-emerald-200/60',
     warning: 'bg-amber-50 text-amber-800 border border-amber-200/60',
     danger: 'bg-rose-50 text-rose-700 border border-rose-200/60',

@@ -2,7 +2,7 @@
 export default function BriefingHeader({ title, className, onBack }) {
   return (
     <header className="flex flex-col gap-0.5">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] text-[#d3daea] font-medium flex-wrap">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] text-brand-on-muted font-medium flex-wrap">
         <button
           type="button"
           onClick={onBack}

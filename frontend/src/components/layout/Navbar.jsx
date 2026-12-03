@@ -15,7 +15,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="w-8 h-8 rounded-lg text-[#352f55] hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 rounded-lg text-brand hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
             title={isSidebarOpen ? 'Sembunyikan Sidebar' : 'Tampilkan Sidebar'}
           >
             <span className="material-symbols-outlined text-[20px]">
@@ -25,13 +25,13 @@ export default function Navbar({
         )}
 
         <span className="text-lg leading-tight tracking-tight flex items-center font-bold">
-          <span className="text-[#f5b51b]">Safe</span>
-          <span className="text-[#352f55]">Sesi</span>
+          <span className="text-accent">Safe</span>
+          <span className="text-brand">Sesi</span>
         </span>
 
         <div className="h-5 w-px bg-slate-200 hidden md:block" />
 
-        <span className="text-xs text-[#1e1a34] font-medium hidden md:inline-block">
+        <span className="text-xs text-ink font-medium hidden md:inline-block">
           Ruang Belajar Konseling Virtual
         </span>
       </div>

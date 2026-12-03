@@ -8,13 +8,13 @@ export default function ToolbarDropdown({ icon, label, title, open, onToggle, al
         onClick={onToggle}
         aria-expanded={open}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl shadow-lg border text-xs font-bold transition-all cursor-pointer ${
-          open ? 'bg-[#f5b51b] text-[#352f55] border-[#f5b51b]' : 'bg-white text-[#352f55] border-slate-100 hover:bg-slate-50'
+          open ? 'bg-accent text-brand border-accent' : 'bg-white text-brand border-slate-100 hover:bg-slate-50'
         }`}
       >
-        <span className={`material-symbols-outlined text-[17px] ${open ? 'text-[#352f55]' : 'text-[#f5b51b]'}`}>{icon}</span>
+        <span className={`material-symbols-outlined text-[17px] ${open ? 'text-brand' : 'text-accent'}`}>{icon}</span>
         <span>{label}</span>
         {indicator}
-        <span className={`material-symbols-outlined text-[16px] ${open ? 'text-[#352f55]/70' : 'text-slate-400'}`}>
+        <span className={`material-symbols-outlined text-[16px] ${open ? 'text-brand/70' : 'text-slate-400'}`}>
           {open ? 'expand_less' : 'expand_more'}
         </span>
       </button>
@@ -22,11 +22,11 @@ export default function ToolbarDropdown({ icon, label, title, open, onToggle, al
       {(open || keepMounted) && (
         <div
           hidden={!open}
-          className={`absolute top-11 ${align === 'right' ? 'right-0' : 'left-0'} ${width} max-w-[calc(100vw-2rem)] bg-white rounded-2xl p-3.5 shadow-2xl border border-slate-100 z-40 text-[#1e1a34] ss-fade-up`}
+          className={`absolute top-11 ${align === 'right' ? 'right-0' : 'left-0'} ${width} max-w-[calc(100vw-2rem)] bg-white rounded-2xl p-3.5 shadow-2xl border border-slate-100 z-40 text-ink ss-fade-up`}
         >
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
             <div className="flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[#f5b51b] text-base">{icon}</span>
+              <span className="material-symbols-outlined text-accent text-base">{icon}</span>
               <span className="text-xs font-bold">{title || label}</span>
             </div>
             <button

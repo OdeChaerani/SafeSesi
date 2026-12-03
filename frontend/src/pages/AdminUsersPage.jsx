@@ -13,15 +13,15 @@ const SEARCH_DELAY_MS = 300
 const HIGHLIGHT_MS = 3000
 
 const controlClass =
-  'h-9 px-3 bg-slate-50 text-[#1e1a34] text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+  'h-9 px-3 bg-slate-50 text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 
 function Notice({ icon, title, children, action }) {
   return (
     <div className="ss-fade-in flex flex-col items-center text-center gap-2 px-6 py-14">
-      <span className="w-14 h-14 rounded-2xl bg-[#ede9fe] text-[#352f55] flex items-center justify-center">
+      <span className="w-14 h-14 rounded-2xl bg-brand-soft text-brand flex items-center justify-center">
         <span className="material-symbols-outlined text-[30px]" aria-hidden="true">{icon}</span>
       </span>
-      <h2 className="text-base font-bold text-[#1e1a34]">{title}</h2>
+      <h2 className="text-base font-bold text-ink">{title}</h2>
       <p className="text-sm text-slate-600 max-w-md">{children}</p>
       {action}
     </div>
@@ -213,9 +213,9 @@ export default function AdminUsersPage({ user, onLogout }) {
         <div className="flex flex-wrap items-end justify-between gap-3 text-white">
           <div>
             <h1 className="text-xl font-bold font-display">Pengguna</h1>
-            <p className="text-xs text-[#e6deff]">Kelola akun mahasiswa dan dosen pengampu praktikum konseling.</p>
+            <p className="text-xs text-brand-on">Kelola akun mahasiswa dan dosen pengampu praktikum konseling.</p>
           </div>
-          <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10 focus-visible:!ring-white focus-visible:!ring-offset-[#352f55]">
+          <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10 focus-visible:!ring-white focus-visible:!ring-offset-brand">
             Tambah
           </Button>
         </div>
@@ -237,7 +237,7 @@ export default function AdminUsersPage({ user, onLogout }) {
                 aria-label="Cari pengguna"
                 className={`${controlClass} w-full !pl-10 !pr-10`}
               />
-              {isPending && <span className="ss-spinner absolute right-3 top-2.5 text-[#352f55]" aria-hidden="true" />}
+              {isPending && <span className="ss-spinner absolute right-3 top-2.5 text-brand" aria-hidden="true" />}
             </div>
             <select value={filters.role} onChange={(e) => setFilter('role', e.target.value)} aria-label="Saring menurut role" className={controlClass}>
               <option value="">Semua role</option>

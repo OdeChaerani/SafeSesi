@@ -4,7 +4,7 @@ import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 
 const inputClass =
-  'h-9 px-3 bg-slate-50 text-[#1e1a34] text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+  'h-9 px-3 bg-slate-50 text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 
 function NpmImport({ classId, onAdded, onError }) {
   const [text, setText] = useState('')
@@ -43,7 +43,7 @@ function NpmImport({ classId, onAdded, onError }) {
 
   return (
     <div className="p-3 border-t border-slate-200 flex flex-col gap-2">
-      <label className="text-xs font-bold text-[#1e1a34]" htmlFor="npm-list">Daftar NPM</label>
+      <label className="text-xs font-bold text-ink" htmlFor="npm-list">Daftar NPM</label>
       <textarea
         id="npm-list"
         value={text}
@@ -186,7 +186,7 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
         </div>
         {isStudent && (
           <details className="rounded-xl border border-slate-200 bg-slate-50/60">
-            <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-[#352f55]">Tempel daftar NPM sebagai gantinya</summary>
+            <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-brand">Tempel daftar NPM sebagai gantinya</summary>
             <NpmImport classId={classId} onAdded={(n) => onAdded(n, noun)} onError={onError} />
           </details>
         )}
@@ -201,11 +201,11 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
           <caption className="sr-only">Daftar {noun} yang bisa dimasukkan ke kelas</caption>
           <thead>
             <tr>
-              <th scope="col" className="sticky top-0 z-10 bg-[#ede9fe] text-[#352f55] w-10 px-3 h-9">
+              <th scope="col" className="sticky top-0 z-10 bg-brand-soft text-brand w-10 px-3 h-9">
                 <input type="checkbox" checked={allPicked} disabled={pickable.length === 0} onChange={togglePage} aria-label={`Pilih semua ${noun} di halaman ini`} />
               </th>
               {['Nama', isStudent ? 'NPM' : 'NIP', 'Email', 'Keterangan'].map((h) => (
-                <th key={h} scope="col" className="sticky top-0 z-10 bg-[#ede9fe] text-[#352f55] px-3 h-9 font-bold">{h}</th>
+                <th key={h} scope="col" className="sticky top-0 z-10 bg-brand-soft text-brand px-3 h-9 font-bold">{h}</th>
               ))}
             </tr>
           </thead>
@@ -220,7 +220,7 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
                   <td className="px-3 py-2">
                     <input type="checkbox" disabled={Boolean(reason)} checked={selected.has(u.id)} onChange={() => toggle(u)} aria-label={`Pilih ${u.name}`} />
                   </td>
-                  <td className="px-3 py-2 font-semibold text-[#1e1a34]">{u.name}</td>
+                  <td className="px-3 py-2 font-semibold text-ink">{u.name}</td>
                   <td className="px-3 py-2 text-slate-700">{(isStudent ? u.npm : u.nip) || '-'}</td>
                   <td className="px-3 py-2 text-slate-700">{u.email}</td>
                   <td className="px-3 py-2">

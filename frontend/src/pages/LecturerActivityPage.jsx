@@ -10,7 +10,7 @@ import { formatDateTime } from '../utils/format'
 import { activityRows, completedStudents, filterActivityRows, formatMeasure, PROGRESS_LABELS } from '../utils/lecturer'
 
 const controlClass =
-  'h-9 px-3 bg-slate-50 text-[#1e1a34] text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+  'h-9 px-3 bg-slate-50 text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 const HEADERS = ['Mahasiswa', 'Status', 'Selesai', 'Evaluasi', 'R:Q', '%CR', 'Tinjauan']
 
 function Row({ row, title }) {
@@ -18,7 +18,7 @@ function Row({ row, title }) {
   return (
     <tr className="hover:bg-slate-50">
       <th scope="row" className="px-3 py-3 text-left">
-        <span className="font-semibold text-[#1e1a34]">{row.name}</span>
+        <span className="font-semibold text-ink">{row.name}</span>
         <span className="block text-[11px] font-normal text-slate-600">
           {row.npm || '-'}
           {row.leftClass && ' · tidak lagi di kelas'}
@@ -61,7 +61,7 @@ export default function LecturerActivityPage({ user, onLogout }) {
 
   const body = () => {
     if (data === undefined) {
-      if (!error) return <p role="status" className="text-sm text-[#e6deff]">Memuat latihan...</p>
+      if (!error) return <p role="status" className="text-sm text-brand-on">Memuat latihan...</p>
       if (error.status === 403 || error.status === 404) {
         return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang kamu ampu.</EmptyState>
       }
@@ -76,7 +76,7 @@ export default function LecturerActivityPage({ user, onLogout }) {
       <>
         <div className="text-white">
           <h1 className="text-xl font-bold font-display">{scenario.title}</h1>
-          <p className="text-xs text-[#e6deff]">
+          <p className="text-xs text-brand-on">
             {klass.class_info.name} · {scenario.due_at ? `Tenggat ${formatDateTime(scenario.due_at)}${scenario.lock_after_due ? ' (dikunci)' : ''}` : 'Tanpa tenggat'} ·{' '}
             {completedStudents(klass.students, scenario.id)} dari {klass.students.length} mahasiswa selesai
           </p>
@@ -102,7 +102,7 @@ export default function LecturerActivityPage({ user, onLogout }) {
               <table className="w-full min-w-[800px] text-left text-xs">
                 <caption className="sr-only">Mahasiswa pada latihan {scenario.title}</caption>
                 <thead>
-                  <tr className="bg-[#ede9fe] text-[#352f55]">
+                  <tr className="bg-brand-soft text-brand">
                     {HEADERS.map((h) => <th key={h} scope="col" className="px-3 h-9 font-bold">{h}</th>)}
                     <th scope="col" className="px-3 h-9"><span className="sr-only">Aksi</span></th>
                   </tr>

@@ -12,13 +12,13 @@ import { deleteOwnScenario, getOwnScenario, publishOwnScenario, saveOwnScenario 
 import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, STEPS, stepProblem, visibleFields } from '../utils/scenarioForm'
 
 const inputClass =
-  'w-full px-3.5 bg-[#f4f2ff] text-[#1e1a34] text-sm font-normal rounded-xl border border-transparent outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/30'
+  'w-full px-3.5 bg-brand-faint text-ink text-sm font-normal rounded-xl border border-transparent outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/30'
 const cardClass = 'bg-white rounded-2xl border border-slate-100 shadow-xs p-4 md:p-5'
 
 function FieldLabel({ label, required }) {
   return (
     <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-      <span className="text-xs font-bold text-[#1e1a34]">
+      <span className="text-xs font-bold text-ink">
         {label}
         {required && <span className="text-rose-600" aria-hidden="true"> *</span>}
       </span>
@@ -55,8 +55,8 @@ function Field({ field, value, onChange, group, quiet }) {
   if (type === 'checkbox') {
     return (
       <div className="flex flex-col gap-1 md:col-span-2">
-        <label className="flex items-start gap-2 text-xs font-semibold text-[#1e1a34]">
-          <input type="checkbox" aria-describedby={helpId} className="accent-[#352f55] w-4 h-4 shrink-0" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
+        <label className="flex items-start gap-2 text-xs font-semibold text-ink">
+          <input type="checkbox" aria-describedby={helpId} className="accent-brand w-4 h-4 shrink-0" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
           {label}
         </label>
         {note}
@@ -72,10 +72,10 @@ function Field({ field, value, onChange, group, quiet }) {
         {note}
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
           {all.map(([v, text]) => (
-            <label key={v} className={`flex flex-col items-center gap-1 min-w-0 rounded-xl border-2 p-1.5 cursor-pointer transition focus-within:ring-2 focus-within:ring-[#352f55] ${value === v ? 'border-[#352f55] bg-[#ede9fe]' : 'border-transparent bg-[#f4f2ff] hover:bg-[#ede9fe]'}`}>
+            <label key={v} className={`flex flex-col items-center gap-1 min-w-0 rounded-xl border-2 p-1.5 cursor-pointer transition focus-within:ring-2 focus-within:ring-brand ${value === v ? 'border-brand bg-brand-soft' : 'border-transparent bg-brand-faint hover:bg-brand-soft'}`}>
               <input type="radio" name={`${group}-${name}`} className="sr-only" checked={value === v} onChange={() => onChange(v)} />
               <Avatar name={text} src={avatarThumb(v)} className="w-14 h-14 text-base" />
-              <span className="text-[11px] font-semibold text-[#1e1a34]">{text}</span>
+              <span className="text-[11px] font-semibold text-ink">{text}</span>
             </label>
           ))}
         </div>
@@ -106,20 +106,20 @@ function Field({ field, value, onChange, group, quiet }) {
                 onChange={(e) => save(items.map((v, j) => (j === i ? e.target.value : v)))}
               />
               {items.length > 2 && (
-                <button type="button" aria-label={`Hapus ${label}, poin ${i + 1}`} onClick={() => save(items.filter((_, j) => j !== i))} className="absolute right-1.5 top-1.5 w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-[#1e1a34] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#352f55]">
+                <button type="button" aria-label={`Hapus ${label}, poin ${i + 1}`} onClick={() => save(items.filter((_, j) => j !== i))} className="absolute right-1.5 top-1.5 w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-ink cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand">
                   <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">close</span>
                 </button>
               )}
             </li>
           ))}
         </ul>
-        <button type="button" aria-label={`Tambah poin ${label}`} title="Tambah poin" onClick={() => save([...items, ''])} className="w-9 h-9 flex items-center justify-center rounded-full bg-[#ede9fe] text-[#352f55] hover:bg-[#ddd6fe] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#352f55]">
+        <button type="button" aria-label={`Tambah poin ${label}`} title="Tambah poin" onClick={() => save([...items, ''])} className="w-9 h-9 flex items-center justify-center rounded-full bg-brand-soft text-brand hover:bg-brand-line cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand">
           <span className="material-symbols-outlined !text-[20px]" aria-hidden="true">add</span>
         </button>
         {example && (
           <details className="text-[11px]">
-            <summary className="w-fit cursor-pointer font-semibold text-[#352f55] underline">Lihat contoh</summary>
-            <p className="mt-1 rounded-lg bg-[#f4f2ff] p-2.5 leading-relaxed text-slate-700 break-words">{example}</p>
+            <summary className="w-fit cursor-pointer font-semibold text-brand underline">Lihat contoh</summary>
+            <p className="mt-1 rounded-lg bg-brand-faint p-2.5 leading-relaxed text-slate-700 break-words">{example}</p>
           </details>
         )}
       </div>
@@ -151,8 +151,8 @@ function Field({ field, value, onChange, group, quiet }) {
       )}
       {example && (
         <details className="text-[11px]">
-          <summary className="w-fit cursor-pointer font-semibold text-[#352f55] underline">Lihat contoh</summary>
-          <p className="mt-1 rounded-lg bg-[#f4f2ff] p-2.5 leading-relaxed text-slate-700 break-words">{example}</p>
+          <summary className="w-fit cursor-pointer font-semibold text-brand underline">Lihat contoh</summary>
+          <p className="mt-1 rounded-lg bg-brand-faint p-2.5 leading-relaxed text-slate-700 break-words">{example}</p>
         </details>
       )}
     </div>
@@ -171,14 +171,14 @@ function Stepper({ content, current, onGo }) {
                 type="button"
                 onClick={() => onGo(i)}
                 aria-current={i === current ? 'step' : undefined}
-                className={`w-full flex items-center justify-center md:justify-start gap-2 rounded-xl px-1 md:px-2.5 py-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#352f55] ${i === current ? 'bg-[#ede9fe]' : 'hover:bg-slate-50'}`}
+                className={`w-full flex items-center justify-center md:justify-start gap-2 rounded-xl px-1 md:px-2.5 py-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand ${i === current ? 'bg-brand-soft' : 'hover:bg-slate-50'}`}
               >
-                <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${i === current ? 'bg-[#352f55] text-white' : done ? 'bg-emerald-100 text-emerald-800' : 'bg-[#f4f2ff] text-[#352f55]'}`}>
+                <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${i === current ? 'bg-brand text-white' : done ? 'bg-emerald-100 text-emerald-800' : 'bg-brand-faint text-brand'}`}>
                   {done && i !== current ? <span className="material-symbols-outlined text-[16px]" aria-label="Lengkap">check</span> : i + 1}
                 </span>
                 <span className="sr-only md:not-sr-only md:flex md:flex-col md:min-w-0 leading-tight">
                   <span className="block text-[10px] font-semibold uppercase text-slate-500">Langkah {i + 1}</span>
-                  <span className="block text-xs font-semibold text-[#1e1a34] break-words">{step.label}</span>
+                  <span className="block text-xs font-semibold text-ink break-words">{step.label}</span>
                 </span>
               </button>
             </li>
@@ -196,18 +196,18 @@ function Preview({ content }) {
   return (
     <aside aria-label="Pratinjau" className={`${cardClass} flex flex-col gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto`}>
       <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Yang dilihat mahasiswa</p>
-      <div className="rounded-xl bg-[#352f55] text-white p-4 flex items-center gap-3">
+      <div className="rounded-xl bg-brand text-white p-4 flex items-center gap-3">
         <Avatar name={persona.name || '?'} src={persona.avatar_file ? avatarThumb(persona.avatar_file) : undefined} className="w-16 h-16 text-base" />
         <div className="min-w-0">
           <p className="text-sm font-bold break-words">{persona.name || 'Nama klien'}</p>
-          <p className="text-[11px] text-[#e6deff] break-words">{details || 'Usia dan kegiatan'}</p>
+          <p className="text-[11px] text-brand-on break-words">{details || 'Usia dan kegiatan'}</p>
         </div>
       </div>
-      <p className="text-sm font-bold text-[#1e1a34] break-words">{content.title || 'Judul skenario'}</p>
+      <p className="text-sm font-bold text-ink break-words">{content.title || 'Judul skenario'}</p>
       <p className="text-xs text-slate-600 leading-relaxed break-words">{content.case.initial_summary || 'Ringkasan informasi awal akan tampil di sini.'}</p>
       {content.change_target && (
-        <p className="rounded-xl bg-[#f4f2ff] p-3 text-xs text-[#1e1a34] break-words">
-          <span className="block text-[11px] font-bold text-[#352f55]">Target perubahan</span>
+        <p className="rounded-xl bg-brand-faint p-3 text-xs text-ink break-words">
+          <span className="block text-[11px] font-bold text-brand">Target perubahan</span>
           {content.change_target}
         </p>
       )}
@@ -305,7 +305,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       {meta && (
-        <p className="text-xs text-[#e6deff]">
+        <p className="text-xs text-brand-on">
           {meta.visibility === 'catalog' ? 'Ada di katalog' : 'Khusus kelas'}
           {meta.class_count > 0 && ` · dipakai ${meta.class_count} kelas`}. Perubahan hanya berlaku untuk sesi baru.
         </p>
@@ -316,11 +316,11 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-3 items-start">
         <div className="flex flex-col gap-3">
           <div className={`${cardClass} flex items-center gap-3`}>
-            <span className="w-11 h-11 shrink-0 rounded-xl bg-[#ede9fe] text-[#352f55] flex items-center justify-center">
+            <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-soft text-brand flex items-center justify-center">
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">{current.icon}</span>
             </span>
             <div>
-              <h2 className="text-base font-bold font-display text-[#1e1a34]">{current.label}</h2>
+              <h2 className="text-base font-bold font-display text-ink">{current.label}</h2>
               <p className="text-xs text-slate-600">{current.intro}</p>
             </div>
           </div>
@@ -331,8 +331,8 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
             const stepHidden = current.sections.every((x) => x.fields.every((f) => !f.public))
             return (
             <section key={section.title} aria-label={section.title} className={cardClass}>
-              <h3 className="flex items-center gap-2 text-sm font-bold text-[#1e1a34] mb-3">
-                <span className="material-symbols-outlined text-[20px] text-[#352f55]" aria-hidden="true">{section.icon}</span>
+              <h3 className="flex items-center gap-2 text-sm font-bold text-ink mb-3">
+                <span className="material-symbols-outlined text-[20px] text-brand" aria-hidden="true">{section.icon}</span>
                 {section.title}
               </h3>
               {sectionHidden && !stepHidden && <div className="-mt-2 mb-3"><Help hidden /></div>}
@@ -361,7 +361,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
                 {facts.map((fact, i) => (
                   <li key={i} className={cardClass}>
                     <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-sm font-bold text-[#1e1a34]">Informasi {i + 1}</h3>
+                      <h3 className="text-sm font-bold text-ink">Informasi {i + 1}</h3>
                       <Button variant="ghost" size="sm" icon="delete" disabled={facts.length === 1} aria-label={`Hapus informasi ${i + 1}`} onClick={() => setFacts(facts.filter((_, j) => j !== i))}>
                         Hapus
                       </Button>
@@ -451,7 +451,7 @@ export default function LecturerScenarioFormPage({ user, onLogout }) {
               <ErrorState message={`Skenario belum bisa dimuat. ${error.message}`} onRetry={reload} />
             )
           ) : (
-            <p role="status" className="text-sm text-[#e6deff]">Memuat skenario...</p>
+            <p role="status" className="text-sm text-brand-on">Memuat skenario...</p>
           )
         ) : (
           <ScenarioForm key={scenarioId ?? 'baru'} id={scenarioId} initial={data} classId={classId} onDirtyChange={setDirty} />

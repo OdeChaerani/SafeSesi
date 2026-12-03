@@ -15,7 +15,7 @@ export default function AuthHero() {
       {/* Top Header / Identification */}
       <div className="relative z-10">
         <div className="flex items-center font-display text-xl sm:text-2xl tracking-tight font-bold">
-          <span className="text-[#f5b51b]">Safe</span>
+          <span className="text-accent">Safe</span>
           <span className="text-white">Sesi</span>
         </div>
       </div>
@@ -31,13 +31,13 @@ export default function AuthHero() {
         </h1>
 
         {/* Description */}
-        <p className="text-xs sm:text-sm text-[#e6deff]/90 leading-relaxed max-w-lg mb-6">
+        <p className="text-xs sm:text-sm text-brand-on/90 leading-relaxed max-w-lg mb-6">
           Platform interaktif bagi mahasiswa psikologi untuk melatih keterampilan
           percakapan konseling secara aman dan terarah.
         </p>
 
         {/* Golden Accent Bar */}
-        <div className="w-12 h-1 bg-[#f5b51b] rounded-full shadow-xs mb-8" />
+        <div className="w-12 h-1 bg-accent rounded-full shadow-xs mb-8" />
 
         {/* Supportive Badges */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t border-white/10 max-w-lg">
@@ -51,7 +51,7 @@ export default function AuthHero() {
               <p className="text-xs sm:text-sm text-white font-semibold leading-snug">
                 Motivational Interviewing
               </p>
-              <p className="text-[11px] text-[#e6deff]/70 mt-0.5">
+              <p className="text-[11px] text-brand-on/70 mt-0.5">
                 Kerangka OARS interaktif
               </p>
             </div>
@@ -67,7 +67,7 @@ export default function AuthHero() {
               <p className="text-xs sm:text-sm text-white font-semibold leading-snug">
                 Ruang Aman Belajar
               </p>
-              <p className="text-[11px] text-[#e6deff]/70 mt-0.5">
+              <p className="text-[11px] text-brand-on/70 mt-0.5">
                 Eksplorasi tanpa penghakiman
               </p>
             </div>
@@ -77,10 +77,10 @@ export default function AuthHero() {
 
       {/* Bottom Principle Tagline */}
       <div className="relative z-10 pt-4 border-t border-white/10 lg:border-none">
-        <p className="text-[11px] text-[#e6deff]/80">
-          <span className="text-[#f5b51b] font-semibold">Safe</span>
+        <p className="text-[11px] text-brand-on/80">
+          <span className="text-accent font-semibold">Safe</span>
           <span className="text-white font-semibold">Sesi</span>
-          <span className="text-[#e6deff]/80"> © 2026</span>
+          <span className="text-brand-on/80"> © 2026</span>
         </p>
       </div>
     </section>

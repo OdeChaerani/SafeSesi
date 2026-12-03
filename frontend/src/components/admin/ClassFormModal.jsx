@@ -3,7 +3,7 @@ import { createClass, updateClass } from '../../services/admin'
 import Button from '../ui/Button'
 
 const inputClass =
-  'w-full h-10 px-3.5 bg-slate-50 text-[#1e1a34] text-sm rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+  'w-full h-10 px-3.5 bg-slate-50 text-ink text-sm rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 
 /** Modal tambah kelas, atau ubah kelas bila `cls` diberikan. Dipasang hanya selama terbuka; showModal() membuat halaman di belakang inert. */
 export default function ClassFormModal({ cls, onClose, onSaved }) {
@@ -39,12 +39,12 @@ export default function ClassFormModal({ cls, onClose, onSaved }) {
       className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-black/40"
     >
       <form onSubmit={submit} className="flex flex-col gap-3 p-5">
-        <h2 id="class-modal-title" className="text-base font-bold text-[#1e1a34]">{cls ? 'Ubah kelas' : 'Tambah kelas'}</h2>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-[#1e1a34]">
+        <h2 id="class-modal-title" className="text-base font-bold text-ink">{cls ? 'Ubah kelas' : 'Tambah kelas'}</h2>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
           Nama kelas
           <input ref={nameRef} className={inputClass} value={form.name} maxLength={100} required placeholder="Contoh: Konseling MI A" onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-[#1e1a34]">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
           Tahun akademik
           <input className={inputClass} value={form.academic_year} maxLength={20} required placeholder="2026/2027" onChange={(e) => setForm({ ...form, academic_year: e.target.value })} />
         </label>

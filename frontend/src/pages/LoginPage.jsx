@@ -24,7 +24,7 @@ export default function LoginPage({ onLoginSuccess }) {
   }
 
   return (
-    <main className="w-full min-h-screen flex items-center justify-center relative bg-[#352f55] select-none">
+    <main className="w-full min-h-screen flex items-center justify-center relative bg-brand select-none">
       <div className="min-h-screen w-full flex flex-col lg:flex-row relative overflow-hidden">
         {/* 1. Dynamic SVG Background */}
         <AuthBackground />

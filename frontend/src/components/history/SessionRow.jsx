@@ -4,8 +4,8 @@ import Button from '../ui/Button'
 import ListRow from '../ui/ListRow'
 
 const BADGES = {
-  amber: ['bg-amber-50 text-amber-800 border-amber-200/80', 'bg-[#f5b51b]'],
-  purple: ['bg-purple-50 text-purple-900 border-purple-200/80', 'bg-[#352f55]'],
+  amber: ['bg-amber-50 text-amber-800 border-amber-200/80', 'bg-accent'],
+  purple: ['bg-purple-50 text-purple-900 border-purple-200/80', 'bg-brand'],
   red: ['bg-red-50 text-red-700 border-red-200/80', 'bg-red-600'],
 }
 
@@ -97,7 +97,7 @@ export function SessionRow({ item, onOpen, delay = 0 }) {
     <ListRow
       delay={delay}
       leading={
-        <div className="w-8 h-8 rounded-full bg-[#ede9fe] flex items-center justify-center shrink-0 text-[#352f55]">
+        <div className="w-8 h-8 rounded-full bg-brand-soft flex items-center justify-center shrink-0 text-brand">
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
         </div>
       }

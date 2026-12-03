@@ -9,7 +9,7 @@ import { useToasts } from '../hooks/useToasts'
 import { listClasses } from '../services/admin'
 
 const controlClass =
-  'h-9 px-3 bg-slate-50 text-[#1e1a34] text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+  'h-9 px-3 bg-slate-50 text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 
 export default function AdminClassesPage({ user, onLogout }) {
   const navigate = useNavigate()
@@ -40,9 +40,9 @@ export default function AdminClassesPage({ user, onLogout }) {
         <div className="flex flex-wrap items-end justify-between gap-3 text-white">
           <div>
             <h1 className="text-xl font-bold font-display">Kelas</h1>
-            <p className="text-xs text-[#e6deff]">Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.</p>
+            <p className="text-xs text-brand-on">Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.</p>
           </div>
-          <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10 focus-visible:!ring-white focus-visible:!ring-offset-[#352f55]">
+          <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10 focus-visible:!ring-white focus-visible:!ring-offset-brand">
             Tambah kelas
           </Button>
         </div>
@@ -72,15 +72,15 @@ export default function AdminClassesPage({ user, onLogout }) {
             <p className="p-6 text-sm text-slate-600">Memuat kelas...</p>
           ) : classes.length > 0 && shown.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-              <span className="material-symbols-outlined text-[40px] text-[#352f55]" aria-hidden="true">search_off</span>
-              <h2 className="text-base font-bold text-[#1e1a34]">Tidak ada kelas yang cocok</h2>
+              <span className="material-symbols-outlined text-[40px] text-brand" aria-hidden="true">search_off</span>
+              <h2 className="text-base font-bold text-ink">Tidak ada kelas yang cocok</h2>
               <p className="text-sm text-slate-600">Coba kata kunci lain atau ubah filter status.</p>
               <Button className="min-h-10 mt-1" onClick={() => { setSearch(''); setStatus('') }}>Hapus pencarian dan filter</Button>
             </div>
           ) : classes.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-              <span className="material-symbols-outlined text-[40px] text-[#352f55]" aria-hidden="true">school</span>
-              <h2 className="text-base font-bold text-[#1e1a34]">Belum ada kelas</h2>
+              <span className="material-symbols-outlined text-[40px] text-brand" aria-hidden="true">school</span>
+              <h2 className="text-base font-bold text-ink">Belum ada kelas</h2>
               <p className="text-sm text-slate-600">Buat kelas pertama, lalu masukkan dosen dan mahasiswanya.</p>
               <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10 mt-1">Tambah kelas</Button>
             </div>
@@ -89,7 +89,7 @@ export default function AdminClassesPage({ user, onLogout }) {
               <table className="w-full min-w-[560px] text-left text-xs">
                 <caption className="sr-only">Daftar kelas</caption>
                 <thead>
-                  <tr className="bg-[#ede9fe] text-[#352f55]">
+                  <tr className="bg-brand-soft text-brand">
                     {['Kelas', 'Tahun akademik', 'Dosen', 'Mahasiswa', 'Status'].map((h) => (
                       <th key={h} scope="col" className="px-4 h-9 font-bold">{h}</th>
                     ))}
@@ -99,8 +99,8 @@ export default function AdminClassesPage({ user, onLogout }) {
                 <tbody className="divide-y divide-slate-100">
                   {shown.map((c) => (
                     <tr key={c.id} onClick={() => navigate(`/admin/kelas/${c.id}`)} className="cursor-pointer hover:bg-slate-50">
-                      <td className="px-4 py-3 font-semibold text-[#1e1a34]">
-                        <Link to={`/admin/kelas/${c.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none rounded">
+                      <td className="px-4 py-3 font-semibold text-ink">
+                        <Link to={`/admin/kelas/${c.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline focus-visible:ring-2 focus-visible:ring-brand outline-none rounded">
                           {c.name}
                         </Link>
                       </td>
@@ -115,7 +115,7 @@ export default function AdminClassesPage({ user, onLogout }) {
                           to={`/admin/kelas/${c.id}`}
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Lihat detail kelas ${c.name}`}
-                          className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#352f55] font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#352f55]"
+                          className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-brand font-bold outline-none focus-visible:ring-2 focus-visible:ring-brand"
                         >
                           Lihat detail
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>

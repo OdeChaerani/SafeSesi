@@ -34,9 +34,9 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
     >
       {/* Card Header */}
       <div className="mb-6">
-        <h2 className="text-xl sm:text-2xl text-[#1e1a34] mb-1.5 font-bold tracking-tight">
-          Masuk ke <span className="text-[#f5b51b]">Safe</span>
-          <span className="text-[#352f55]">Sesi</span>
+        <h2 className="text-xl sm:text-2xl text-ink mb-1.5 font-bold tracking-tight">
+          Masuk ke <span className="text-accent">Safe</span>
+          <span className="text-brand">Sesi</span>
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
           Gunakan akun universitas yang telah terdaftar untuk memulai sesi praktik konseling.
@@ -57,7 +57,7 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
         <div>
           <label
             htmlFor="email"
-            className="block text-xs font-semibold text-[#1e1a34] mb-1.5"
+            className="block text-xs font-semibold text-ink mb-1.5"
           >
             Email
           </label>
@@ -74,7 +74,7 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
               }}
               placeholder="Masukkan email anda"
               required
-              className="w-full h-10 px-3.5 bg-slate-50 text-[#1e1a34] text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-1 focus:ring-[#352f55]"
+              className="w-full h-10 px-3.5 bg-slate-50 text-ink text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand"
             />
           </div>
         </div>
@@ -84,7 +84,7 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
           <div className="flex items-center justify-between mb-1.5">
             <label
               htmlFor="password"
-              className="text-xs font-semibold text-[#1e1a34]"
+              className="text-xs font-semibold text-ink"
             >
               Kata Sandi
             </label>
@@ -102,7 +102,7 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
               }}
               placeholder="Masukkan kata sandi akun"
               required
-              className="w-full h-10 pl-3.5 pr-10 bg-slate-50 text-[#1e1a34] text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-1 focus:ring-[#352f55]"
+              className="w-full h-10 pl-3.5 pr-10 bg-slate-50 text-ink text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand"
             />
             <button
               type="button"
@@ -121,7 +121,7 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full h-10 mt-2 bg-[#f5b51b] hover:bg-[#e2a613] disabled:opacity-60 disabled:cursor-not-allowed text-[#1e1a34] font-bold text-xs sm:text-sm rounded-xl shadow-xs active:scale-[0.99] transition flex items-center justify-center gap-1.5 cursor-pointer"
+          className="w-full h-10 mt-2 bg-accent hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed text-ink font-bold text-xs sm:text-sm rounded-xl shadow-xs active:scale-[0.99] transition flex items-center justify-center gap-1.5 cursor-pointer"
         >
           {isLoading ? (
             <span>Memproses...</span>

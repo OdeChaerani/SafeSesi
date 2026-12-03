@@ -27,7 +27,7 @@ export default function CopyButton({ value, label, onError }) {
         onClick={copy}
         aria-label={`Salin ${label}`}
         title={isCopied ? 'Tersalin' : `Salin ${label}`}
-        className={`w-10 h-10 -my-2 shrink-0 rounded-lg inline-flex items-center justify-center hover:bg-slate-100 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none cursor-pointer transition ${
+        className={`w-10 h-10 -my-2 shrink-0 rounded-lg inline-flex items-center justify-center hover:bg-slate-100 active:scale-95 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer transition ${
           isCopied ? 'text-emerald-700' : 'text-slate-600'
         }`}
       >

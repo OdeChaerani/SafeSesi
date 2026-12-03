@@ -67,7 +67,7 @@ export default function VirtualClientStage({
           <div className="flex flex-col gap-1.5 text-[11px]">
             <div className="flex justify-between items-center gap-2">
               <span className="text-slate-500 font-medium shrink-0">Nama:</span>
-              <span className="font-bold text-[#1e1a34] truncate text-right">
+              <span className="font-bold text-ink truncate text-right">
                 {client.name}
               </span>
             </div>
@@ -116,9 +116,9 @@ export default function VirtualClientStage({
           <button
             type="button"
             onClick={() => setIsCamActive((prev) => !prev)}
-            className="w-full bg-slate-100 hover:bg-slate-200 text-[#1e1a34] py-1 px-2 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer border border-slate-200/60"
+            className="w-full bg-slate-100 hover:bg-slate-200 text-ink py-1 px-2 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer border border-slate-200/60"
           >
-            <span className="material-symbols-outlined text-xs text-[#f5b51b]">
+            <span className="material-symbols-outlined text-xs text-accent">
               {isCamActive ? 'videocam' : 'videocam_off'}
             </span>
             <span>{isCamActive ? 'Kamera Aktif' : 'Kamera Mati'}</span>
@@ -168,7 +168,7 @@ export default function VirtualClientStage({
         <button
           type="button"
           onClick={() => voice.unlock()}
-          className="absolute bottom-28 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#f5b51b] text-[#352f55] text-xs font-bold shadow-xl hover:bg-[#ffd05b] active:scale-95 transition cursor-pointer"
+          className="absolute bottom-28 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent text-brand text-xs font-bold shadow-xl hover:bg-[#ffd05b] active:scale-95 transition cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">volume_up</span>
           Putar suara klien
@@ -188,7 +188,7 @@ export default function VirtualClientStage({
             onChange={(e) => setInputText(e.target.value)}
             disabled={isProcessing}
             placeholder="Ketik respons atau tekan mikrofon…"
-            className="flex-1 min-w-0 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-xs md:text-sm text-[#1e1a34] placeholder-slate-400 focus:outline-none focus:border-[#f5b51b] focus:bg-white transition"
+            className="flex-1 min-w-0 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-xs md:text-sm text-ink placeholder-slate-400 focus:outline-none focus:border-accent focus:bg-white transition"
           />
           <VoiceInput
             sessionId={sessionId}
@@ -201,7 +201,7 @@ export default function VirtualClientStage({
             type="submit"
             disabled={!inputText.trim() || isProcessing}
             aria-label="Kirim respons teks"
-            className="px-3.5 h-11 rounded-xl bg-[#f5b51b] hover:bg-[#ffd05b] disabled:opacity-50 disabled:cursor-not-allowed text-[#352f55] font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
+            className="px-3.5 h-11 rounded-xl bg-accent hover:bg-[#ffd05b] disabled:opacity-50 disabled:cursor-not-allowed text-brand font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-base">send</span>
           </button>

@@ -12,7 +12,7 @@ const loadPending = () => listReviewSessions('review=pending&per_page=10')
 function Section({ source, label, children }) {
   if (source.data !== undefined) return children(source.data)
   if (source.error) return <ErrorState message={`${label} belum bisa dimuat. ${source.error.message}`} onRetry={source.reload} />
-  return <p role="status" className="text-sm text-[#e6deff]">Memuat {label.toLowerCase()}...</p>
+  return <p role="status" className="text-sm text-brand-on">Memuat {label.toLowerCase()}...</p>
 }
 
 export default function LecturerPage({ user, onLogout }) {
@@ -36,7 +36,7 @@ export default function LecturerPage({ user, onLogout }) {
       <div className="flex flex-col gap-3 w-full -my-2">
         <div className="text-white">
           <h1 className="text-xl font-bold font-display">Beranda</h1>
-          <p className="text-xs text-[#e6deff]">Hasil praktik mahasiswa di kelas yang kamu ampu.</p>
+          <p className="text-xs text-brand-on">Hasil praktik mahasiswa di kelas yang kamu ampu.</p>
         </div>
 
         <StatCards stats={stats} />
@@ -63,7 +63,7 @@ export default function LecturerPage({ user, onLogout }) {
               <div className="flex flex-col gap-2">
                 <ReviewList items={items} />
                 {total > items.length && (
-                  <p className="text-xs text-[#e6deff]">
+                  <p className="text-xs text-brand-on">
                     Menampilkan {items.length} terbaru dari {total}. Sisanya ada di daftar latihan tiap kelas.
                   </p>
                 )}

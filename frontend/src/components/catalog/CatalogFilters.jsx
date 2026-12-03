@@ -1,5 +1,5 @@
 const controlClass =
-  'h-9 bg-slate-50 text-[#1e1a34] text-xs rounded-lg border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+  'h-9 bg-slate-50 text-ink text-xs rounded-lg border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'Semua status', count: 'total' },
@@ -23,7 +23,7 @@ export default function CatalogFilters({ search, onSearch, status, onStatus, cou
           placeholder="Cari judul, nama klien, atau kata kunci"
           className={`${controlClass} w-full pl-9 pr-9`}
         />
-        {isPending && <span className="ss-spinner absolute right-3 top-2.5 text-[#352f55]" aria-hidden="true" />}
+        {isPending && <span className="ss-spinner absolute right-3 top-2.5 text-brand" aria-hidden="true" />}
       </div>
 
       <label htmlFor="saring-status" className="sr-only">Saring menurut status</label>

@@ -23,7 +23,7 @@ function InvalidAddress({ message, onBack }) {
   return (
     <div role="alert" className="bg-white rounded-2xl p-8 flex flex-col items-center text-center gap-3">
       <span className="material-symbols-outlined text-[32px] text-rose-700" aria-hidden="true">error</span>
-      <h1 className="text-base font-bold text-[#1e1a34]">Briefing tidak bisa dibuka</h1>
+      <h1 className="text-base font-bold text-ink">Briefing tidak bisa dibuka</h1>
       <p className="text-sm text-slate-600 max-w-md">{message}</p>
       <Button icon="arrow_back" onClick={onBack} className="min-h-10">Kembali ke beranda</Button>
     </div>
