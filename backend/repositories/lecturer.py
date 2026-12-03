@@ -112,7 +112,7 @@ async def get_class_progress(conn: asyncpg.Connection, class_id: int, lecturer_i
             f"""
             SELECT sc.id, sc.title, cs.due_at, cs.lock_after_due,
                    -- ringkasan publik saja (seperti fetch_public_scenarios)
-                   p.name AS client_name, p.age AS client_age,
+                   p.name AS client_name, p.age AS client_age, p.gender AS client_gender, p.avatar_file AS client_avatar_file,
                    COALESCE(NULLIF(p.occupation, ''), NULLIF(p.education, ''), 'Klien Virtual') AS client_role,
                    c.initial_summary,
                    (SELECT count(*) FROM sessions se

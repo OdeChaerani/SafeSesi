@@ -39,6 +39,8 @@ class ClassScenarioInfo(BaseModel):
     pending_review_count: int = 0  # sesi selesai latihan ini yang belum ditandai dosen ini
     client_name: str | None = None
     client_age: int | None = None
+    client_gender: str | None = None
+    client_avatar_file: str | None = None
     client_role: str | None = None
     initial_summary: str | None = None
 
