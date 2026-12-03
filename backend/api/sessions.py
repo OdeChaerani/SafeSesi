@@ -15,6 +15,7 @@ from repositories.client_state import get_latest_client_state, save_client_state
 from repositories.scenarios import (
     build_scenario_snapshot,
     get_scenario_by_id,
+    is_class_scenario_locked,
     validate_class_access,
 )
 from repositories.classes import get_class
@@ -192,6 +193,11 @@ async def create_new_session(
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Anda tidak memiliki izin untuk mengakses skenario pada kelas ini.",
+            )
+        elif await is_class_scenario_locked(conn, payload.scenario_id, class_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Tenggat latihan ini sudah lewat dan dosen mengunci pengerjaannya.",
             )
 
         # 2. Snapshot skenario. Sesi lanjutan memakai snapshot sesi induk (versi skenario saat sesi

@@ -72,11 +72,15 @@ async def fetch_public_scenarios(
     """
     args: list[Any] = [student_id]
     class_join = ""
+    due_cols = "NULL AS due_at, false AS lock_after_due"  # tenggat hanya ada pada skenario kelas; tanpa cast agar SQL tetap jalan di SQLite (tes)
+    due_group = ""
     session_scope = "se.class_id IS NULL"
     conditions = ["sc.deleted_at IS NULL"]
     if class_id is not None:
         args.append(class_id)
         class_join = f"JOIN class_scenarios cs ON cs.scenario_id = sc.id AND cs.class_id = ${len(args)}"
+        due_cols = "cs.due_at, cs.lock_after_due"
+        due_group = ", cs.due_at, cs.lock_after_due"
         session_scope = f"se.class_id = ${len(args)}"
     if catalog_only:
         conditions.append("sc.visibility = 'catalog'")
@@ -100,7 +104,8 @@ async def fetch_public_scenarios(
             COUNT(se.id) FILTER (WHERE se.status = 'completed') AS completed_attempts,
             CASE WHEN COUNT(se.id) > 0 THEN 'attempted' ELSE 'unattempted' END AS attempt_status,
             MAX(se.id) FILTER (WHERE se.status = 'completed') AS last_completed_session_id,
-            MAX(se.id) FILTER (WHERE se.status = 'in_progress') AS active_session_id
+            MAX(se.id) FILTER (WHERE se.status = 'in_progress') AS active_session_id,
+            {due_cols}
         FROM scenarios sc
         JOIN scenario_personas p ON p.scenario_id = sc.id
         JOIN scenario_cases c ON c.scenario_id = sc.id
@@ -108,7 +113,7 @@ async def fetch_public_scenarios(
         LEFT JOIN sessions se
             ON se.scenario_id = sc.id AND se.student_id = $1 AND se.deleted_at IS NULL AND {session_scope}
         WHERE {" AND ".join(conditions)}
-        GROUP BY sc.id, p.name, p.age, p.gender, p.avatar_file, p.occupation, p.education, c.initial_summary
+        GROUP BY sc.id, p.name, p.age, p.gender, p.avatar_file, p.occupation, p.education, c.initial_summary{due_group}
         ORDER BY sc.id ASC
         """,
         *args,
@@ -177,3 +182,19 @@ async def validate_class_access(
         student_id,
     )
     return row is not None
+
+
+async def is_class_scenario_locked(conn: asyncpg.Connection, scenario_id: int, class_id: int) -> bool:
+    """True bila tenggat latihan kelas sudah lewat dan dosen mengunci pengerjaan setelah tenggat."""
+    return bool(
+        await conn.fetchval(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM class_scenarios
+                WHERE scenario_id = $1 AND class_id = $2 AND lock_after_due AND due_at < now()
+            )
+            """,
+            scenario_id,
+            class_id,
+        )
+    )
