@@ -11,6 +11,8 @@ import ActivationPage from './pages/ActivationPage'
 import LecturerActivityPage from './pages/LecturerActivityPage'
 import LecturerClassDetailPage from './pages/LecturerClassDetailPage'
 import LecturerClassesPage from './pages/LecturerClassesPage'
+import LecturerScenarioFormPage from './pages/LecturerScenarioFormPage'
+import LecturerScenariosPage from './pages/LecturerScenariosPage'
 import LecturerPage from './pages/LecturerPage'
 import StudentClassDetailPage from './pages/StudentClassDetailPage'
 import StudentClassesPage from './pages/StudentClassesPage'
@@ -251,6 +253,21 @@ function App() {
           </ProtectedRoute>
         }
       />
+
+      {['/dosen/skenario', '/dosen/skenario/baru', '/dosen/skenario/:scenarioId'].map((path) => {
+        const Page = path === '/dosen/skenario' ? LecturerScenariosPage : LecturerScenarioFormPage
+        return (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <ProtectedRoute user={user} allowedRoles={['lecturer']}>
+                <Page key={path} user={user} onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+        )
+      })}
 
       <Route
         path="/dosen/kelas"

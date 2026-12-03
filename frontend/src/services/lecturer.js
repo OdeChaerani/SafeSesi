@@ -17,6 +17,14 @@ export async function listActivitySessions(classId, scenarioId) {
   }
 }
 
+// Skenario milik dosen.
+export const listOwnScenarios = () => request('/lecturer/scenarios')
+export const getOwnScenario = (id) => request(`/lecturer/scenarios/${id}`)
+export const saveOwnScenario = (id, content) =>
+  request(id ? `/lecturer/scenarios/${id}` : '/lecturer/scenarios', { method: id ? 'PUT' : 'POST', body: JSON.stringify(content) })
+export const deleteOwnScenario = (id) => request(`/lecturer/scenarios/${id}`, { method: 'DELETE' })
+export const publishOwnScenario = (id) => request(`/lecturer/scenarios/${id}/publish`, { method: 'POST' })
+
 /** Dosen: semua tinjauan + identitas mahasiswa. Mahasiswa: hanya catatan yang terisi. */
 export const getReviews = (sessionId) => request(`/sessions/${sessionId}/reviews`)
 export const saveReview = (sessionId, note) => request(`/sessions/${sessionId}/review`, { method: 'PUT', body: JSON.stringify({ note }) })

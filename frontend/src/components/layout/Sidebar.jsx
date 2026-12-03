@@ -16,6 +16,7 @@ const STUDENT_NAV_ITEMS = [
 const LECTURER_NAV_ITEMS = [
   { id: 'dosen', label: 'Beranda', icon: 'home', path: '/dosen' },
   { id: 'dosen-kelas', label: 'Kelas', icon: 'school', path: '/dosen/kelas' },
+  { id: 'dosen-skenario', label: 'Skenario', icon: 'description', path: '/dosen/skenario' },
 ]
 
 const ADMIN_NAV_ITEMS = [
