@@ -1,6 +1,7 @@
 import { formatDateTime, formatDuration } from '../../utils/format'
 import Avatar from '../ui/Avatar'
 import Button from '../ui/Button'
+import ListRow from '../ui/ListRow'
 
 const BADGES = {
   amber: ['bg-amber-50 text-amber-800 border-amber-200/80', 'bg-[#f5b51b]'],
@@ -53,40 +54,34 @@ export function ScenarioRow({ sessions, exact, onOpen, delay = 0 }) {
   ].filter(Boolean)
 
   return (
-    <li
-      style={{ animationDelay: `${delay}ms` }}
-      className="ss-fade-up px-4 py-3 hover:bg-slate-50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
+    <ListRow
+      delay={delay}
+      leading={<Avatar name={latest.client_name || latest.scenario_title || '?'} />}
+      title={latest.scenario_title}
+      meta={
+        <>
+          <span className="font-medium">{latest.client_name}</span>
+          {details.map((detail) => (
+            <span key={detail}>· {detail}</span>
+          ))}
+        </>
+      }
     >
-      <div className="flex items-center gap-3 min-w-0">
-        <Avatar name={latest.client_name || latest.scenario_title || '?'} />
-        <div className="flex flex-col min-w-0">
-          <span className="text-xs md:text-sm font-bold text-[#1e1a34] truncate">{latest.scenario_title}</span>
-          <div className="flex items-center gap-1.5 text-slate-500 text-[11px] flex-wrap mt-0.5">
-            <span className="font-medium">{latest.client_name}</span>
-            {details.map((detail) => (
-              <span key={detail}>· {detail}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 shrink-0 justify-between md:justify-end">
-        {PENDING.map(([tone, label, matches]) => {
-          const count = sessions.filter(matches).length
-          return count > 0 && <ToneBadge key={label} tone={tone} label={`${count} ${label}`} />
-        })}
-        <Button
-          variant="outline"
-          size="sm"
-          icon="arrow_forward"
-          aria-label={`Buka ${latest.scenario_title}, ${details[0]}`}
-          onClick={() => onOpen(latest.id)}
-          className="min-h-8"
-        >
-          Buka
-        </Button>
-      </div>
-    </li>
+      {PENDING.map(([tone, label, matches]) => {
+        const count = sessions.filter(matches).length
+        return count > 0 && <ToneBadge key={label} tone={tone} label={`${count} ${label}`} />
+      })}
+      <Button
+        variant="outline"
+        size="sm"
+        icon="arrow_forward"
+        aria-label={`Buka ${latest.scenario_title}, ${details[0]}`}
+        onClick={() => onOpen(latest.id)}
+        className="min-h-8"
+      >
+        Buka
+      </Button>
+    </ListRow>
   )
 }
 
@@ -99,42 +94,38 @@ export function SessionRow({ item, onOpen, delay = 0 }) {
   ].filter(Boolean)
 
   return (
-    <li
-      style={{ animationDelay: `${delay}ms` }}
-      className="ss-fade-up px-4 py-3 hover:bg-slate-50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
-    >
-      <div className="flex items-center gap-3 min-w-0">
+    <ListRow
+      delay={delay}
+      leading={
         <div className="w-8 h-8 rounded-full bg-[#ede9fe] flex items-center justify-center shrink-0 text-[#352f55]">
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
         </div>
-        <div className="flex flex-col min-w-0">
-          <span className="text-xs md:text-sm font-bold text-[#1e1a34] truncate">{item.scenario_title}</span>
-          <div className="flex items-center gap-1.5 text-slate-500 text-[11px] flex-wrap mt-0.5">
-            <span className="flex items-center gap-1 font-medium">
-              <span className="material-symbols-outlined text-[13px]" aria-hidden="true">account_circle</span>
-              {item.client_name}
-            </span>
-            {details.map((detail) => (
-              <span key={detail}>· {detail}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2.5 shrink-0 justify-between md:justify-end">
-        <StatusBadge status={item.status} evaluationStatus={item.evaluation_status} />
-        <Button
-          variant="outline"
-          size="sm"
-          icon="arrow_forward"
-          aria-label={`Detail ${item.scenario_title}, ${formatDateTime(item.started_at)}`}
-          onClick={() => onOpen(item.id)}
-          className="min-h-8"
-        >
-          Detail
-        </Button>
-      </div>
-    </li>
+      }
+      title={item.scenario_title}
+      meta={
+        <>
+          <span className="flex items-center gap-1 font-medium">
+            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">account_circle</span>
+            {item.client_name}
+          </span>
+          {details.map((detail) => (
+            <span key={detail}>· {detail}</span>
+          ))}
+        </>
+      }
+    >
+      <StatusBadge status={item.status} evaluationStatus={item.evaluation_status} />
+      <Button
+        variant="outline"
+        size="sm"
+        icon="arrow_forward"
+        aria-label={`Detail ${item.scenario_title}, ${formatDateTime(item.started_at)}`}
+        onClick={() => onOpen(item.id)}
+        className="min-h-8"
+      >
+        Detail
+      </Button>
+    </ListRow>
   )
 }
 

@@ -1,25 +1,13 @@
 import { useCallback } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import ScenarioCard from '../components/catalog/ScenarioCard'
 import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
+import BackLink from '../components/ui/BackLink'
+import InfoCard from '../components/ui/InfoCard'
 import { useRequest } from '../hooks/useRequest'
 import { getClassScenarios } from '../services/classes'
 import { formatRemaining, nearestDue } from '../utils/dueDate'
 import { formatDateTime } from '../utils/format'
-
-function StatCard({ icon, label, children }) {
-  return (
-    <div className="bg-white rounded-xl border border-slate-100 shadow-xs px-4 py-3 flex items-center gap-3">
-      <span className="w-10 h-10 rounded-xl bg-[#ede9fe] text-[#352f55] flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-[22px]" aria-hidden="true">{icon}</span>
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] text-slate-600">{label}</p>
-        <p className="text-sm font-bold text-[#1e1a34]">{children}</p>
-      </div>
-    </div>
-  )
-}
 
 // Isi satu kelas: latihan yang ditetapkan dosen beserta status dan hasilnya.
 export default function StudentClassDetailPage() {
@@ -28,12 +16,7 @@ export default function StudentClassDetailPage() {
   const load = useCallback(() => getClassScenarios(classId), [classId])
   const { data, error, reload } = useRequest(load)
 
-  const back = (
-    <Link to="/kelas-saya" className="inline-flex items-center gap-1 text-xs font-semibold text-[#e6deff] hover:text-white w-fit">
-      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-      Semua kelas
-    </Link>
-  )
+  const back = <BackLink to="/kelas-saya">Semua kelas</BackLink>
 
   if (data === undefined) {
     return (
@@ -73,8 +56,8 @@ export default function StudentClassDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <StatCard icon="task_alt" label="Kemajuan">{done} dari {items.length} selesai</StatCard>
-        <StatCard icon="event" label="Tenggat terdekat">
+        <InfoCard icon="task_alt" label="Kemajuan">{done} dari {items.length} selesai</InfoCard>
+        <InfoCard icon="event" label="Tenggat terdekat">
           {next ? (
             <>
               {formatDateTime(next.due_at)}
@@ -83,8 +66,8 @@ export default function StudentClassDetailPage() {
           ) : (
             <span className="text-sm font-semibold text-slate-500">Tidak ada tenggat</span>
           )}
-        </StatCard>
-        <StatCard icon="replay" label="Total percobaan">{attempts} kali</StatCard>
+        </InfoCard>
+        <InfoCard icon="replay" label="Total percobaan">{attempts} kali</InfoCard>
       </div>
 
       <h2 className="text-base md:text-lg text-white font-bold tracking-tight mt-1">Daftar latihan</h2>

@@ -1,4 +1,5 @@
 import { SessionListSkeleton, SessionRow } from '../history/SessionRow'
+import Button from '../ui/Button'
 import { EmptyState, ErrorState } from './SectionState'
 
 /** sessions = hasil useRequest daftar sesi. */
@@ -17,15 +18,7 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll
       <EmptyState
         icon="history"
         title="Belum ada sesi"
-        action={
-          <button
-            type="button"
-            onClick={onStartFirst}
-            className="mt-1 bg-[#f5b51b] hover:bg-[#e2a613] text-[#1e1a34] px-3 py-2 rounded-lg text-xs font-bold cursor-pointer transition active:scale-95"
-          >
-            Mulai latihan pertamamu
-          </button>
-        }
+        action={<Button size="sm" className="min-h-9 mt-1" onClick={onStartFirst}>Mulai latihan pertamamu</Button>}
       >
         Sesi latihanmu akan tercatat di sini.
       </EmptyState>

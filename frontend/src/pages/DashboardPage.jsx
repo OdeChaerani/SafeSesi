@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import ClassActivities from '../components/dashboard/ClassActivities'
 import RecentHistory from '../components/dashboard/RecentHistory'
-import StatCards from '../components/dashboard/StatCards'
+import StatCards from '../components/ui/StatCards'
 import WelcomeBanner from '../components/dashboard/WelcomeBanner'
 import { useRequest } from '../hooks/useRequest'
 import { getClasses } from '../services/classes'
