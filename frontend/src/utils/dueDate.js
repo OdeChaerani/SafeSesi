@@ -14,6 +14,15 @@ export function nearestDue(items, now = Date.now()) {
   return upcoming.reduce((best, item) => (!best || new Date(item.due_at) < new Date(best.due_at) ? item : best), null)
 }
 
+/**
+ * Latihan belum selesai, tenggat terdekat (termasuk yang terlambat) lebih dulu, lalu yang tanpa tenggat.
+ * Yang sudah terkunci tidak bisa dikerjakan lagi, jadi ditaruh paling bawah.
+ */
+export function pendingByDue(items, now = Date.now()) {
+  const rank = (item) => (isLocked(item, now) ? Infinity : item.due_at ? new Date(item.due_at).getTime() : Number.MAX_VALUE)
+  return items.filter((item) => !(item.completed_attempts > 0)).sort((a, b) => (rank(a) > rank(b)) - (rank(a) < rank(b)))
+}
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR

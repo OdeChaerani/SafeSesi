@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatRemaining, isLate, isLocked, isPastDue, nearestDue } from '../src/utils/dueDate.js'
+import { formatRemaining, isLate, isLocked, isPastDue, nearestDue, pendingByDue } from '../src/utils/dueDate.js'
 
 const NOW = Date.parse('2026-12-03T12:00:00Z')
 const at = (offsetMs, extra = {}) => ({ due_at: new Date(NOW + offsetMs).toISOString(), completed_attempts: 0, ...extra })
@@ -34,4 +34,18 @@ test('sisa waktu dalam hari, jam, atau menit', () => {
   assert.equal(formatRemaining(new Date(NOW + 3 * 24 * HOUR + HOUR).toISOString(), NOW), '3 hari lagi')
   assert.equal(formatRemaining(new Date(NOW + 5 * HOUR).toISOString(), NOW), '5 jam lagi')
   assert.equal(formatRemaining(new Date(NOW + 20 * 60_000).toISOString(), NOW), '20 menit lagi')
+})
+
+test('latihan beranda: belum selesai, urut tenggat, terkunci paling bawah', () => {
+  const now = Date.parse('2030-01-10T00:00:00Z')
+  const item = (id, due_at, extra = {}) => ({ id, due_at, completed_attempts: 0, ...extra })
+  const sorted = pendingByDue([
+    item('tanpa', null),
+    item('terkunci', '2030-01-01T00:00:00Z', { lock_after_due: true }),
+    item('nanti', '2030-01-20T00:00:00Z'),
+    item('selesai', '2030-01-11T00:00:00Z', { completed_attempts: 1 }),
+    item('terlambat', '2030-01-05T00:00:00Z'),
+    item('besok', '2030-01-11T00:00:00Z'),
+  ], now)
+  assert.deepEqual(sorted.map((s) => s.id), ['terlambat', 'besok', 'nanti', 'tanpa', 'terkunci'])
 })
