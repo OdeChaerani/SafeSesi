@@ -42,6 +42,14 @@ def limit_reply(text: str, max_words: int = MAX_REPLY_WORDS, max_sentences: int 
 logger = logging.getLogger("safesesi.simulation.responder")
 
 
+def discord_line(state: dict) -> str:
+    """Baris Discord untuk prompt Peran B: konteks pemicu dan bentuk respons (BRD Lampiran 2), bila tampak."""
+    if not state.get("discord_present"):
+        return "Tidak Tampak"
+    details = [("Pemicu", state.get("discord_context")), ("Bentuk respons Anda", state.get("discord_response"))]
+    return " - ".join(["ADA", *(f"{label}: {value}" for label, value in details if value)])
+
+
 async def generate_client_response_llm(
     persona: dict[str, Any],
     case_data: dict[str, Any],
@@ -134,7 +142,7 @@ Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yan
 {emotion_line}
 - Tingkat Keterbukaan: {state_dict.get('disclosure_level')}
 - Ambivalensi: {state_dict.get('ambivalence_lean')} (Ingin Berubah: {state_dict.get('reasons_to_change')} | Bertahan: {state_dict.get('reasons_to_maintain')})
-- Ketegangan Hubungan (Discord): {'ADA' if state_dict.get('discord_present') else 'Tidak Tampak'} {f"- Catatan: {state_dict.get('discord_context')}" if state_dict.get('discord_present') else ''}
+- Ketegangan Hubungan (Discord): {discord_line(state_dict)}
 
 ### Catatan Pembahasan Topik Sejauh Ini:
 {json.dumps([{"topik": t.get("topic_name"), "catatan": t.get("description")} for t in topic_notes], indent=2, ensure_ascii=False, default=str)}
