@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
 import ScenarioReview from '../components/lecturer/ScenarioReview'
 import DashboardLayout from '../components/layout/DashboardLayout'
@@ -215,7 +215,7 @@ function Preview({ content }) {
   )
 }
 
-function ScenarioForm({ id, initial, onDirtyChange }) {
+function ScenarioForm({ id, initial, classId, onDirtyChange }) {
   const navigate = useNavigate()
   const [content, setContent] = useState(() => initial?.content ?? emptyScenario())
   const [meta, setMeta] = useState(initial)
@@ -282,9 +282,10 @@ function ScenarioForm({ id, initial, onDirtyChange }) {
       return setError(problem.message)
     }
     return run('save', async () => {
-      await saveOwnScenario(id, cleanContent(content))
+      const saved = await saveOwnScenario(id, cleanContent(content))
       setDirty(false)
-      navigate('/dosen/skenario')
+      // Dibuat dari "Tambah latihan": kembali ke kelas dengan skenario ini sudah terpilih.
+      navigate(classId ? `/dosen/kelas/${classId}?tambah=${saved.id}` : '/dosen/skenario')
     })
   }
 
@@ -427,6 +428,8 @@ function ScenarioForm({ id, initial, onDirtyChange }) {
 
 export default function LecturerScenarioFormPage({ user, onLogout }) {
   const { scenarioId } = useParams()
+  const [params] = useSearchParams()
+  const classId = !scenarioId && /^\d+$/.test(params.get('kelas') ?? '') ? params.get('kelas') : null
   const [dirty, setDirty] = useState(false)
   const load = useCallback(() => (scenarioId ? getOwnScenario(scenarioId) : Promise.resolve(null)), [scenarioId])
   const { data, error, reload } = useRequest(load)
@@ -438,7 +441,7 @@ export default function LecturerScenarioFormPage({ user, onLogout }) {
   return (
     <DashboardLayout user={user} onLogout={onLogout}>
       <div className="flex flex-col gap-3 w-full max-w-6xl mx-auto -my-2">
-        <BackLink to="/dosen/skenario" onClick={confirmLeave}>Semua skenario</BackLink>
+        <BackLink to={classId ? `/dosen/kelas/${classId}` : '/dosen/skenario'} onClick={confirmLeave}>{classId ? 'Kembali ke kelas' : 'Semua skenario'}</BackLink>
         <h1 className="text-xl font-bold font-display text-white">{scenarioId ? 'Ubah skenario' : 'Buat skenario'}</h1>
         {data === undefined ? (
           error ? (
@@ -451,7 +454,7 @@ export default function LecturerScenarioFormPage({ user, onLogout }) {
             <p role="status" className="text-sm text-[#e6deff]">Memuat skenario...</p>
           )
         ) : (
-          <ScenarioForm key={scenarioId ?? 'baru'} id={scenarioId} initial={data} onDirtyChange={setDirty} />
+          <ScenarioForm key={scenarioId ?? 'baru'} id={scenarioId} initial={data} classId={classId} onDirtyChange={setDirty} />
         )}
       </div>
     </DashboardLayout>

@@ -29,3 +29,10 @@ export const publishOwnScenario = (id) => request(`/lecturer/scenarios/${id}/pub
 export const getReviews = (sessionId) => request(`/sessions/${sessionId}/reviews`)
 export const saveReview = (sessionId, note) => request(`/sessions/${sessionId}/review`, { method: 'PUT', body: JSON.stringify({ note }) })
 export const removeReview = (sessionId) => request(`/sessions/${sessionId}/review`, { method: 'DELETE' })
+
+// Penugasan latihan ke kelas.
+export const listAssignableScenarios = (classId) => request(`/lecturer/classes/${classId}/assignable-scenarios`)
+export const assignScenario = (classId, body) => request(`/lecturer/classes/${classId}/scenarios`, { method: 'POST', body: JSON.stringify(body) })
+export const changeAssignment = (classId, scenarioId, body) =>
+  request(`/lecturer/classes/${classId}/scenarios/${scenarioId}`, { method: 'PUT', body: JSON.stringify(body) })
+export const removeAssignment = (classId, scenarioId) => request(`/lecturer/classes/${classId}/scenarios/${scenarioId}`, { method: 'DELETE' })
