@@ -8,9 +8,11 @@ async def get_user_by_id(conn: asyncpg.Connection, user_id: int) -> dict[str, An
     """Mengambil data pengguna aktif berdasarkan ID."""
     row = await conn.fetchrow(
         """
-        SELECT id, name, email, role, activated_at, created_at
-        FROM users
-        WHERE id = $1 AND deleted_at IS NULL
+        SELECT u.id, u.name, u.email, u.role, u.activated_at, u.created_at,
+               COALESCE(l.is_reviewer, false) AS is_reviewer
+        FROM users u
+        LEFT JOIN lecturers l ON l.user_id = u.id
+        WHERE u.id = $1 AND u.deleted_at IS NULL
         """,
         user_id,
     )

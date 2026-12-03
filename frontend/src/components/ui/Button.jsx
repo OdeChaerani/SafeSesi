@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+
+/** Dengan `to`, dirender sebagai tautan bergaya tombol. */
 export default function Button({
   children,
   variant = 'primary',
@@ -9,6 +12,7 @@ export default function Button({
   type = 'button',
   onClick,
   loading = false,
+  to,
   ...props
 }) {
   const baseStyles =
@@ -39,10 +43,11 @@ export default function Button({
     lg: 'text-[18px]',
   }
 
+  const Tag = to ? Link : 'button'
+
   return (
-    <button
-      type={type}
-      disabled={disabled || loading}
+    <Tag
+      {...(to ? { to } : { type, disabled: disabled || loading })}
       aria-busy={loading || undefined}
       onClick={onClick}
       className={`${baseStyles} ${variants[variant] || variants.primary} ${
@@ -53,6 +58,7 @@ export default function Button({
       {loading && <span className="ss-spinner" aria-hidden="true" />}
       {icon && !loading && (
         <span
+          aria-hidden="true"
           className={`material-symbols-outlined ${
             iconSizes[size] || 'text-[16px]'
           }`}
@@ -63,6 +69,7 @@ export default function Button({
       {children}
       {iconRight && (
         <span
+          aria-hidden="true"
           className={`material-symbols-outlined ${
             iconSizes[size] || 'text-[16px]'
           }`}
@@ -70,7 +77,7 @@ export default function Button({
           {iconRight}
         </span>
       )}
-    </button>
+    </Tag>
   )
 }
 

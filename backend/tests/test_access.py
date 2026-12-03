@@ -2,7 +2,7 @@
 
 Aturan Akses Sesi:
 | Aksi | Mahasiswa Pemilik | Dosen Kelas Sesi Itu | Dosen Lain / Sesi Mandiri | Admin |
-| Lihat Sesi, Transkrip, Topik, Evaluasi, Audio | OK | OK (kelas saja) | 403 | 403 (BRD 7.1 & Keputusan 1) |
+| Lihat Sesi, Transkrip, Topik, Evaluasi, Audio, Pengamatan | OK | OK (kelas, sesi selesai) | 403 | 403 (BRD 7.1 & Keputusan 1) |
 | Kirim Giliran, Transkripsi, Akhiri, Minta Evaluasi | OK | 403 | 403 | 403 |
 | Buat Sesi Baru (POST /sessions) | OK | 403 | 403 | 403 |
 """
@@ -20,6 +20,7 @@ from api.sessions import (
     end_active_session,
     get_briefing_topics,
     get_session_detail,
+    get_session_observations,
     send_counselor_turn,
 )
 from api.speech import client_turn_audio, transcribe_counselor_audio
@@ -54,7 +55,7 @@ class TestAccessMatrix(BaseTestCase):
             "student_id": 10,
             "scenario_id": 1,
             "class_id": 5,
-            "status": "active",
+            "status": "completed",
             "scenario_snapshot": self.get_sample_snapshot(),
         }
 
@@ -97,6 +98,29 @@ class TestAccessMatrix(BaseTestCase):
 
         # Admin: Ditolak (Keputusan 1)
         self.assertFalse(self.run_async(can_view_session(self.conn, self.session_class, self.admin_user)))
+
+    @patch("api.deps.lecturer_manages_session", new_callable=AsyncMock, return_value=True)
+    def test_lecturer_cannot_open_running_class_session(self, _manages):
+        running = {**self.session_class, "status": "in_progress"}
+        self.assertFalse(self.run_async(can_view_session(self.conn, running, self.lecturer_course)))
+        self.assertTrue(self.run_async(can_view_session(self.conn, running, self.student_owner)))
+
+    @patch("api.sessions.get_session_by_id", new_callable=AsyncMock)
+    @patch("api.deps.lecturer_manages_session", new_callable=AsyncMock)
+    def test_observations_open_to_class_lecturer_only(self, mock_manages, mock_get_sess):
+        async def call(session_id):
+            return await get_session_observations(session_id, user=self.lecturer_course, conn=self.conn)
+
+        mock_get_sess.return_value = self.session_class
+        mock_manages.return_value = True
+        with patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[])),              patch("api.sessions.get_vocal_averages", AsyncMock(return_value=None)),              patch("api.sessions.latest_consent", AsyncMock(return_value=True)),              patch("api.sessions.get_face_frames", AsyncMock(return_value=[])),              patch("api.sessions.get_session_turns", AsyncMock(return_value=[])):
+            self.assertEqual(self.run_async(call(102))["session_id"], 102)
+
+        for session, manages in ((self.session_class, False), (self.session_independent, True)):
+            mock_get_sess.return_value, mock_manages.return_value = session, manages
+            with self.assertRaises(HTTPException) as ctx:
+                self.run_async(call(session["id"]))
+            self.assertEqual(ctx.exception.status_code, 403)
 
     # =========================================================================
     # 2. ensure_session_owner Logic (Write / Action Guard)

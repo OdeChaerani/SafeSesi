@@ -62,7 +62,7 @@ class TestSecurity(BaseTestCase):
     @patch("api.sessions.get_latest_topic_notes")
     def test_lecturer_review_access_permitted(self, mock_notes, mock_turns, _manages):
         """Dosen boleh meninjau sesi KELAS yang dikelolanya (sesi mandiri diuji di test_access.py)."""
-        self.mock_conn.fetchrow.return_value = {**self.session_a, "class_id": 3}
+        self.mock_conn.fetchrow.return_value = {**self.session_a, "class_id": 3, "status": "completed"}
         mock_turns.return_value = []
         mock_notes.return_value = []
 

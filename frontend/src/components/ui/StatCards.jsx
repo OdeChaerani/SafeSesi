@@ -1,4 +1,4 @@
-import CountUp from '../ui/CountUp'
+import CountUp from './CountUp'
 
 /**
  * stats: [{ id, title, icon, iconFill?, subtitle, source, value, format?, unit?, barColor, progressPercent }]

@@ -9,7 +9,8 @@ export default function DashboardLayout({
   onSelectTab,
   onLogout,
 }) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
+  // Layar sempit: sidebar tertutup di awal agar konten tidak tinggal selebar sisa 240 px.
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 768)
 
   return (
     <div className="relative min-h-screen bg-surface font-body text-body text-on-surface">

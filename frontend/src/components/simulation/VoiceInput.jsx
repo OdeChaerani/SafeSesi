@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import usePushToTalk from '../../hooks/usePushToTalk'
 import { transcribeAudio } from '../../services/speech'
+import Button from '../ui/Button'
 
 const PREVIEW_MS = 3000 // ~20 permintaan/menit selama merekam: di bawah batas laju Groq
 
@@ -137,21 +138,8 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, d
               <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Yang terdengar</span>
               <p className="text-sm leading-relaxed">“{review.text}”</p>
               <div className="flex gap-2 justify-end">
-                <button
-                  type="button"
-                  onClick={begin}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#352f55] text-xs font-bold flex items-center gap-1 active:scale-95 transition"
-                >
-                  <span className="material-symbols-outlined text-[16px]">replay</span> Rekam ulang
-                </button>
-                <button
-                  type="button"
-                  onClick={send}
-                  disabled={disabled}
-                  className="px-3 py-1.5 rounded-lg bg-[#f5b51b] hover:bg-[#e2a613] text-[#1e1a34] text-xs font-bold flex items-center gap-1 active:scale-95 transition disabled:opacity-50"
-                >
-                  <span className="material-symbols-outlined text-[16px]">send</span> Kirim
-                </button>
+                <Button variant="outline" size="sm" icon="replay" onClick={begin}>Rekam ulang</Button>
+                <Button size="sm" icon="send" onClick={send} disabled={disabled}>Kirim</Button>
               </div>
             </div>
           )}

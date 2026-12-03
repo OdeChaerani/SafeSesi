@@ -1,7 +1,8 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useRequest } from '../../hooks/useRequest'
 import { getClassScenarios } from '../../services/classes'
+import { pendingByDue } from '../../utils/dueDate'
 import ScenarioCard from '../catalog/ScenarioCard'
 import ClassCard from '../classes/ClassCard'
 import { EmptyState, ErrorState } from './SectionState'
@@ -20,35 +21,48 @@ function CardSkeleton() {
 }
 
 /**
- * Kartu skenario satu kelas, diletakkan di grid bersama. Tiap kelas dimuat sendiri (paralel),
- * sehingga kegagalan satu kelas tidak menghilangkan kegiatan kelas lain.
+ * Latihan yang belum dikerjakan dari semua kelas, diurutkan menurut tenggat. Kelas dimuat paralel,
+ * sehingga kegagalan satu kelas tidak menghilangkan latihan kelas lain.
  */
-function ClassCards({ klass, onOpenBriefing }) {
-  const load = useCallback(() => getClassScenarios(klass.id), [klass.id])
-  const { data, error, reload } = useRequest(load)
+function PendingExercises({ classes, onOpenBriefing }) {
+  const load = useCallback(async () => {
+    const results = await Promise.allSettled(classes.map((klass) => getClassScenarios(klass.id)))
+    return {
+      items: pendingByDue(results.flatMap((r, i) => (r.value?.items ?? []).map((item) => ({ ...item, classId: classes[i].id })))),
+      failed: classes.filter((_, i) => results[i].status === 'rejected').map((klass) => klass.name),
+    }
+  }, [classes])
+  const { data, isLoading, reload } = useRequest(load)
 
   if (data === undefined) {
     return (
-      <li className={error ? 'md:col-span-2' : undefined}>
-        {error ? (
-          <ErrorState message={`Kegiatan ${klass.name} belum bisa dimuat. ${error.message}`} onRetry={reload} />
-        ) : (
-          <CardSkeleton />
-        )}
-      </li>
+      <div className={gridClass}>
+        <CardSkeleton />
+        <CardSkeleton />
+      </div>
     )
   }
 
-  return data.items.map((item, index) => (
-    <ScenarioCard key={item.id} scenario={item} index={index} onStart={() => onOpenBriefing(item, klass.id)} />
-  ))
+  return (
+    <>
+      {data.failed.length > 0 && !isLoading && (
+        <ErrorState message={`Kegiatan ${data.failed.join(', ')} belum bisa dimuat.`} onRetry={reload} />
+      )}
+      <ul className={gridClass}>
+        {data.items.map((item, index) => (
+          <ScenarioCard key={`${item.classId}-${item.id}`} scenario={item} index={index} onStart={() => onOpenBriefing(item, item.classId)} />
+        ))}
+      </ul>
+    </>
+  )
 }
 
 /** classes = hasil useRequest(getClasses). */
 export default function ClassActivities({ classes, onOpenBriefing }) {
   const { data: allClasses, error, reload } = classes
   // Beranda hanya menampilkan kelas yang masih punya latihan belum selesai; semua kelas ada di halaman Kelas.
-  const data = allClasses?.filter((c) => c.scenario_count > 0 && c.completed_count < c.scenario_count)
+  // useMemo: daftar ini menjadi dependensi pemuatan latihan, jadi referensinya harus stabil.
+  const data = useMemo(() => allClasses?.filter((c) => c.scenario_count > 0 && c.completed_count < c.scenario_count), [allClasses])
   return (
     <div className="flex flex-col gap-3">
       {/* Section Header */}
@@ -97,11 +111,7 @@ export default function ClassActivities({ classes, onOpenBriefing }) {
           </ul>
         </>
       ) : (
-        <ul className={`${gridClass} peer`}>
-          {data.map((klass) => (
-            <ClassCards key={klass.id} klass={klass} onOpenBriefing={onOpenBriefing} />
-          ))}
-        </ul>
+        <PendingExercises classes={data} onOpenBriefing={onOpenBriefing} />
       )}
     </div>
   )

@@ -14,7 +14,9 @@ const STUDENT_NAV_ITEMS = [
 ]
 
 const LECTURER_NAV_ITEMS = [
-  { id: 'dosen', label: 'Portal Dosen', icon: 'school', path: '/dosen' },
+  { id: 'dosen', label: 'Beranda', icon: 'home', path: '/dosen' },
+  { id: 'dosen-kelas', label: 'Kelas', icon: 'school', path: '/dosen/kelas' },
+  { id: 'dosen-skenario', label: 'Skenario', icon: 'description', path: '/dosen/skenario' },
 ]
 
 const ADMIN_NAV_ITEMS = [
@@ -52,7 +54,9 @@ export default function Sidebar({
             const isActive =
               item.path === '/beranda'
                 ? location.pathname === '/' || location.pathname === '/beranda'
-                : location.pathname.startsWith(item.path)
+                : item.path === '/dosen'
+                  ? location.pathname === '/dosen'
+                  : location.pathname.startsWith(item.path)
 
             return (
               <button

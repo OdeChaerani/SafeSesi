@@ -1,10 +1,13 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { avatarThumb } from '../components/simulation/avatarModels'
 import Avatar from '../components/ui/Avatar'
+import BackLink from '../components/ui/BackLink'
 import Badge from '../components/ui/Badge'
 import Button from '../components/ui/Button'
 import CountUp from '../components/ui/CountUp'
 import { getEvaluation, requestEvaluation } from '../services/evaluations'
+import { getReviews } from '../services/lecturer'
 import { getSession, listSessions } from '../services/sessions'
 import { ErrorState } from '../components/dashboard/SectionState'
 import AttemptSwitcher from '../components/history/AttemptSwitcher'
@@ -16,6 +19,7 @@ import ThresholdBar from '../components/evaluation/ThresholdBar'
 import Card, { EmptyNote } from '../components/evaluation/Card'
 import ExpressionBadge from '../components/evaluation/ExpressionBadge'
 import VocalTab from '../components/evaluation/VocalTab'
+import ReviewPanel, { StudentNotes } from '../components/lecturer/ReviewPanel'
 import { useRequest } from '../hooks/useRequest'
 import { formatDateTime } from '../utils/format'
 import { expressionByTurn, voiceByTurn } from '../utils/observationView'
@@ -774,17 +778,20 @@ function ProcessTab({ processes, turns, isShort }) {
 
 // --- Halaman ------------------------------------------------------------------------------
 
-export default function EvaluationPage() {
+export default function EvaluationPage({ isLecturer = false }) {
   const { sessionId } = useParams()
   // key: pindah ke sesi lain (mis. sesi induk) memulai halaman dengan keadaan bersih.
-  return <SessionPage key={sessionId} sessionId={sessionId} />
+  return <SessionPage key={sessionId} sessionId={sessionId} isLecturer={isLecturer} />
 }
 
 // Detail satu sesi: hasil evaluasi dan transkrip dalam satu halaman.
-function SessionPage({ sessionId }) {
+// Dosen melihat halaman yang sama dengan mahasiswa, tanpa aksi milik mahasiswa, ditambah panel tinjauan.
+function SessionPage({ sessionId, isLecturer }) {
   const navigate = useNavigate()
   const load = useCallback(() => loadSession(sessionId), [sessionId])
   const detail = useRequest(load)
+  const loadReviews = useCallback(() => getReviews(sessionId), [sessionId])
+  const reviews = useRequest(loadReviews)
   const [evaluation, setEvaluation] = useState(null)
   const [notFound, setNotFound] = useState(false)
   const [evaluationError, setEvaluationError] = useState(null)
@@ -889,6 +896,15 @@ function SessionPage({ sessionId }) {
       )
     }
     if (evaluationError) return <ErrorState message={`Evaluasi belum bisa dimuat. ${evaluationError}`} onRetry={loadEvaluation} />
+    if (isLecturer && (notFound || evaluation?.status === 'failed')) {
+      return (
+        <Card>
+          <EmptyNote icon="pending_actions" title={notFound ? 'Belum dievaluasi' : 'Evaluasi gagal'}>
+            Transkrip tetap bisa kamu tinjau. Evaluasi dijalankan oleh mahasiswa.
+          </EmptyNote>
+        </Card>
+      )
+    }
     if (notFound) return <ReadyPanel seconds={session.duration_seconds} onRun={handleRun} busy={busy} />
     if (evaluation) return <StatusPanel evaluation={evaluation} onRun={handleRun} busy={busy} />
     return <p className="text-sm text-white/80" role="status">Memuat hasil evaluasi...</p>
@@ -898,7 +914,7 @@ function SessionPage({ sessionId }) {
     ? [
         ['Waktu mulai', formatDateTime(session.started_at).split(', ').map((line) => <span key={line} className="block">{line}</span>)],
         ['Durasi', minutes(session.duration_seconds)],
-        ['Giliranmu', session.turns.filter((t) => t.speaker === 'counselor').length],
+        [isLecturer ? 'Giliran mahasiswa' : 'Giliranmu', session.turns.filter((t) => t.speaker === 'counselor').length],
       ]
     : []
 
@@ -915,13 +931,7 @@ function SessionPage({ sessionId }) {
       onOpenTranscript={openTurn}
     >
     <div className="flex flex-col gap-3 w-full pb-4">
-      <Link
-        to="/riwayat"
-        className="self-start -mb-2 min-h-8 flex items-center gap-1 text-[11px] font-medium text-[#d3daea] hover:text-white rounded-lg focus-visible:ring-2 focus-visible:ring-white outline-none"
-      >
-        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
-        Riwayat
-      </Link>
+      <div className="self-start -mb-2"><BackLink to={!isLecturer ? '/riwayat' : session?.class_id ? `/dosen/kelas/${session.class_id}/latihan/${session.scenario.id}` : '/dosen/kelas'}>{isLecturer ? 'Daftar mahasiswa' : 'Riwayat'}</BackLink></div>
 
       {!session && (detail.error ? (
         <ErrorState message={`Sesi tidak bisa dibuka. ${detail.error.message}`} onRetry={() => { detail.reload(); loadEvaluation() }} />
@@ -935,13 +945,18 @@ function SessionPage({ sessionId }) {
       {session && (
         <header className="ss-fade-up bg-white rounded-xl shadow-xs border border-slate-100 divide-y divide-slate-100">
           <div className="p-4 flex flex-wrap items-center gap-3">
-            <Avatar name={session.scenario.client_name} className="w-11 h-11 text-sm" />
+            <Avatar name={session.scenario.client_name} src={avatarThumb(session.scenario.client_avatar_file, session.scenario.client_gender)} className="w-11 h-11 text-sm" />
             <div className="flex-1 min-w-[12rem]">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-base md:text-lg text-[#1e1a34] font-bold tracking-tight break-words">{session.scenario.title}</h1>
                 <StatusBadge status={session.status} evaluationStatus={evaluation?.status ?? 'none'} />
               </div>
-              {(session.class_id || (exact && record?.parentNumber)) && (
+              {isLecturer && reviews.data?.student && (
+                <p className="text-[11px] text-slate-600">
+                  Mahasiswa: <b>{reviews.data.student.name}</b> ({reviews.data.student.npm || 'tanpa NPM'}) · Kelas: <b>{reviews.data.student.class_name}</b>
+                </p>
+              )}
+              {!isLecturer && (session.class_id || (exact && record?.parentNumber)) && (
                 <p className="flex flex-wrap gap-x-3 text-[11px] text-slate-600">
                   {session.class_id && <span>Kelas: <b>{record?.class_name || 'Latihan kelas'}</b></span>}
                   {exact && record?.parentNumber && (
@@ -952,9 +967,11 @@ function SessionPage({ sessionId }) {
                 </p>
               )}
             </div>
-            <Button variant="outline" size="sm" icon="replay" className="min-h-9" onClick={() => navigate(briefing(classQuery))}>
-              Latih skenario ini lagi
-            </Button>
+            {!isLecturer && (
+              <Button variant="outline" size="sm" icon="replay" className="min-h-9" onClick={() => navigate(briefing(classQuery))}>
+                Latih skenario ini lagi
+              </Button>
+            )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
             <div className="flex flex-col gap-3">
@@ -976,9 +993,11 @@ function SessionPage({ sessionId }) {
               </div>
             </div>
             <div className="flex flex-col gap-4">
-              <dl className="grid grid-cols-2 gap-3">
-                <AttemptSwitcher session={session} sessions={siblings} exact={exact} />
-              </dl>
+              {!isLecturer && (
+                <dl className="grid grid-cols-2 gap-3">
+                  <AttemptSwitcher session={session} sessions={siblings} exact={exact} />
+                </dl>
+              )}
               <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {facts.map(([term, value]) => (
                   <div key={term}>
@@ -994,6 +1013,14 @@ function SessionPage({ sessionId }) {
 
       {session && (
         <>
+          {/* Tinjauan hanya ada pada sesi kelas; sesi mandiri tidak pernah punya catatan dosen. */}
+          {session.class_id && reviews.error && (
+            <ErrorState message={`Tinjauan dosen belum bisa dimuat. ${reviews.error.message}`} onRetry={reviews.reload} />
+          )}
+          {session.class_id && reviews.data && (isLecturer
+            ? <ReviewPanel sessionId={session.id} reviews={reviews.data.reviews} onChanged={reviews.reload} />
+            : <StudentNotes reviews={reviews.data.reviews} />)}
+
           {ready && (
             <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[#d3daea]">
               <span className="material-symbols-outlined !text-[15px]" aria-hidden="true">info</span>

@@ -2,26 +2,13 @@ import { useState } from 'react'
 import ClassCard from '../components/classes/ClassCard'
 import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
 import Button from '../components/ui/Button'
+import InfoCard from '../components/ui/InfoCard'
 import { useRequest } from '../hooks/useRequest'
 import { getClasses } from '../services/classes'
 import { formatDateTime } from '../utils/format'
 
 const controlClass =
   'h-9 px-3 bg-white text-[#1e1a34] text-xs rounded-xl border border-slate-300 outline-none transition focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
-
-function StatCard({ icon, label, children }) {
-  return (
-    <div className="bg-white rounded-xl border border-slate-100 shadow-xs p-4 flex items-center gap-3">
-      <span className="w-10 h-10 rounded-xl bg-[#ede9fe] text-[#352f55] flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-[22px]" aria-hidden="true">{icon}</span>
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] text-slate-600">{label}</p>
-        <p className="text-base font-bold text-[#1e1a34]">{children}</p>
-      </div>
-    </div>
-  )
-}
 
 function CardSkeleton() {
   return (
@@ -85,11 +72,11 @@ export default function StudentClassesPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <StatCard icon="school" label="Kelas aktif">{data.length}</StatCard>
-            <StatCard icon="task_alt" label="Latihan selesai">
+            <InfoCard icon="school" label="Kelas aktif">{data.length}</InfoCard>
+            <InfoCard icon="task_alt" label="Latihan selesai">
               {totalDone} <span className="text-xs font-semibold text-slate-500">/ {totalScenarios}</span>
-            </StatCard>
-            <StatCard icon="event" label="Tenggat terdekat">
+            </InfoCard>
+            <InfoCard icon="event" label="Tenggat terdekat">
               {nextDue ? (
                 <>
                   {formatDateTime(nextDue.next_due_at)}
@@ -98,7 +85,7 @@ export default function StudentClassesPage() {
               ) : (
                 <span className="text-sm font-semibold text-slate-500">Tidak ada tenggat</span>
               )}
-            </StatCard>
+            </InfoCard>
           </div>
 
           <div role="search" className="flex flex-col md:flex-row gap-2">
