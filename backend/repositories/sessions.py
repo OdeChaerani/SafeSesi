@@ -4,6 +4,7 @@ import json
 from typing import Any
 import asyncpg
 
+from repositories.sql import active_session
 from repositories.turns import get_timeline
 
 
@@ -131,7 +132,7 @@ async def list_student_sessions(
     kasus, hidden facts, dan kondisi klien tidak ikut dibaca.
     """
     args: list[Any] = [student_id]
-    conditions = ["s.student_id = $1", "s.deleted_at IS NULL"]
+    conditions = ["s.student_id = $1", active_session("s")]
     if kind == "independent":
         conditions.append("s.class_id IS NULL")
     elif kind == "class":
@@ -171,7 +172,7 @@ async def list_student_sessions(
                COALESCE(sum(s.duration_seconds) FILTER (WHERE s.status = 'completed'), 0) AS total_duration_seconds
         FROM sessions s
         {_LATEST_EVALUATION}
-        WHERE s.student_id = $1 AND s.deleted_at IS NULL
+        WHERE s.student_id = $1 AND {active_session("s")}
         """,
         student_id,
     )

@@ -4,6 +4,7 @@ import json
 from typing import Any
 import asyncpg
 
+from repositories.sql import active_session
 from schemas.scenario import DEFAULT_MIN_DISCLOSURE_LEVEL
 
 
@@ -111,7 +112,7 @@ async def fetch_public_scenarios(
         JOIN scenario_cases c ON c.scenario_id = sc.id
         {class_join}
         LEFT JOIN sessions se
-            ON se.scenario_id = sc.id AND se.student_id = $1 AND se.deleted_at IS NULL AND {session_scope}
+            ON se.scenario_id = sc.id AND se.student_id = $1 AND {active_session('se')} AND {session_scope}
         WHERE {" AND ".join(conditions)}
         GROUP BY sc.id, p.name, p.age, p.gender, p.avatar_file, p.occupation, p.education, c.initial_summary{due_group}
         ORDER BY sc.id ASC
