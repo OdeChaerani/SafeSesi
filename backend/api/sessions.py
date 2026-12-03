@@ -7,7 +7,14 @@ import asyncpg
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from api.deps import ensure_can_view_session, ensure_session_owner, get_current_user, get_db, is_reviewer, require_role
+from api.deps import (
+    ensure_can_view_session,
+    ensure_session_owner,
+    get_current_user,
+    get_db,
+    require_role,
+    sees_hidden_topics,
+)
 from core.config import get_settings
 from core.errors import LLMServiceError
 from core.security import decode_vocal_token
@@ -82,7 +89,7 @@ async def topics_for_viewer(
     conn: asyncpg.Connection, session_id: int, user: dict[str, Any]
 ) -> list[dict[str, Any]]:
     notes = await get_latest_topic_notes(conn, session_id)
-    return notes if is_reviewer(user) else student_visible_topics(notes)
+    return notes if sees_hidden_topics(user) else student_visible_topics(notes)
 
 
 async def _acquire_turn_lock_or_409(session_id: int) -> DbTurnLock | NullTurnLock:
@@ -325,7 +332,7 @@ async def get_session_detail(
 
     detail = to_public_session(session)
     detail["turns"] = await get_session_turns(conn, session_id)
-    if is_reviewer(user):
+    if sees_hidden_topics(user):
         detail["topics"] = await get_latest_topic_notes(conn, session_id)
 
     parent_id = session.get("parent_session_id")

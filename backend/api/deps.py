@@ -91,8 +91,13 @@ async def can_view_session(conn: asyncpg.Connection, session: dict[str, Any], us
     if role == "student":
         return session.get("student_id") == user.get("id")
     if role == "lecturer":
-        # Sesi mandiri (class_id NULL) tidak pernah terlihat oleh dosen.
-        return bool(session.get("class_id")) and await lecturer_manages_session(conn, session["id"], user["id"])
+        # Sesi mandiri (class_id NULL) tidak pernah terlihat oleh dosen, dan sesi kelas baru terbuka
+        # setelah selesai: dosen tidak membuka transkrip sesi yang sedang berjalan.
+        return (
+            bool(session.get("class_id"))
+            and session.get("status") == "completed"
+            and await lecturer_manages_session(conn, session["id"], user["id"])
+        )
     return False  # admin dan role lain: tidak membuka sesi (BRD 7.1 no. 16, BRD 5)
 
 
@@ -108,6 +113,11 @@ def ensure_session_owner(session: dict[str, Any], user: dict[str, Any]) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_FORBIDDEN_SESSION)
 
 
-def is_reviewer(user: dict[str, Any]) -> bool:
-    """Dosen yang sudah lolos load_session_for_viewer boleh melihat semua topik (termasuk yang kosong)."""
+def sees_hidden_topics(user: dict[str, Any]) -> bool:
+    """Dosen kelas (yang sudah lolos ensure_can_view_session) boleh melihat semua topik, termasuk yang kosong."""
     return user.get("role") == "lecturer"
+
+
+def sees_coding_debug(user: dict[str, Any]) -> bool:
+    """Data debug evaluasi hanya untuk dosen yang ditetapkan sebagai peninjau (lecturers.is_reviewer), bukan semua dosen."""
+    return user.get("role") == "lecturer" and bool(user.get("is_reviewer"))

@@ -149,7 +149,7 @@ class TestBriefingTopics(BaseTestCase):
     @patch("api.sessions.get_latest_topic_notes")
     @patch("api.sessions.get_session_by_id")
     def test_continue_session_detail_lecturer_sees_all(self, mock_get_sess, mock_notes, mock_turns):
-        mock_get_sess.return_value = {**self.child, "class_id": 3}
+        mock_get_sess.return_value = {**self.child, "class_id": 3, "status": "completed"}
         mock_notes.return_value = PARENT_NOTES
         mock_turns.return_value = []
 

@@ -5,7 +5,7 @@ from typing import Any
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from api.deps import ensure_can_view_session, ensure_session_owner, get_current_user, get_db, is_reviewer
+from api.deps import ensure_can_view_session, ensure_session_owner, get_current_user, get_db, sees_coding_debug
 from core.config import get_settings
 from repositories.evaluations import (
     claim_evaluation,
@@ -177,6 +177,6 @@ async def get_evaluation(
         feedback=details["feedback"],
         **transcript_coding_notes(evaluation.get("coding_debug")),
     )
-    if is_reviewer(user):
+    if sees_coding_debug(user):
         payload["coding_debug"] = evaluation.get("coding_debug")
     return payload

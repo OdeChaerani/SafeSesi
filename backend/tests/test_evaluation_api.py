@@ -156,7 +156,9 @@ class TestGetEvaluation(BaseTestCase):
         with self.assertRaises(HTTPException):
             self.run_with(lecturer, session(class_id=3), evaluation(), manages=False)
         res = self.run_with(lecturer, session(class_id=3), evaluation(), manages=True)
-        self.assertIn("coding_debug", res)
+        self.assertNotIn("coding_debug", res)  # dosen biasa tidak menerima data debug
+        reviewer = {**lecturer, "is_reviewer": True}
+        self.assertIn("coding_debug", self.run_with(reviewer, session(class_id=3), evaluation(), manages=True))
 
     def test_admin_cannot_view_evaluation(self):
         # BRD 7.1 no. 16 & BRD 5: admin mengelola akun dan kelas, tidak membuka hasil latihan.
