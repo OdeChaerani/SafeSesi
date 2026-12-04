@@ -29,7 +29,7 @@ export default function CameraPreview({ onCamera }) {
         }
       })
       .catch(() => {
-        setError('Izin kamera ditolak. Kamu tetap bisa berlatih tanpa kamera.')
+        setError('Izin kamera ditolak. Latihan tetap bisa berjalan tanpa kamera.')
         onCameraRef.current?.({ denied: true })
       })
     return () => {
@@ -43,9 +43,9 @@ export default function CameraPreview({ onCamera }) {
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-center px-2" role="alert">
         <span className="material-symbols-outlined text-lg text-slate-400">videocam_off</span>
-        <span className="text-[10px] text-slate-300 leading-snug">{error}</span>
+        <span className="text-[10px] text-slate-600 leading-snug">{error}</span>
       </div>
     )
   }
-  return <video ref={videoRef} autoPlay muted playsInline className="w-full h-full object-cover -scale-x-100" aria-label="Pratinjau kamera kamu" />
+  return <video ref={videoRef} autoPlay muted playsInline className="w-full h-full object-cover -scale-x-100" aria-label="Pratinjau kamera" />
 }

@@ -82,8 +82,8 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
   const micText = {
     waiting: 'Menunggu izin mikrofon...',
     ready: 'Coba ucapkan sesuatu',
-    heard: 'Suaramu terdengar',
-    blocked: 'Mikrofon tidak bisa dipakai. Kamu tetap bisa mengetik.',
+    heard: 'Suara terdengar',
+    blocked: 'Mikrofon tidak bisa dipakai. Mengetik tetap bisa.',
   }[mic]
 
   return (
@@ -99,25 +99,21 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
         if (!dialogRef.current?.open) requestClose() // ditutup paksa oleh browser
       }}
     >
-      <div className="bg-white text-[#1e1a34] p-5 flex flex-col gap-4">
-        <div>
-          <h2 id="cek-perangkat" className="text-base font-bold">Cek kamera dan mikrofon</h2>
-          <p className="text-xs text-slate-600">Tidak ada yang direkam atau disimpan di tahap ini.</p>
-          <p className="text-xs text-slate-600">
-            Saat sesi, kamera dipakai untuk mengamati tampilan ekspresi wajahmu. Gambar diproses di browser dan tidak dikirim; yang disimpan hanya label ekspresi, skor, dan waktunya. Kamu tetap bisa berlatih tanpa kamera.
-          </p>
-          {isClass && (
-            <p className="text-xs font-semibold text-[#352f55]">Dosen kelas dapat melihat pengamatan suara dan wajahmu.</p>
-          )}
+      <div className="bg-white text-ink p-5 flex flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <span className="w-11 h-11 shrink-0 rounded-full bg-brand-line text-ink flex items-center justify-center">
+            <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">videocam</span>
+          </span>
+          <h2 id="cek-perangkat" className="text-lg font-bold font-display">Cek kamera dan mikrofon</h2>
         </div>
 
-        <div className="relative aspect-video rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center">
+        <div className="relative aspect-video rounded-2xl bg-slate-900 overflow-hidden flex items-center justify-center">
           <video
             ref={videoRef}
             autoPlay
             muted
             playsInline
-            aria-label="Pratinjau kamera kamu"
+            aria-label="Pratinjau kamera"
             className={`w-full h-full object-cover -scale-x-100 ${camera === 'ready' ? '' : 'invisible'}`}
           />
           {camera !== 'ready' && (
@@ -127,17 +123,32 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
           )}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-3">
           <p aria-live="polite" className={`flex items-center gap-1.5 text-xs font-semibold ${mic === 'heard' ? 'text-emerald-700' : 'text-slate-700'}`}>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
               {mic === 'heard' ? 'check_circle' : mic === 'blocked' ? 'mic_off' : 'mic'}
             </span>
             {micText}
           </p>
-          <div className="h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+          <div className="h-2 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
             <div ref={levelRef} className="h-full origin-left bg-emerald-500" style={{ transform: 'scaleX(0)' }} />
           </div>
         </div>
+
+        <ul aria-label="Privasi" className={`grid gap-2 ${isClass ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {[
+            ['face', 'bg-cream', 'Saat sesi', 'Ekspresi wajah diamati'],
+            ['shield', 'bg-brand-soft', 'Gambar tidak dikirim', 'Hanya label, skor, dan waktu disimpan'],
+            ...(isClass ? [['visibility', 'bg-pink-soft', 'Dosen kelas', 'Bisa melihat pengamatan suara dan wajah']] : []),
+          ].map(([icon, tone, title, text]) => (
+            <li key={icon} className={`rounded-2xl p-3 flex flex-col items-center gap-1 text-center text-ink ${tone}`}>
+              <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">{icon}</span>
+              <p className="text-xs font-bold leading-tight">{title}</p>
+              <p className="text-[11px] text-slate-700 leading-snug">{text}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-center text-[11px] text-slate-600">Pengecekan ini tidak direkam atau disimpan.</p>
 
         <div className="flex justify-end gap-2">
           <Button variant="outline" className="min-h-10" disabled={isStarting} onClick={requestClose}>

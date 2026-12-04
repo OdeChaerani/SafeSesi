@@ -8,7 +8,7 @@ export default function ListRow({ leading, title, meta, delay = 0, children }) {
       <div className="flex items-center gap-3 min-w-0">
         {leading}
         <div className="flex flex-col min-w-0">
-          <span className="text-xs md:text-sm font-bold text-[#1e1a34] truncate">{title}</span>
+          <span className="text-xs md:text-sm font-bold text-ink truncate">{title}</span>
           <div className="flex items-center gap-1.5 text-slate-500 text-[11px] flex-wrap mt-0.5">{meta}</div>
         </div>
       </div>

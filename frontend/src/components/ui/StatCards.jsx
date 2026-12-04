@@ -1,41 +1,36 @@
 import CountUp from './CountUp'
+import Panel from './Panel'
+
+// Kepala pastel dan warna ikonnya.
+const TONES = [['bg-brand-line', 'text-brand'], ['bg-cream', 'text-amber-700'], ['bg-pink-soft', 'text-rose-700'], ['bg-emerald-100', 'text-emerald-700']]
 
 /**
- * stats: [{ id, title, icon, iconFill?, subtitle, source, value, format?, unit?, barColor, progressPercent }]
+ * stats: [{ id, title, icon, subtitle, source, value, format?, unit? }]
  * source = hasil useRequest tempat angka itu berasal; tiap kartu memuat dan gagal sendiri-sendiri.
  */
-export default function StatCards({ stats }) {
+export default function StatCards({ stats, className = 'grid grid-cols-2 lg:grid-cols-4 gap-3.5' }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div className={className}>
       {stats.map((stat, index) => {
         const { data, error, reload } = stat.source
         const isReady = data !== undefined
+        const [band, ink] = TONES[index % TONES.length]
         return (
-          <div
+          <Panel
             key={stat.id}
-            className="ss-fade-up bg-white p-3.5 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+            round="2xl"
+            className="ss-fade-up overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5"
             style={{ animationDelay: `${index * 60}ms` }}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-500">{stat.title}</span>
-              <div className="w-7 h-7 rounded-lg bg-[#ede9fe] flex items-center justify-center text-[#352f55]">
-                <span
-                  className="material-symbols-outlined text-[17px]"
-                  aria-hidden="true"
-                  style={stat.iconFill ? { fontVariationSettings: "'FILL' 1" } : undefined}
-                >
-                  {stat.icon}
-                </span>
-              </div>
+            <div className={`h-12 px-4 flex items-end ${band}`}>
+              <span className={`material-symbols-outlined !text-[34px] translate-y-3 ${ink}`} aria-hidden="true">{stat.icon}</span>
             </div>
-
-            {/* Value */}
-            <div className="mt-2.5 flex flex-col">
-              <div className="h-8 flex items-baseline gap-1.5">
+            <div className="px-4 pt-5 pb-3 flex flex-col">
+              <span className="text-sm font-bold font-display text-ink">{stat.title}</span>
+              <div className="min-h-9 flex flex-wrap items-baseline gap-x-1.5">
                 {isReady ? (
                   <>
-                    <span className="text-2xl font-bold text-[#1e1a34] leading-tight">
+                    <span className="text-2xl font-bold font-display text-ink">
                       <span aria-hidden="true">
                         <CountUp value={stat.value} format={stat.format} />
                       </span>
@@ -58,17 +53,9 @@ export default function StatCards({ stats }) {
                   </span>
                 )}
               </div>
-              <span className="text-[11px] text-slate-500 mt-0.5 truncate">{stat.subtitle}</span>
+              <span className="text-[11px] leading-snug text-slate-600">{stat.subtitle}</span>
             </div>
-
-            {/* Progress Bar */}
-            <div className="mt-2.5 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden" aria-hidden="true">
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{ backgroundColor: stat.barColor, width: `${isReady ? stat.progressPercent : 0}%` }}
-              />
-            </div>
-          </div>
+          </Panel>
         )
       })}
     </div>

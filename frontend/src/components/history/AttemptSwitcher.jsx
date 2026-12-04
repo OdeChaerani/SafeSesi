@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { formatDateTime } from '../../utils/format'
+import Select from '../ui/Select'
 
 const note = ({ status, evaluation_status: evaluation }) => {
   if (status !== 'completed') return 'belum selesai'
@@ -12,18 +13,18 @@ function Picker({ term, value, options, text }) {
   return (
     <div className="min-w-0">
       <dt className="text-[11px] text-slate-600">{term}</dt>
-      <dd className="text-sm font-bold text-[#1e1a34]">
+      <dd className="text-sm font-bold text-ink">
         {options.length > 0 ? (
-          <select
+          <Select
             aria-label={term}
             value={value}
-            onChange={(e) => navigate(`/evaluasi/${e.target.value}`)}
-            className="mt-0.5 max-w-full min-h-8 pl-2 pr-7 bg-slate-50 text-xs font-bold rounded-lg border border-slate-300 cursor-pointer outline-none focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40"
+            onChange={(e) => navigate(`/evaluasi/${e.target.value}`, { replace: true })}
+            className="mt-0.5 max-w-full !h-8 !rounded-lg font-bold"
           >
             {options.map(([id, label]) => (
               <option key={id} value={id}>{label}</option>
             ))}
-          </select>
+          </Select>
         ) : (
           text
         )}

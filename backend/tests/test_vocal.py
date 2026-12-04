@@ -12,6 +12,7 @@ from api.sessions import end_active_session, get_session_observations
 from api.speech import transcribe_counselor_audio
 from core.security import create_vocal_token, decode_access_token, decode_vocal_token
 from repositories.observations import finalize_vocal_summary
+from schemas.session import CreateTurnRequest
 from services.observations.vocal import (
     count_syllables,
     measure_vocal,
@@ -136,6 +137,12 @@ class TestVocalToken(BaseTestCase):
 
     def test_cannot_be_used_as_access_token(self):
         self.assertIsNone(decode_access_token(create_vocal_token(5, "Halo", {}, SETTINGS), SETTINGS))
+
+
+    def test_edited_turn_keeps_original_transcript_for_the_token(self):
+        req = CreateTurnRequest(content="Halo, Kak", transcript="Halo kah", words=[])
+        token = create_vocal_token(5, "Halo kah", {"usable": True}, SETTINGS)
+        self.assertEqual(decode_vocal_token(token, 5, req.transcript or req.content, SETTINGS), {"usable": True})
 
 
 class TestTranscribeEndpoint(BaseTestCase):

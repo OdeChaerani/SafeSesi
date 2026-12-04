@@ -1,0 +1,183 @@
+import Tabs from '../../components/ui/Tabs'
+import BackLink from '../../components/ui/BackLink'
+import Table from '../../components/ui/Table'
+import { useCallback, useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import ClassFormModal from '../../components/admin/ClassFormModal'
+import MemberPicker from '../../components/admin/MemberPicker'
+import Button from '../../components/ui/Button'
+import Toasts from '../../components/ui/Toasts'
+import { useToasts } from '../../hooks/useToasts'
+import {
+  activateClass,
+  deactivateClass,
+  listClasses,
+  listClassMembers,
+  removeClassMember,
+} from '../../services/admin'
+import HeroBand from '../../components/ui/HeroBand'
+import Panel from '../../components/ui/Panel'
+
+const TABS = [
+  { id: 'anggota', label: 'Anggota' },
+  { id: 'mahasiswa', label: 'Tambah mahasiswa' },
+  { id: 'dosen', label: 'Tambah dosen' },
+]
+
+function ClassDetail({ cls, onChanged, addToast }) {
+  const [members, setMembers] = useState(null)
+  const [tab, setTab] = useState('anggota')
+  const [isEditOpen, setIsEditOpen] = useState(false)
+
+  const fail = useCallback((message) => addToast('error', message), [addToast])
+
+  const loadMembers = useCallback(() => {
+    listClassMembers(cls.id).then(setMembers).catch((err) => fail(err.message))
+  }, [cls.id, fail])
+
+  useEffect(() => {
+    loadMembers()
+  }, [loadMembers])
+
+  const changed = (message) => {
+    if (message) addToast('success', message)
+    loadMembers()
+    onChanged()
+  }
+
+  const toggleActive = async () => {
+    try {
+      await (cls.active ? deactivateClass : activateClass)(cls.id)
+      changed(cls.active ? 'Kelas dinonaktifkan. Anggota dan sesi lamanya tetap tersimpan.' : 'Kelas diaktifkan kembali.')
+    } catch (err) {
+      fail(err.message)
+    }
+  }
+
+  const remove = async (m) => {
+    try {
+      await removeClassMember(cls.id, m.user_id)
+      changed(`${m.name} dikeluarkan dari kelas.`)
+    } catch (err) {
+      fail(err.message)
+    }
+  }
+
+  const memberIds = new Set((members ?? []).map((m) => m.user_id))
+
+  return (
+    <section aria-label={`Kelas ${cls.name}`} className="flex flex-col gap-3">
+      <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+        <HeroBand
+          media={
+            <span className="w-16 h-16 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
+              <span className="material-symbols-outlined !text-[32px]" aria-hidden="true">school</span>
+            </span>
+          }
+          action={
+            <div className="flex gap-2">
+          {cls.active && (
+            <Button variant="outline" size="sm" icon="edit" onClick={() => setIsEditOpen(true)} className="min-h-9">Ubah</Button>
+          )}
+          <Button variant={cls.active ? 'danger' : 'secondary'} size="sm" icon={cls.active ? 'block' : 'undo'} onClick={toggleActive} className="min-h-9">
+            {cls.active ? 'Nonaktifkan' : 'Aktifkan lagi'}
+          </Button>
+            </div>
+          }
+        >
+          <h1 className="text-xl md:text-2xl font-bold font-display text-ink break-words">{cls.name}</h1>
+          <p className="text-xs text-slate-700">{cls.academic_year} · {cls.lecturer_count} dosen · {cls.student_count} mahasiswa</p>
+        </HeroBand>
+      </Panel>
+
+      {cls.active ? (
+        <Tabs items={TABS} value={tab} onChange={setTab} label="Isi kelas" className="bg-white rounded-full border border-slate-200 w-fit max-w-full" />
+      ) : (
+        <p className="rounded-2xl bg-cream p-3 text-xs text-ink">Kelas nonaktif. Aktifkan lagi untuk mengubah anggotanya.</p>
+      )}
+
+      <Panel round="2xl" className="overflow-hidden">
+      {(tab === 'anggota' || !cls.active) && (
+        <div role="tabpanel">
+          {members === null ? (
+            <p className="p-3 text-xs text-slate-600">Memuat anggota...</p>
+          ) : members.length === 0 ? (
+            <p className="p-6 text-center text-xs text-slate-600">Belum ada anggota. Buka tab Tambah mahasiswa atau Tambah dosen.</p>
+          ) : (
+            ['lecturer', 'student'].map((role) => {
+              const group = members.filter((m) => m.role === role)
+              if (group.length === 0) return null
+              return (
+                <div key={role}>
+                  <h3 className="px-3 pt-3 pb-2 text-xs font-bold text-ink">{role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} ({group.length})</h3>
+                  <div className="overflow-auto">
+                    <Table caption={`${role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} kelas ini`} headers={['Nama', role === 'lecturer' ? 'NIP' : 'NPM', 'Email']} actions cell="px-3" cols={['w-[34%]', 'w-[22%]', 'w-[36%]', 'w-[8%]']} className="min-w-[560px] table-fixed">
+                      {group.map((m) => (
+                        <tr key={m.user_id} className="hover:bg-slate-50">
+                          <td className="px-3 py-2 font-semibold text-ink">{m.name}</td>
+                          <td className="px-3 py-2 text-slate-700">{(role === 'lecturer' ? m.nip : m.npm) || '-'}</td>
+                          <td className="px-3 py-2 text-slate-700 break-all">{m.email}</td>
+                          <td className="px-3 py-1 text-right">
+                            {cls.active && (
+                              <Button variant="ghost" size="sm" icon="person_remove" aria-label={`Keluarkan ${m.name}`} title="Keluarkan dari kelas" onClick={() => remove(m)} className="w-8 h-8 !px-0" />
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </Table>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+      )}
+
+      {cls.active && tab === 'mahasiswa' && (
+        <div role="tabpanel"><MemberPicker classId={cls.id} role="student" memberIds={memberIds} onAdded={(n, noun) => changed(`${n} ${noun} dimasukkan.`)} onError={fail} /></div>
+      )}
+      {cls.active && tab === 'dosen' && (
+        <div role="tabpanel"><MemberPicker classId={cls.id} role="lecturer" memberIds={memberIds} onAdded={(n, noun) => changed(`${n} ${noun} dimasukkan.`)} onError={fail} /></div>
+      )}
+      </Panel>
+      {isEditOpen && (
+        <ClassFormModal
+          cls={cls}
+          onClose={() => setIsEditOpen(false)}
+          onSaved={() => {
+            setIsEditOpen(false)
+            changed('Kelas diperbarui.')
+          }}
+        />
+      )}
+    </section>
+  )
+}
+
+export default function AdminClassDetailPage() {
+  const { classId } = useParams()
+  const [cls, setCls] = useState(undefined) // undefined = memuat, null = tidak ada
+  const { toasts, addToast, dismissToast } = useToasts()
+
+  const reload = useCallback(() => {
+    listClasses(true)
+      .then((all) => setCls(all.find((c) => String(c.id) === classId) ?? null))
+      .catch((err) => addToast('error', err.message))
+  }, [classId, addToast])
+
+  useEffect(() => {
+    reload()
+  }, [reload])
+
+  return (
+    <>
+      <div className="flex flex-col gap-3 w-full -my-2">
+        <BackLink to="/admin/kelas" />
+        {cls === undefined && <p className="text-sm text-onpage-muted">Memuat kelas...</p>}
+        {cls === null && <p className="bg-white rounded-2xl p-6 text-sm text-slate-600">Kelas tidak ditemukan.</p>}
+        {cls && <ClassDetail key={cls.id} cls={cls} onChanged={reload} addToast={addToast} />}
+      </div>
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
+    </>
+  )
+}

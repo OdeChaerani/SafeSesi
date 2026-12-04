@@ -7,6 +7,7 @@ import { labelFor } from '../../utils/turnLabels'
 import { EvidenceContext } from './evidenceContext'
 import { LABEL_OF } from '../../services/face/labels'
 import Card, { EmptyNote } from './Card'
+import { useChartTip } from './useChartTip'
 
 function Dot({ color, size = 'h-2.5 w-2.5' }) {
   return <span className={`${size} inline-block rounded-full align-middle`} style={{ background: color }} aria-hidden="true" />
@@ -25,6 +26,7 @@ const HATCH = 'repeating-linear-gradient(135deg, rgba(100,116,139,0.38) 0 2px, t
  */
 function Swimlane({ segments, turns, span, shares }) {
   const { labels } = useContext(EvidenceContext)
+  const { bind, tip } = useChartTip()
   const { lanes, bars, gaps, markers } = swimlane(segments, turns)
   if (lanes.length === 0) return null
   const total = Math.max(1, span)
@@ -46,12 +48,14 @@ function Swimlane({ segments, turns, span, shares }) {
           ))}
         </div>
         <div className="relative" style={{ height: lanes.length * LANE_H }}>
+          {tip}
           {ticks.map((t, i) => <span key={i} className="absolute inset-y-0 w-px bg-slate-200" style={{ left: `${at(t)}%` }} aria-hidden="true" />)}
           {lanes.map((e, i) => <span key={e} className="absolute inset-x-0 border-t border-slate-100" style={{ top: i * LANE_H }} aria-hidden="true" />)}
           {gaps.map((g, i) => (
             <span
               key={i}
               data-gap=""
+              {...bind('Wajah kurang terlihat', `${formatClock(g.startMs)}–${formatClock(g.endMs)}`)}
               className="absolute inset-y-0"
               style={{ left: `${at(g.startMs)}%`, width: `${at(g.endMs) - at(g.startMs)}%`, minWidth: 3, backgroundImage: HATCH }}
               aria-hidden="true"
@@ -61,8 +65,12 @@ function Swimlane({ segments, turns, span, shares }) {
             <span
               key={i}
               data-bar={b.expression}
-              title={`${capitalize(LABEL_OF[b.expression])} ${formatClock(b.startMs)}–${formatClock(b.endMs)}`}
-              className="ss-grow-x absolute rounded"
+              {...bind(
+                `Tampak ${LABEL_OF[b.expression]}`,
+                `${formatClock(b.startMs)}–${formatClock(b.endMs)} (${Math.round((b.endMs - b.startMs) / 1000)} detik)`,
+                'Perkiraan tampilan wajah, bukan emosi yang dirasakan',
+              )}
+              className="ss-grow-x absolute z-10 rounded hover:brightness-110"
               style={{ animationDelay: `${Math.min(i * 90, 450)}ms`, left: `${at(b.startMs)}%`, width: `${at(b.endMs) - at(b.startMs)}%`, minWidth: 4, top: lanes.indexOf(b.expression) * LANE_H + (LANE_H - BAR_H) / 2, height: BAR_H, background: COLOR[b.expression] }}
               aria-hidden="true"
             />
@@ -73,8 +81,8 @@ function Swimlane({ segments, turns, span, shares }) {
             const text = `${labelFor(labels, m.turn_no)} · ${formatClock(m.startMs)}–${formatClock(m.endMs)}`
             return (
               <button key={m.turn_no} type="button" data-marker={m.turn_no} aria-label={`Awal giliran ${text}`} className="group absolute inset-y-0 z-20 w-2 -translate-x-1/2 cursor-default outline-none" style={{ left: `${x}%` }}>
-                <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[#352f55]/25 group-hover:bg-[#352f55] group-focus-visible:bg-[#352f55]" />
-                <span role="tooltip" className={`pointer-events-none absolute bottom-full z-30 mb-1 hidden whitespace-nowrap rounded-md bg-[#1e1a34] px-2 py-1 text-[11px] font-semibold text-white shadow group-hover:block group-focus-visible:block ${align}`}>{text}</span>
+                <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-brand/25 group-hover:bg-brand group-focus-visible:bg-brand" />
+                <span role="tooltip" className={`pointer-events-none absolute bottom-full z-30 mb-1 hidden whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-semibold text-white shadow group-hover:block group-focus-visible:block ${align}`}>{text}</span>
               </button>
             )
           })}
@@ -89,7 +97,7 @@ function Swimlane({ segments, turns, span, shares }) {
           <p className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded-sm border border-slate-300" style={{ backgroundImage: HATCH }} aria-hidden="true" />Arsir: wajah kurang terlihat</p>
         )}
         {markers.length > 0 && (
-          <p className="flex items-center gap-1.5"><span className="inline-block h-3 w-px bg-[#352f55]/60" aria-hidden="true" />Garis tipis: awal giliran</p>
+          <p className="flex items-center gap-1.5"><span className="inline-block h-3 w-px bg-brand/60" aria-hidden="true" />Garis tipis: awal giliran</p>
         )}
       </div>
     </div>
@@ -114,10 +122,11 @@ export default function FaceSection({ face, turns }) {
       title="Ekspresi wajah"
       subtitle="Perkiraan tampilan wajah"
       icon="mood"
+      tone="bg-pink-soft"
       action={
         !empty && visible != null && (
           <span
-            className="inline-flex items-center gap-1 rounded-full bg-[#ede9fe] px-2.5 py-1 text-[11px] font-semibold text-[#352f55]"
+            className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand"
             title="Porsi ekspresi dihitung dari bagian yang terlihat saja."
           >
             <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">visibility</span>
@@ -130,7 +139,7 @@ export default function FaceSection({ face, turns }) {
         <EmptyNote icon={empty.icon} title="Tidak ada pengamatan wajah">{empty.text}</EmptyNote>
       ) : (
         <>
-          <p className="text-sm font-semibold text-[#1e1a34]">{sentence}</p>
+          <p className="text-sm font-semibold text-ink">{sentence}</p>
           <Swimlane segments={segments} turns={turns} span={span} shares={shares} />
         </>
       )}

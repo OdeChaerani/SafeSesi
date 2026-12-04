@@ -1,11 +1,11 @@
 import { formatDateTime, formatDuration } from '../../utils/format'
-import Avatar from '../ui/Avatar'
 import Button from '../ui/Button'
-import ListRow from '../ui/ListRow'
+
+export const SESSION_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_10rem_5rem] md:gap-3'
 
 const BADGES = {
-  amber: ['bg-amber-50 text-amber-800 border-amber-200/80', 'bg-[#f5b51b]'],
-  purple: ['bg-purple-50 text-purple-900 border-purple-200/80', 'bg-[#352f55]'],
+  amber: ['bg-amber-50 text-amber-800 border-amber-200/80', 'bg-accent'],
+  purple: ['bg-purple-50 text-purple-900 border-purple-200/80', 'bg-brand'],
   red: ['bg-red-50 text-red-700 border-red-200/80', 'bg-red-600'],
 }
 
@@ -25,7 +25,7 @@ export function StatusBadge({ status, evaluationStatus }) {
 function ToneBadge({ tone, label }) {
   const [badge, dot] = BADGES[tone]
   return (
-    <span className={`border text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${badge}`}>
+    <span className={`border text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 w-fit ${badge}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
       {label}
     </span>
@@ -39,99 +39,98 @@ const PENDING = [
   ['red', 'belum selesai', (item) => item.status !== 'completed'],
 ]
 
+export const SCENARIO_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_6rem] md:gap-3'
+const ICON_TONES = ['bg-brand-line', 'bg-cream', 'bg-pink-soft']
+
 /**
  * Semua sesi satu skenario dalam satu konteks (hasil groupByContext, terbaru dulu). Dibuka di sesi terbaru.
  * Tanpa nilai gabungan: hasil tetap dibaca per sesi. exact = false: jumlah percobaan tidak bisa dihitung.
  */
-export function ScenarioRow({ sessions, exact, onOpen, delay = 0 }) {
+export function ScenarioRow({ sessions, exact, onOpen, delay = 0, index = 0 }) {
   const [latest] = sessions
   const attempts = new Set(sessions.map((item) => item.rootId)).size
-  const details = [
-    latest.kind === 'class' ? latest.class_name || 'Latihan kelas' : 'Mandiri',
-    exact && `${attempts} percobaan`,
-    `${sessions.length} sesi`,
-    `terakhir ${formatDateTime(latest.started_at)}`,
-  ].filter(Boolean)
+  const kind = latest.kind === 'class' ? latest.class_name || 'Latihan kelas' : 'Mandiri'
+  const pending = PENDING.map(([tone, label, matches]) => [tone, label, sessions.filter(matches).length]).filter(([, , count]) => count > 0)
 
   return (
-    <ListRow
-      delay={delay}
-      leading={<Avatar name={latest.client_name || latest.scenario_title || '?'} />}
-      title={latest.scenario_title}
-      meta={
-        <>
-          <span className="font-medium">{latest.client_name}</span>
-          {details.map((detail) => (
-            <span key={detail}>· {detail}</span>
-          ))}
-        </>
-      }
+    <li
+      style={{ animationDelay: `${delay}ms` }}
+      className={`ss-fade-up flex flex-col items-start gap-2 md:grid md:items-center ${SCENARIO_COLUMNS} rounded-2xl px-4 py-3 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_20px_-8px_rgba(30,26,52,0.25)]`}
     >
-      {PENDING.map(([tone, label, matches]) => {
-        const count = sessions.filter(matches).length
-        return count > 0 && <ToneBadge key={label} tone={tone} label={`${count} ${label}`} />
-      })}
+      <div className="flex items-center gap-3 min-w-0">
+        <span className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-ink ${ICON_TONES[index % ICON_TONES.length]}`}>
+          <span className="material-symbols-outlined !text-[20px]" aria-hidden="true">forum</span>
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-ink break-words">{latest.scenario_title}</p>
+          <p className="text-xs text-slate-600">{latest.client_name}</p>
+        </div>
+      </div>
+      <p className="text-xs text-ink">
+        {formatDateTime(latest.started_at)}
+        <span className="block text-slate-600">{[exact && `${attempts} percobaan`, `${sessions.length} sesi`].filter(Boolean).join(' · ')}</span>
+      </p>
+      <p className="text-xs text-ink break-words">{kind}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {pending.length === 0 ? (
+          <StatusBadge status={latest.status} evaluationStatus={latest.evaluation_status} />
+        ) : (
+          pending.map(([tone, label, count]) => <ToneBadge key={label} tone={tone} label={`${count} ${label}`} />)
+        )}
+      </div>
       <Button
         variant="outline"
         size="sm"
-        icon="arrow_forward"
-        aria-label={`Buka ${latest.scenario_title}, ${details[0]}`}
+        aria-label={`Buka ${latest.scenario_title}, ${kind}`}
         onClick={() => onOpen(latest.id)}
-        className="min-h-8"
+        className="min-h-8 md:justify-self-end"
       >
         Buka
       </Button>
-    </ListRow>
+    </li>
   )
 }
 
-/** Satu sesi pada daftar riwayat terbaru. */
+/** Satu sesi pada daftar riwayat terbaru: satu kolom di HP, berkolom di layar lebar (SESSION_COLUMNS). */
 export function SessionRow({ item, onOpen, delay = 0 }) {
-  const details = [
-    formatDateTime(item.started_at),
-    item.status === 'completed' && item.duration_seconds != null && `Durasi ${formatDuration(item.duration_seconds)}`,
-    item.kind === 'class' && (item.class_name || 'Latihan kelas'),
-  ].filter(Boolean)
+  const duration = item.status === 'completed' && item.duration_seconds != null && `Durasi ${formatDuration(item.duration_seconds)}`
 
   return (
-    <ListRow
-      delay={delay}
-      leading={
-        <div className="w-8 h-8 rounded-full bg-[#ede9fe] flex items-center justify-center shrink-0 text-[#352f55]">
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
-        </div>
-      }
-      title={item.scenario_title}
-      meta={
-        <>
-          <span className="flex items-center gap-1 font-medium">
-            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">account_circle</span>
-            {item.client_name}
-          </span>
-          {details.map((detail) => (
-            <span key={detail}>· {detail}</span>
-          ))}
-        </>
-      }
+    <li
+      style={{ animationDelay: `${delay}ms` }}
+      className={`ss-fade-up flex flex-col items-start gap-2 md:grid md:items-center ${SESSION_COLUMNS} rounded-2xl px-4 py-3 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_20px_-8px_rgba(30,26,52,0.25)]`}
     >
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="w-11 h-11 shrink-0 rounded-full bg-cream flex items-center justify-center text-brand">
+          <span className="material-symbols-outlined !text-[20px]" aria-hidden="true">forum</span>
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-ink break-words">{item.scenario_title}</p>
+          <p className="text-xs text-slate-600">{item.client_name}</p>
+        </div>
+      </div>
+      <p className="text-xs text-ink">
+        {formatDateTime(item.started_at)}
+        {duration && <span className="block text-slate-600">{duration}</span>}
+      </p>
+      <p className="text-xs text-ink break-words">{item.kind === 'class' ? item.class_name || 'Latihan kelas' : 'Mandiri'}</p>
       <StatusBadge status={item.status} evaluationStatus={item.evaluation_status} />
       <Button
         variant="outline"
         size="sm"
-        icon="arrow_forward"
         aria-label={`Detail ${item.scenario_title}, ${formatDateTime(item.started_at)}`}
         onClick={() => onOpen(item.id)}
-        className="min-h-8"
+        className="min-h-8 md:justify-self-end"
       >
         Detail
       </Button>
-    </ListRow>
+    </li>
   )
 }
 
 export function SessionListSkeleton({ rows = 3 }) {
   return (
-    <div role="status" className="bg-white rounded-xl border border-slate-100 divide-y divide-slate-100">
+    <div role="status" className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
       <span className="sr-only">Memuat riwayat</span>
       {Array.from({ length: rows }, (_, key) => (
         <div key={key} className="h-16 px-4 flex items-center gap-3">

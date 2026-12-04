@@ -99,9 +99,9 @@ export default function usePushToTalk({ onAutoStop } = {}) {
     const measured = s.audioCtx.state === 'running' // bila tidak, cek hening diserahkan ke backend
     cleanup()
     setIsRecording(false)
-    if (durationMs < MIN_DURATION_MS) throw new Error('Rekaman terlalu pendek. Tahan tombol selama kamu berbicara.')
+    if (durationMs < MIN_DURATION_MS) throw new Error('Rekaman terlalu pendek. Tahan tombol selama berbicara.')
     if (!chunks.length) throw new Error('Rekaman kosong. Periksa mikrofon yang dipilih browser, lalu coba lagi.')
-    if (measured && peak < MIN_PEAK_RMS) throw new Error('Suaramu hampir tidak terdengar. Coba bicara lebih dekat ke mikrofon.')
+    if (measured && peak < MIN_PEAK_RMS) throw new Error('Suara hampir tidak terdengar. Coba bicara lebih dekat ke mikrofon.')
     return { blob: new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }), durationMs }
   }, [cleanup])
 

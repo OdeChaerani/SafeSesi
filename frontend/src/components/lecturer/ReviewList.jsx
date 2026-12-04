@@ -5,6 +5,7 @@ import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 import ListRow from '../ui/ListRow'
+import Panel from '../ui/Panel'
 
 export function EvaluationBadge({ status }) {
   const label = EVALUATION_LABELS[status]
@@ -32,7 +33,7 @@ export function ReviewLink({ sessionId, label }) {
 /** Sesi yang perlu tinjauan (Beranda), bergaya daftar riwayat mahasiswa. */
 export default function ReviewList({ items }) {
   return (
-    <ul className="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden divide-y divide-slate-100">
+    <Panel as="ul" round="2xl" className="overflow-hidden divide-y divide-slate-100">
       {items.map((s, index) => (
         <ListRow
           key={s.id}
@@ -54,6 +55,6 @@ export default function ReviewList({ items }) {
           <ReviewLink sessionId={s.id} label={`${s.student_name}, ${s.scenario_title}`} />
         </ListRow>
       ))}
-    </ul>
+    </Panel>
   )
 }

@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { addClassMembers, listUsers, lookupNpm } from '../../services/admin'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
-
-const inputClass =
-  'h-9 px-3 bg-slate-50 text-[#1e1a34] text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40'
+import SearchInput from '../ui/SearchInput'
+import { controlClass } from '../ui/controlClass'
 
 function NpmImport({ classId, onAdded, onError }) {
   const [text, setText] = useState('')
@@ -43,7 +42,7 @@ function NpmImport({ classId, onAdded, onError }) {
 
   return (
     <div className="p-3 border-t border-slate-200 flex flex-col gap-2">
-      <label className="text-xs font-bold text-[#1e1a34]" htmlFor="npm-list">Daftar NPM</label>
+      <label className="text-xs font-bold text-ink" htmlFor="npm-list">Daftar NPM</label>
       <textarea
         id="npm-list"
         value={text}
@@ -53,7 +52,7 @@ function NpmImport({ classId, onAdded, onError }) {
         }}
         rows={3}
         placeholder="Tempel daftar NPM, dipisah baris, spasi, atau koma"
-        className={`${inputClass} h-auto py-2 resize-y`}
+        className={controlClass('sm', '!h-auto py-2 resize-y')}
       />
       <div>
         <Button variant="outline" size="sm" icon="fact_check" loading={busy} disabled={!text.trim()} onClick={check} className="min-h-9">
@@ -172,21 +171,10 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
   return (
     <div className="flex flex-col">
       <div className="p-3 flex flex-col gap-2">
-        <div className="relative">
-          <span className="material-symbols-outlined absolute left-3 top-2 text-[20px] text-slate-500" aria-hidden="true">search</span>
-          <input
-            type="search"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            maxLength={100}
-            placeholder={isStudent ? 'Cari nama, email, atau NPM' : 'Cari nama, email, atau NIP'}
-            aria-label={`Cari ${noun}`}
-            className={`${inputClass} w-full !pl-10`}
-          />
-        </div>
+        <SearchInput value={searchText} onChange={setSearchText} placeholder={isStudent ? 'Cari nama, email, atau NPM' : 'Cari nama, email, atau NIP'} label={`Cari ${noun}`} />
         {isStudent && (
           <details className="rounded-xl border border-slate-200 bg-slate-50/60">
-            <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-[#352f55]">Tempel daftar NPM sebagai gantinya</summary>
+            <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-brand">Tempel daftar NPM sebagai gantinya</summary>
             <NpmImport classId={classId} onAdded={(n) => onAdded(n, noun)} onError={onError} />
           </details>
         )}
@@ -201,11 +189,11 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
           <caption className="sr-only">Daftar {noun} yang bisa dimasukkan ke kelas</caption>
           <thead>
             <tr>
-              <th scope="col" className="sticky top-0 z-10 bg-[#ede9fe] text-[#352f55] w-10 px-3 h-9">
+              <th scope="col" className="sticky top-0 z-10 bg-brand-soft text-brand w-10 px-3 h-9">
                 <input type="checkbox" checked={allPicked} disabled={pickable.length === 0} onChange={togglePage} aria-label={`Pilih semua ${noun} di halaman ini`} />
               </th>
               {['Nama', isStudent ? 'NPM' : 'NIP', 'Email', 'Keterangan'].map((h) => (
-                <th key={h} scope="col" className="sticky top-0 z-10 bg-[#ede9fe] text-[#352f55] px-3 h-9 font-bold">{h}</th>
+                <th key={h} scope="col" className="sticky top-0 z-10 bg-brand-soft text-brand px-3 h-9 font-bold">{h}</th>
               ))}
             </tr>
           </thead>
@@ -220,7 +208,7 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
                   <td className="px-3 py-2">
                     <input type="checkbox" disabled={Boolean(reason)} checked={selected.has(u.id)} onChange={() => toggle(u)} aria-label={`Pilih ${u.name}`} />
                   </td>
-                  <td className="px-3 py-2 font-semibold text-[#1e1a34]">{u.name}</td>
+                  <td className="px-3 py-2 font-semibold text-ink">{u.name}</td>
                   <td className="px-3 py-2 text-slate-700">{(isStudent ? u.npm : u.nip) || '-'}</td>
                   <td className="px-3 py-2 text-slate-700">{u.email}</td>
                   <td className="px-3 py-2">

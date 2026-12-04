@@ -1,5 +1,4 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { getRoleLabel } from '../../services/auth'
 
 const STUDENT_NAV_ITEMS = [
   { id: 'beranda', label: 'Beranda', icon: 'home', path: '/beranda' },
@@ -25,7 +24,8 @@ const ADMIN_NAV_ITEMS = [
 ]
 
 export default function Sidebar({
-  isOpen = true,
+  isOpen = false,
+  onToggle,
   user,
   onLogout,
 }) {
@@ -39,80 +39,74 @@ export default function Sidebar({
     navItems = ADMIN_NAV_ITEMS
   }
 
-  const roleLabel = getRoleLabel(user?.role)
+  // Ciut: rel ikon (di HP tersembunyi). Lebar: ikon beserta labelnya.
+  const label = (text) => (isOpen ? <span className="truncate">{text}</span> : <span className="sr-only">{text}</span>)
 
   return (
     <aside
-      className={`fixed left-0 top-14 bottom-0 w-60 bg-surface-container-low shadow-xs z-40 flex flex-col justify-between p-3 border-r border-[#d3daea] transition-transform duration-300 ease-in-out ${
-        isOpen ? 'translate-x-0' : '-translate-x-full'
+      className={`fixed left-0 top-14 bottom-0 bg-white z-40 flex flex-col justify-between gap-3 py-4 overflow-y-auto transition-all duration-300 ease-in-out ${
+        isOpen ? 'w-60 px-3' : 'w-24 items-center max-md:-translate-x-full max-md:invisible'
       }`}
     >
-      {/* Navigation Links */}
-      <div className="flex flex-col gap-2">
-        <nav className="flex flex-col gap-1">
-          {navItems.map((item) => {
-            const isActive =
-              item.path === '/beranda'
-                ? location.pathname === '/' || location.pathname === '/beranda'
-                : item.path === '/dosen'
-                  ? location.pathname === '/dosen'
-                  : location.pathname.startsWith(item.path)
+      {/* Tombol lebar/ciut punya kotak abu sendiri, terpisah dari menu. mb-auto: menu menempel di bawahnya. */}
+      <div className={`shrink-0 bg-slate-50 p-2 rounded-full ${isOpen ? 'self-start' : ''}`}>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={isOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
+          aria-expanded={isOpen}
+          title={isOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
+          className="h-12 w-12 flex items-center justify-center rounded-full text-brand cursor-pointer transition hover:bg-white outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">{isOpen ? 'menu_open' : 'menu'}</span>
+        </button>
+      </div>
 
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.path)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all text-left text-xs md:text-sm cursor-pointer ${
-                  isActive
-                    ? 'font-semibold text-white bg-[#352f55] shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <span
-                  className={`material-symbols-outlined text-[18px] ${
-                    isActive ? 'text-white' : 'text-slate-500'
-                  }`}
-                >
+      <nav aria-label="Menu utama" className={`mb-auto flex flex-col gap-1 bg-slate-50 p-2 ${isOpen ? 'rounded-3xl' : 'w-16 rounded-full'}`}>
+        {navItems.map((item) => {
+          const isActive =
+            item.path === '/beranda'
+              ? location.pathname === '/' || location.pathname === '/beranda'
+              : item.path === '/dosen'
+                ? location.pathname === '/dosen'
+                : location.pathname.startsWith(item.path)
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigate(item.path)}
+              title={isOpen ? undefined : item.label}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex items-center gap-3 rounded-full text-left text-sm cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                isOpen ? 'pr-3' : 'justify-center'
+              } ${isActive ? 'font-bold text-brand' : 'text-slate-600 hover:text-brand'} ${isActive && isOpen ? '!text-white bg-brand' : isOpen ? 'hover:bg-white' : ''}`}
+            >
+              <span aria-hidden="true" className={`h-12 w-12 shrink-0 flex items-center justify-center rounded-full ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : ''}`}>
+                {/* Ikon dibungkus: kelas ikon memaksa inline-block sehingga tidak bisa jadi flex penengah. */}
+                <span className="material-symbols-outlined !text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}>
                   {item.icon}
                 </span>
-                <span>{item.label}</span>
-              </button>
-            )
-          })}
-        </nav>
-      </div>
+              </span>
+              {label(item.label)}
+            </button>
+          )
+        })}
+      </nav>
 
-      {/* User Info Card (Bottom) */}
-      <div className="flex items-center justify-between p-2 rounded-xl bg-white shadow-xs border border-slate-100">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-full bg-[#352f55] flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-white text-[16px]">
-              person
-            </span>
-          </div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-xs font-semibold text-slate-800 truncate">
-              {user?.name || 'Pengguna SafeSesi'}
-            </span>
-            <span className="text-[10px] text-slate-500 truncate">
-              {roleLabel}
-            </span>
-          </div>
-        </div>
-
-        {onLogout && (
-          <button
-            type="button"
-            onClick={onLogout}
-            title="Keluar Akun"
-            className="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition cursor-pointer shrink-0"
-          >
-            <span className="material-symbols-outlined text-[16px]">logout</span>
-          </button>
-        )}
-      </div>
+      {onLogout && (
+        <button
+          type="button"
+          onClick={onLogout}
+          title={isOpen ? undefined : 'Keluar akun'}
+          className={`h-12 shrink-0 rounded-full bg-rose-50 text-sm font-semibold text-rose-600 hover:bg-rose-100 flex items-center justify-center gap-3 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+            isOpen ? 'w-full' : 'w-12'
+          }`}
+        >
+          <span className="material-symbols-outlined !text-[20px]" aria-hidden="true">logout</span>
+          {label('Keluar akun')}
+        </button>
+      )}
     </aside>
   )
 }

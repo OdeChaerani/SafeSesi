@@ -1,14 +1,23 @@
-/** Kartu ringkas berikon: label di atas, isi di bawah. */
-export default function InfoCard({ icon, label, children }) {
+import Panel from './Panel'
+
+const TONES = {
+  purple: ['bg-brand-line', 'text-brand'],
+  cream: ['bg-cream', 'text-amber-700'],
+  pink: ['bg-pink-soft', 'text-rose-700'],
+}
+
+/** Kartu ringkas bergaya StatCards: pita pastel berikon, label, lalu isi. */
+export default function InfoCard({ icon, label, tone = 'purple', children }) {
+  const [band, ink] = TONES[tone]
   return (
-    <div className="bg-white rounded-xl border border-slate-100 shadow-xs px-4 py-3 flex items-center gap-3">
-      <span className="w-10 h-10 rounded-xl bg-[#ede9fe] text-[#352f55] flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-[22px]" aria-hidden="true">{icon}</span>
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] text-slate-600">{label}</p>
-        <p className="text-sm font-bold text-[#1e1a34]">{children}</p>
+    <Panel round="2xl" className="ss-fade-up overflow-hidden flex flex-col">
+      <div className={`h-12 px-4 flex items-end ${band}`}>
+        <span className={`material-symbols-outlined !text-[34px] translate-y-3 ${ink}`} aria-hidden="true">{icon}</span>
       </div>
-    </div>
+      <div className="min-w-0 px-4 pt-5 pb-3">
+        <p className="text-sm font-bold font-display text-ink">{label}</p>
+        <p className="text-sm font-semibold text-ink">{children}</p>
+      </div>
+    </Panel>
   )
 }

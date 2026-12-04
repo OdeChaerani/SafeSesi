@@ -1,26 +1,15 @@
 import { Link } from 'react-router-dom'
 import { formatDateTime } from '../../utils/format'
 
-// Sampul dibuat dari warna dan pola CSS (tanpa gambar), dipilih tetap menurut id kelas.
-const COVERS = [
-  { color: '#00b894', dots: 'rgba(255,255,255,.22)' },
-  { color: '#8c7ae6', dots: 'rgba(255,255,255,.25)' },
-  { color: '#fd79a8', dots: 'rgba(255,255,255,.25)' },
-  { color: '#f5b51b', dots: 'rgba(255,255,255,.3)' },
-  { color: '#4cc9d8', dots: 'rgba(255,255,255,.28)' },
-  { color: '#352f55', dots: 'rgba(255,255,255,.14)' },
-]
+// Sampul pastel bertema dengan lingkaran hiasan, dipilih tetap menurut id kelas.
+const COVERS = ['bg-brand-line', 'bg-cream', 'bg-pink-soft']
 
 function Cover({ id }) {
-  const { color, dots } = COVERS[id % COVERS.length]
   return (
     <div
       aria-hidden="true"
-      className="h-28 rounded-t-xl"
-      style={{
-        backgroundColor: color,
-        backgroundImage: `radial-gradient(circle at 20% 30%, ${dots} 0 18px, transparent 19px), radial-gradient(circle at 70% 60%, ${dots} 0 28px, transparent 29px), radial-gradient(circle at 92% 15%, ${dots} 0 12px, transparent 13px)`,
-      }}
+      className={`h-24 rounded-t-2xl ${COVERS[id % COVERS.length]}`}
+      style={{ backgroundImage: 'radial-gradient(circle at 82% 35%, rgba(255,255,255,.45) 0 34px, transparent 35px), radial-gradient(circle at 94% 90%, rgba(255,255,255,.35) 0 22px, transparent 23px)' }}
     />
   )
 }
@@ -33,7 +22,7 @@ function Progress({ done, total, unit, emptyText }) {
   return (
     <div className="mt-2">
       <div role="progressbar" aria-label={`${unit} yang sudah selesai`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={shown} className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
-        <div className="h-full rounded-full bg-[#352f55] transition-all" style={{ width: `${percent}%` }} />
+        <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${percent}%` }} />
       </div>
       <p className="text-[11px] text-slate-600 mt-1">{shown} dari {total} {unit} selesai · {percent}%</p>
     </div>
@@ -49,12 +38,12 @@ export default function ClassCardBase({ klass, to, index = 0, subtitle, progress
     <li className="ss-fade-up" style={{ animationDelay: `${index * 50}ms` }}>
       <Link
         to={to}
-        className="block h-full bg-white rounded-xl shadow-xs border border-slate-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#352f55]"
+        className="block h-full ss-lift bg-white rounded-2xl shadow-xs border border-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
       >
         <Cover id={klass.id} />
         <div className="p-4 flex flex-col gap-1.5">
-          <span className="w-fit bg-[#ede9fe] text-[#352f55] text-[11px] px-2 py-0.5 rounded-full font-semibold">{klass.academic_year}</span>
-          <h2 className="text-sm md:text-base text-[#1e1a34] leading-snug font-bold">{klass.name}</h2>
+          <span className="w-fit bg-brand-soft text-brand text-[11px] px-2 py-0.5 rounded-full font-semibold">{klass.academic_year}</span>
+          <h2 className="text-sm md:text-base text-ink leading-snug font-bold">{klass.name}</h2>
           <p className="text-xs text-slate-600">{subtitle}</p>
           <Progress {...progress} />
           {klass.next_due_at && (

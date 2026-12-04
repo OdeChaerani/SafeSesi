@@ -54,9 +54,9 @@ async def transcribe(
     audio: bytes, content_type: str, settings: Settings, client: httpx.AsyncClient | None = None
 ) -> Transcript:
     if len(audio) < MIN_AUDIO_BYTES:
-        raise UnusableAudioError("Rekaman terlalu pendek. Tahan tombol selama kamu berbicara.")
+        raise UnusableAudioError("Rekaman terlalu pendek. Tahan tombol selama berbicara.")
     if len(audio) > MAX_AUDIO_BYTES:
-        raise UnusableAudioError("Rekaman terlalu panjang. Bagi ucapanmu menjadi beberapa giliran.")
+        raise UnusableAudioError("Rekaman terlalu panjang. Bagi ucapan menjadi beberapa giliran.")
     if not settings.GROQ_API_KEY:
         raise SpeechServiceError("GROQ_API_KEY belum diatur di backend.")
 

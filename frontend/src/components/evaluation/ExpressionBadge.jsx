@@ -11,7 +11,7 @@ export default function ExpressionBadge({ expression, tone = 'light', iconOnly =
     <span className="inline-flex items-center gap-1.5 font-semibold" title="Perkiraan tampilan wajah saat giliran ini, bukan emosi yang dirasakan.">
       {tone === 'light' ? (
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: `${EXPRESSION_COLOR[expression]}33` }}>
-          <span className="material-symbols-outlined !text-[18px] text-[#1e1a34]" aria-hidden="true">{EXPRESSION_ICON[expression]}</span>
+          <span className="material-symbols-outlined !text-[18px] text-ink" aria-hidden="true">{EXPRESSION_ICON[expression]}</span>
         </span>
       ) : (
         <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">{EXPRESSION_ICON[expression]}</span>

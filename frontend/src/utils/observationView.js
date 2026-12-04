@@ -55,19 +55,25 @@ export const expressionByTurn = (face) =>
   Object.fromEntries((face?.turns ?? []).filter((r) => r.enough && r.expression).map((r) => [r.turn_no, { expression: r.expression, score: r.score }]))
 
 const VOICE_PARTS = [['rate_ratio', 'kecepatan'], ['pitch_ratio', 'nada'], ['energy_ratio', 'kekuatan']]
+const VOICE_WORDS = { rate_ratio: ['lebih cepat', 'lebih lambat'], pitch_ratio: ['lebih tinggi', 'lebih rendah'], energy_ratio: ['lebih kuat', 'lebih pelan'] }
+
+/** Rasio terhadap rata-rata sesi sebagai persen, mis. '30% lebih cepat'; null bila membulat ke 0%. Deskriptif saja (Rubrik 2.6). */
+export function percentFromAverage(ratio, key) {
+  const percent = Math.round((ratio - 1) * 100)
+  return percent === 0 ? null : `${Math.abs(percent)}% ${VOICE_WORDS[key][percent > 0 ? 0 : 1]}`
+}
 
 // Satu definisi pembulatan rasio untuk seluruh tampilan suara: satu desimal (0,95 -> 1,0; 1,04 -> 1,0; 1,05 -> 1,1).
 const round1 = (v) => Math.round(v * 10) / 10
-const fmt = (v) => round1(v).toLocaleString('id-ID', { maximumFractionDigits: 1 })
-/** Rasio yang tertulis "sekitar 1 kali" (membulat ke 1,0); tidak menambah informasi, jadi tidak disebut. */
+/** Rasio yang membulat ke 1,0 (selisih sekitar 5% ke bawah); tidak menambah informasi, jadi tidak disebut. */
 const isAboutOne = (v) => round1(v) === 1
 
-/** Ringkasan suara per giliran terukur: { turn_no: 'kecepatan sekitar 1,3 kali · nada sekitar 1,1 kali rata-rata sesi' }. Ukuran sekitar 1 kali dilewati; tanpa ukuran tersisa, tidak ada entri. */
+/** Ringkasan suara per giliran terukur: { turn_no: 'kecepatan 30% lebih cepat · nada 10% lebih tinggi dari rata-rata sesi' }. Ukuran sekitar rata-rata dilewati; tanpa ukuran tersisa, tidak ada entri. */
 export function voiceByTurn(vocal) {
   const out = {}
   for (const r of vocal?.turns ?? []) {
-    const parts = VOICE_PARTS.filter(([k]) => r.usable && r[k] != null && !isAboutOne(r[k])).map(([k, name]) => `${name} sekitar ${fmt(r[k])} kali`)
-    if (parts.length) out[r.turn_no] = `${parts.join(' · ')} rata-rata sesi`
+    const parts = VOICE_PARTS.filter(([k]) => r.usable && r[k] != null && !isAboutOne(r[k])).map(([k, name]) => `${name} ${percentFromAverage(r[k], k)}`)
+    if (parts.length) out[r.turn_no] = `${parts.join(' · ')} dari rata-rata sesi`
   }
   return out
 }
@@ -152,19 +158,19 @@ export function standoutTurns({ vocalRows, faceTurns, turns, max = MAX_STANDOUT_
     .sort((a, b) => a.turn.turn_no - b.turn.turn_no)
 }
 
-const times = (v) => `sekitar ${fmt(v)} kali`
+const comparedText = (v, key) => (isAboutOne(v) ? 'sekitar sama dengan rata-rata sesi' : `${percentFromAverage(v, key)} dari rata-rata sesi`)
 const VOICE_PHRASES = [
-  ['rate_ratio', (v) => `kecepatan bicara ${times(v)} rata-rata sesi`],
-  ['pitch_ratio', (v) => `nada ${times(v)} rata-rata sesi`],
-  ['energy_ratio', (v) => `kekuatan suara ${times(v)} rata-rata sesi`],
+  ['rate_ratio', 'kecepatan bicara'],
+  ['pitch_ratio', 'nada'],
+  ['energy_ratio', 'kekuatan suara'],
 ]
 
-/** Kalimat suara untuk satu giliran, mengikuti contoh Rubrik 2.6; null bila tidak ada rasio. */
+/** Kalimat suara untuk satu giliran, deskriptif seperti Rubrik 2.6 tetapi dalam persen; null bila tidak ada rasio. */
 export function voiceSentence(row) {
   const available = VOICE_PHRASES.filter(([k]) => row?.usable && row[k] != null)
-  // Ukuran yang tertulis "sekitar 1 kali" tidak menambah informasi; dilewati kecuali tidak ada yang lain (aturan penyajian).
+  // Ukuran yang sekitar rata-rata tidak menambah informasi; dilewati kecuali tidak ada yang lain (aturan penyajian).
   const notable = available.filter(([k]) => !isAboutOne(row[k]))
-  const parts = (notable.length ? notable : available).map(([k, text]) => text(row[k]))
+  const parts = (notable.length ? notable : available).map(([k, name]) => `${name} ${comparedText(row[k], k)}`)
   if (!parts.length) return null
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} dan ${parts.at(-1)}`
   return `Pada giliran ini, ${list}.`
@@ -179,7 +185,7 @@ const VOICE_SUMMARY = [
 /**
  * Kalimat ringkasan suara per ukuran: giliran konselor dengan rasio tertinggi dan terendah terhadap rata-ratanya sendiri.
  * Hanya giliran konselor yang terukur; ukuran dengan giliran terukur kurang dari minTurns tidak dibuatkan kalimat.
- * Ujung yang membulat ke 1,0 tidak disebut (aturan yang sama dengan voiceSentence); bila kedua ujung 1,0, atau tertinggi
+ * Ujung yang sekitar rata-rata tidak disebut (aturan yang sama dengan voiceSentence); bila kedua ujung 1,0, atau tertinggi
  * dan terendahnya sama setelah dibulatkan, ukuran itu dilewati. Deskriptif, tanpa penilaian.
  * labelOf(turn_no) -> label giliran (K03).
  */
@@ -195,11 +201,11 @@ export function voiceSummarySentences(vocalRows, turns, minTurns, labelOf = (n) 
     if (round1(high[key]) === round1(low[key])) continue
     const showHigh = !isAboutOne(high[key])
     const showLow = !isAboutOne(low[key])
-    const highText = `paling tinggi di ${labelOf(high.turn_no)} (sekitar ${fmt(high[key])} kali rata-rata sesi)`
-    const lowText = `paling rendah di ${labelOf(low.turn_no)} (sekitar ${fmt(low[key])} kali`
+    const highText = `paling tinggi di ${labelOf(high.turn_no)} (${percentFromAverage(high[key], key)} dari rata-rata sesi)`
+    const lowText = `paling rendah di ${labelOf(low.turn_no)} (${percentFromAverage(low[key], key)}`
     if (showHigh && showLow) sentences.push(`${subject} ${highText} dan ${lowText}).`)
     else if (showHigh) sentences.push(`${subject} ${highText}.`)
-    else if (showLow) sentences.push(`${subject} ${lowText} rata-rata sesi).`)
+    else if (showLow) sentences.push(`${subject} ${lowText} dari rata-rata sesi).`)
   }
   return sentences
 }
