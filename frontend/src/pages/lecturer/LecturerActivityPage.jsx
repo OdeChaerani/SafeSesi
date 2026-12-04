@@ -10,7 +10,7 @@ import { formatDateTime } from '../../utils/format'
 import { activityRows, completedStudents, filterActivityRows, formatMeasure, PROGRESS_LABELS } from '../../utils/lecturer'
 import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
-import PageHeader from '../../components/ui/PageHeader'
+import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
 
 const HEADERS = ['Mahasiswa', 'Status', 'Selesai', 'Evaluasi', 'R:Q', '%CR', 'Tinjauan']
@@ -65,7 +65,7 @@ export default function LecturerActivityPage() {
     if (data === undefined) {
       if (!error) return <LoadingText>Memuat latihan...</LoadingText>
       if (error.status === 403 || error.status === 404) {
-        return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang kamu ampu.</EmptyState>
+        return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang diampu.</EmptyState>
       }
       return <ErrorState message={`Latihan belum bisa dimuat. ${error.message}`} onRetry={reload} />
     }
@@ -76,15 +76,26 @@ export default function LecturerActivityPage() {
     const shown = filterActivityRows(rows, search, filter)
     return (
       <>
-        <PageHeader title={scenario.title}>
-          {klass.class_info.name} · {scenario.due_at ? `Tenggat ${formatDateTime(scenario.due_at)}${scenario.lock_after_due ? ' (dikunci)' : ''}` : 'Tanpa tenggat'} ·{' '}
-          {completedStudents(klass.students, scenario.id)} dari {klass.students.length} mahasiswa selesai
-        </PageHeader>
+        <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+          <HeroBand
+            media={
+              <span className="w-16 h-16 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
+                <span className="material-symbols-outlined !text-[32px]" aria-hidden="true">assignment</span>
+              </span>
+            }
+          >
+            <h1 className="text-xl md:text-2xl font-bold font-display text-ink break-words">{scenario.title}</h1>
+            <p className="text-xs text-slate-700">
+              {klass.class_info.name} · {scenario.due_at ? `Tenggat ${formatDateTime(scenario.due_at)}${scenario.lock_after_due ? ' (dikunci)' : ''}` : 'Tanpa tenggat'} ·{' '}
+              {completedStudents(klass.students, scenario.id)} dari {klass.students.length} mahasiswa selesai
+            </p>
+          </HeroBand>
+        </Panel>
 
         <Panel round="2xl" >
           <div role="search" className="flex flex-col md:flex-row gap-2 p-3 border-b border-slate-100">
             <SearchInput className="flex-1" value={search} onChange={(v) => update('cari', v)} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
-            <Select value={filter} onChange={(e) => update('filter', e.target.value)} aria-label="Filter mahasiswa">
+            <Select className="!h-11 !rounded-full" value={filter} onChange={(e) => update('filter', e.target.value)} aria-label="Filter mahasiswa">
               <option value="">Semua mahasiswa</option>
               <option value="pending">Perlu tinjauan</option>
               <option value="incomplete">Evaluasi belum selesai</option>
@@ -110,7 +121,7 @@ export default function LecturerActivityPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
-      <BackLink to={`/dosen/kelas/${classId}`}>Daftar latihan</BackLink>
+      <BackLink to={`/dosen/kelas/${classId}`} />
       {body()}
     </div>
   )

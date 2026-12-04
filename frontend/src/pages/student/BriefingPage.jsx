@@ -6,10 +6,12 @@ import DeviceCheckModal from '../../components/briefing/DeviceCheckModal'
 import PreviousSessionNotes from '../../components/briefing/PreviousSessionNotes'
 import ResumeSessionCard from '../../components/briefing/ResumeSessionCard'
 import SessionActionCard from '../../components/briefing/SessionActionCard'
+import SessionSteps from '../../components/briefing/SessionSteps'
 import { ErrorState } from '../../components/dashboard/SectionState'
 import Button from '../../components/ui/Button'
 import Collapse from '../../components/ui/Collapse'
 import Toasts from '../../components/ui/Toasts'
+import useBack from '../../hooks/useBack'
 import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
 import { getClasses } from '../../services/classes'
@@ -21,7 +23,7 @@ const isId = (value) => /^[1-9]\d{0,17}$/.test(value)
 
 function InvalidAddress({ message, onBack }) {
   return (
-    <div role="alert" className="bg-white rounded-2xl p-8 flex flex-col items-center text-center gap-3">
+    <div role="alert" className="bg-white border border-slate-200 rounded-2xl p-8 flex flex-col items-center text-center gap-3">
       <span className="material-symbols-outlined text-[32px] text-rose-700" aria-hidden="true">error</span>
       <h1 className="text-base font-bold text-ink">Briefing tidak bisa dibuka</h1>
       <p className="text-sm text-slate-600 max-w-md">{message}</p>
@@ -37,12 +39,12 @@ function Skeleton() {
       <span className="ss-skeleton block h-4 w-48 rounded" />
       <span className="ss-skeleton block h-7 w-80 max-w-full rounded" />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 h-72 bg-white rounded-2xl p-6 space-y-4">
+        <div className="lg:col-span-7 h-72 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
           <span className="ss-skeleton block h-14 w-2/3 rounded-xl" />
           <span className="ss-skeleton block h-20 rounded-xl" />
           <span className="ss-skeleton block h-16 rounded-xl" />
         </div>
-        <div className="lg:col-span-5 h-72 bg-white rounded-2xl p-5 space-y-3">
+        <div className="lg:col-span-5 h-72 bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
           <span className="ss-skeleton block h-14 rounded-xl" />
           <span className="ss-skeleton block h-14 rounded-xl" />
           <span className="ss-skeleton block h-11 rounded-xl" />
@@ -56,7 +58,8 @@ function Skeleton() {
 function Briefing({ scenarioId, classId, resumeId }) {
   const navigate = useNavigate()
   // Katalog masih mengirim pilihan awal lewat state navigasi; data skenario selalu dari server.
-  const preset = useLocation().state?.scenario
+  const location = useLocation()
+  const preset = location.state?.scenario
   const [chosenMode, setChosenMode] = useState(preset?.mode === 'continue' ? 'continue' : 'new')
   const [chosenParent, setChosenParent] = useState(preset?.parentSessionId ?? null)
   const [isStarting, setIsStarting] = useState(false)
@@ -74,7 +77,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
     } catch (err) {
       if (!classId || err.status !== 403) throw err
       throw new Error(
-        'Kamu tidak punya akses ke skenario ini lewat kelas tersebut, misalnya karena sudah tidak terdaftar di kelas atau skenarionya tidak lagi ditugaskan. Riwayat sesimu tetap bisa dibuka.',
+        'Akses tidak tersedia ke skenario ini lewat kelas tersebut, misalnya karena sudah tidak terdaftar di kelas atau skenarionya tidak lagi ditugaskan. Riwayat sesi tetap bisa dibuka.',
         { cause: err },
       )
     }
@@ -90,7 +93,12 @@ function Briefing({ scenarioId, classId, resumeId }) {
   }, [scenarioId, classId])
   const history = useRequest(loadHistory)
 
-  const goBack = () => navigate(classId ? '/beranda' : '/latihan-mandiri')
+  const goBack = useBack(classId ? '/beranda' : '/latihan-mandiri')
+  // Pilihan "Lanjutkan" disimpan di riwayat browser agar tetap sama saat kembali dari evaluasi.
+  const openFeedback = (id) => {
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: { scenario: { mode: 'continue', parentSessionId: id } } })
+    navigate(`/evaluasi/${id}`)
+  }
 
   if (briefing.data === undefined) {
     if (!briefing.error) return <Skeleton />
@@ -161,11 +169,14 @@ function Briefing({ scenarioId, classId, resumeId }) {
                 <PreviousSessionNotes
                   sessionId={parentId}
                   sessionLabel={`Percobaan ${parent.attempt} · Sesi ${parent.number}`}
-                  onOpenFeedback={(id) => navigate(`/evaluasi/${id}`)}
+                  onOpenFeedback={openFeedback}
                 />
               )}
             </div>
           </Collapse>
+          <div className="mt-3">
+            <SessionSteps />
+          </div>
         </div>
 
         <div className="lg:col-span-4">

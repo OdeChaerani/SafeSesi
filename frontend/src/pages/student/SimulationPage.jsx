@@ -12,6 +12,7 @@ import { flushFaceObservations } from '../../hooks/useFaceObservation'
 import { endSession, getSession, sendTurn } from '../../services/sessions'
 import { getClientAudio } from '../../services/speech'
 import Panel from '../../components/ui/Panel'
+import TopBar from '../../components/layout/TopBar'
 import CloseButton from '../../components/ui/CloseButton'
 
 const formatTimestamp = (totalSecs) => {
@@ -30,8 +31,12 @@ const toMessages = (session, counselorName) =>
     isTyped: t.input_mode === 'text',
   }))
 
+// Layar di luar ruang simulasi (memuat, gagal, selesai): bingkai dan latarnya sama dengan halaman mahasiswa lain.
 const Screen = ({ children }) => (
-  <div className="w-full min-h-screen flex flex-col items-center justify-center gap-3 bg-room p-4">{children}</div>
+  <div className="ss-app ss-light w-full min-h-screen flex flex-col text-ink">
+    <TopBar />
+    <div className="flex-1 flex flex-col items-center justify-center gap-3 p-4">{children}</div>
+  </div>
 )
 
 export default function SimulationPage({ user }) {
@@ -71,21 +76,21 @@ function SimulationSession({ sessionId, user }) {
     return (
       <Screen>
         <Panel round="2xl" className="p-6 md:p-8 flex flex-col items-center text-center gap-3 max-w-md">
-          <div className="w-12 h-12 rounded-xl bg-brand-soft text-brand flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-brand-line text-brand flex items-center justify-center">
             <span className="material-symbols-outlined text-[28px]" aria-hidden="true">task_alt</span>
           </div>
-          <h1 className="text-lg md:text-xl text-ink font-bold">
+          <h1 className="text-lg md:text-xl text-ink font-bold font-display">
             {endedHere ? 'Sesi telah diakhiri' : 'Sesi ini sudah selesai'}
           </h1>
           <p className="text-xs md:text-sm text-slate-500">
-            Kamu bisa melihat hasil evaluasi sesi ini atau kembali ke {isClass ? 'beranda' : 'katalog latihan'}.
+            Lihat evaluasi sesi ini atau kembali ke {isClass ? 'beranda' : 'katalog latihan'}.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mt-2">
             <Button variant="outline" onClick={() => navigate(isClass ? '/beranda' : '/latihan-mandiri')}>
               {isClass ? 'Kembali ke beranda' : 'Kembali ke katalog'}
             </Button>
-            <Button icon="analytics" onClick={() => navigate(`/evaluasi/${sessionId}`)}>
-              Lihat Hasil Evaluasi
+            <Button icon="analytics" onClick={() => navigate(`/evaluasi/${sessionId}`, { replace: true })}>
+              Lihat evaluasi
             </Button>
           </div>
         </Panel>
@@ -295,7 +300,7 @@ function SimulationRoom({ session, user, onEnded }) {
   }
 
   return (
-    <div className="w-full h-screen flex flex-col bg-room text-ink overflow-hidden select-none">
+    <div className="ss-app w-full h-screen flex flex-col bg-room text-ink overflow-hidden">
       {/* 1. Header Bar: Navbar Putih dengan Timer di samping tombol Akhiri Sesi */}
       <SimulationHeader
         scenarioTitle={scenario.title}
@@ -306,7 +311,7 @@ function SimulationRoom({ session, user, onEnded }) {
       />
 
       {/* 2. Workspace Area (tema terang) */}
-      <div className="flex-1 flex flex-col md:flex-row relative w-full h-[calc(100vh-56px)] overflow-hidden bg-room">
+      <div className="-mt-4 flex-1 flex flex-col md:flex-row relative w-full h-[calc(100vh-40px)] overflow-hidden bg-room">
         {/* Central Stage */}
         <VirtualClientStage
           client={clientInfo}

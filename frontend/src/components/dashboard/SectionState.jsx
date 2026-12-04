@@ -15,7 +15,7 @@ export function ErrorState({ message, onRetry }) {
 /** Keadaan kosong yang jujur, dengan satu aksi lanjutan opsional. */
 export function EmptyState({ icon, title, children, action }) {
   return (
-    <div className="ss-fade-in flex flex-col items-center text-center gap-2 p-8 bg-white rounded-2xl border border-slate-100">
+    <div className="ss-fade-in flex flex-col items-center text-center gap-2 p-8 bg-white rounded-2xl border border-slate-200">
       <span className="w-12 h-12 rounded-2xl bg-brand-soft text-brand flex items-center justify-center">
         <span className="material-symbols-outlined text-[26px]" aria-hidden="true">{icon}</span>
       </span>
@@ -26,7 +26,7 @@ export function EmptyState({ icon, title, children, action }) {
   )
 }
 
-/** Teks pemuatan di atas latar ungu. */
+/** Teks pemuatan di atas latar halaman. */
 export function LoadingText({ children }) {
-  return <p role="status" className="text-sm text-brand-on">{children}</p>
+  return <p role="status" className="text-sm text-onpage-muted">{children}</p>
 }

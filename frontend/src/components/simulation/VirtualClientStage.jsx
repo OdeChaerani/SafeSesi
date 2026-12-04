@@ -63,13 +63,13 @@ export default function VirtualClientStage({
 
   return (
     <div
-      className="flex-1 flex flex-col items-center justify-between p-4 md:p-6 relative overflow-hidden select-none"
+      className="flex-1 flex flex-col items-center justify-between p-4 md:p-6 relative overflow-hidden"
       // Latar dan meja dipotong dengan cara yang sama (cover, rata bawah) agar posisinya tetap sejajar.
       style={{ background: `url(${roomImage}) center bottom / cover no-repeat, #f4efe7` }}
     >
 
       {/* Kiri atas: Info Klien & Kamera; kanan atas: Transkrip (semua berupa dropdown) */}
-      <div className="absolute top-4 left-4 z-30 flex items-center gap-2">
+      <div className="absolute top-8 left-4 z-30 flex items-center gap-2">
         <ToolbarDropdown
           icon="badge"
           label="Info Klien"
@@ -107,43 +107,43 @@ export default function VirtualClientStage({
         <div className="hidden md:block">
           <ToolbarDropdown
             icon={isCamActive ? 'videocam' : 'videocam_off'}
-            label="Kamera Anda"
+            label="Kamera"
             open={openPanel === 'cam'}
             onToggle={() => togglePanel('cam')}
             width="w-52"
             keepMounted // kamera tetap menyala saat dropdown ditutup (untuk pengamatan ekspresi)
             indicator={<span className={`w-1.5 h-1.5 rounded-full ${isCamActive ? 'bg-emerald-500' : 'bg-slate-300'}`} />}
           >
-          {/* Video Preview Box: hanya pratinjau, tidak direkam */}
-          <div className="w-full h-28 rounded-lg bg-slate-100 flex items-center justify-center relative overflow-hidden mb-2">
+          {/* Pratinjau saja, tidak direkam. */}
+          <div className="w-full h-32 rounded-xl bg-slate-100 flex items-center justify-center relative overflow-hidden">
             {isCamActive ? (
               <CameraPreview onCamera={setCamera} />
             ) : (
-              <span className="material-symbols-outlined text-lg text-slate-400">
+              <span className="material-symbols-outlined text-lg text-slate-400" aria-hidden="true">
                 videocam_off
               </span>
             )}
           </div>
-
-          {/* Camera Toggle Button */}
           <button
             type="button"
             onClick={() => setIsCamActive((prev) => !prev)}
-            className="w-full bg-slate-100 hover:bg-slate-200 text-ink py-1 px-2 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer border border-slate-200/60"
+            aria-label={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'}
+            title={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'}
+            className="mt-2 mx-auto w-9 h-9 rounded-full bg-white text-brand border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <span className="material-symbols-outlined text-xs text-accent">
+            <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
               {isCamActive ? 'videocam' : 'videocam_off'}
             </span>
-            <span>{isCamActive ? 'Kamera Aktif' : 'Kamera Mati'}</span>
           </button>
-          <p aria-live="polite" className="mt-1.5 text-[10px] leading-snug text-slate-500">
+          {/* Keterangan hanya tampil bila pengamatan gagal; keadaan lain tetap dibacakan pembaca layar. */}
+          <p aria-live="polite" className={faceStatus === 'error' ? 'mt-1.5 text-[10px] leading-snug text-slate-500' : 'sr-only'}>
             {FACE_STATUS_TEXT[faceStatus]}
           </p>
           </ToolbarDropdown>
         </div>
       </div>
 
-      <div className="absolute top-4 right-4 z-30">
+      <div className="absolute top-8 right-4 z-30">
         <ToolbarDropdown
           icon="forum"
           label="Transkrip"
@@ -193,7 +193,7 @@ export default function VirtualClientStage({
       <div className="relative w-full max-w-xl z-20 pb-3 px-4">
         <form
           onSubmit={handleSubmit}
-          className={`flex items-center gap-2 bg-white border border-slate-100 rounded-2xl p-1.5 shadow-2xl ${TEXT_INPUT ? '' : 'w-fit ml-auto mr-auto'}`}
+          className={`flex items-center gap-2 bg-white border border-slate-200 rounded-full p-1.5 shadow-lg ${TEXT_INPUT ? '' : 'w-fit ml-auto mr-auto'}`}
         >
           {TEXT_INPUT && (
             <input
@@ -208,7 +208,7 @@ export default function VirtualClientStage({
               disabled={isProcessing}
               aria-label="Respons konselor"
               placeholder={voiceStatus?.message ?? 'Ketik respons atau tekan mikrofon…'}
-              className="flex-1 min-w-0 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-xs md:text-sm text-ink placeholder-slate-400 focus:outline-none focus:border-accent focus:bg-white transition"
+              className="flex-1 min-w-0 h-11 bg-slate-50 border border-slate-200 rounded-full px-4 text-xs md:text-sm text-ink placeholder-slate-400 focus:outline-none focus:border-accent focus:bg-white transition"
             />
           )}
           <VoiceInput
@@ -230,7 +230,7 @@ export default function VirtualClientStage({
             type="submit"
             disabled={!canSend}
             aria-label="Kirim respons"
-            className="px-3.5 h-11 rounded-xl bg-accent hover:bg-accent-light disabled:opacity-50 disabled:cursor-not-allowed text-brand font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
+            className="justify-center w-11 h-11 rounded-full bg-accent hover:bg-accent-light disabled:opacity-50 disabled:cursor-not-allowed text-brand font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-base">send</span>
           </button>}

@@ -5,12 +5,7 @@ import { ErrorState } from '../dashboard/SectionState'
 import Button from '../ui/Button'
 import Panel from '../ui/Panel'
 
-const FEEDBACK_LABEL = {
-  none: 'Minta evaluasi sesi itu',
-  running: 'Lihat proses evaluasi',
-  completed: 'Lihat umpan balik',
-  failed: 'Jalankan ulang evaluasi',
-}
+const DOTS = ['bg-brand-line', 'bg-cream', 'bg-pink-soft']
 
 /** Catatan topik (hanya yang terisi, disaring backend) dari sesi yang akan dilanjutkan. */
 export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFeedback }) {
@@ -23,7 +18,7 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
   } else if (isLoading) {
     // Catatan sesi lain tidak boleh terlihat saat pilihan baru sedang dimuat.
     content = (
-      <div role="status" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div role="status" className="flex flex-col gap-2">
         <span className="sr-only">Memuat catatan sesi sebelumnya</span>
         {[0, 1].map((key) => (
           <span key={key} className="ss-skeleton block h-16 rounded-xl" />
@@ -34,15 +29,16 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
     content = <p className="text-xs text-slate-600">Belum ada catatan pembahasan dari sesi ini.</p>
   } else {
     content = (
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <ul className="divide-y divide-slate-100">
         {data.topics.map((topic, index) => (
-          <li
-            key={topic.name}
-            className="ss-fade-up p-2.5 rounded-lg border border-slate-200 bg-slate-50"
-            style={{ animationDelay: `${index * 60}ms` }}
-          >
-            <h3 className="text-xs font-bold text-ink break-words">{topic.name}</h3>
-            <p className="text-[11px] text-slate-700 leading-relaxed mt-0.5">{topic.description}</p>
+          <li key={topic.name} className="ss-fade-up flex gap-3 py-3 first:pt-0 last:pb-0" style={{ animationDelay: `${index * 60}ms` }}>
+            <span className={`w-8 h-8 shrink-0 rounded-full text-ink flex items-center justify-center ${DOTS[index % DOTS.length]}`}>
+              <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">sticky_note_2</span>
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-ink break-words">{topic.name}</h3>
+              <p className="text-xs text-slate-700 leading-relaxed mt-0.5 break-words">{topic.description}</p>
+            </div>
           </li>
         ))}
       </ul>
@@ -50,19 +46,14 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
   }
 
   return (
-    <Panel as="section" aria-labelledby="catatan-sebelumnya" className="p-4 flex flex-col gap-2.5">
-      <h2 id="catatan-sebelumnya" className="text-xs font-bold text-ink">Catatan dari {sessionLabel}</h2>
-      {content}
-      <div className="flex flex-wrap gap-2 pt-1">
-        {!isLoading && !error && (
-          <Button variant="outline" size="sm" icon="assessment" className="min-h-9" onClick={() => onOpenFeedback(sessionId)}>
-            {FEEDBACK_LABEL[data.evaluation_status]}
-          </Button>
-        )}
-        <Button variant="outline" size="sm" icon="description" className="min-h-9" disabled title="Halaman transkrip segera hadir">
-          Transkrip (segera hadir)
+    <Panel as="section" round="2xl" aria-labelledby="catatan-sebelumnya" className="p-5 flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="catatan-sebelumnya" className="text-base font-bold font-display text-ink">Catatan dari {sessionLabel}</h2>
+        <Button variant="outline" size="sm" icon="assessment" className="min-h-9" onClick={() => onOpenFeedback(sessionId)}>
+          Lihat evaluasi
         </Button>
       </div>
+      {content}
     </Panel>
   )
 }

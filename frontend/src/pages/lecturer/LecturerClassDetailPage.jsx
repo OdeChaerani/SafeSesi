@@ -11,8 +11,10 @@ import ScenarioCardBase from '../../components/ui/ScenarioCardBase'
 import { useRequest } from '../../hooks/useRequest'
 import { getLecturerClass, removeAssignment } from '../../services/lecturer'
 import { completedStudents } from '../../utils/lecturer'
+import { sortByDue } from '../../utils/dueDate'
+import DueSortSelect from '../../components/ui/DueSortSelect'
 import SearchInput from '../../components/ui/SearchInput'
-import PageHeader from '../../components/ui/PageHeader'
+import HeroBand from '../../components/ui/HeroBand'
 import Tabs from '../../components/ui/Tabs'
 import Panel from '../../components/ui/Panel'
 
@@ -28,6 +30,10 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
   const preselect = params.get('tambah')
   const [dialog, setDialog] = useState(() => (preselect ? {} : null))
   const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [order, setOrder] = useState('dekat')
+  const needle = search.trim().toLowerCase()
+  const shown = sortByDue(scenarios.filter((s) => !needle || `${s.title} ${s.client_name ?? ''}`.toLowerCase().includes(needle)), order)
   const close = () => {
     setDialog(null)
     if (preselect) setParams({}, { replace: true })
@@ -56,11 +62,17 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
   }
   return (
     <>
-      <div className="flex justify-end">{addButton}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput className="flex-1 min-w-[14rem]" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari latihan" />
+        <DueSortSelect value={order} onChange={setOrder} label="Urutkan latihan" />
+        {addButton}
+      </div>
+      <p aria-live="polite" className="sr-only">{shown.length} latihan ditampilkan</p>
+      {shown.length === 0 && <p className="text-sm text-onpage-muted">Tidak ada latihan yang cocok.</p>}
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-800">{error}</p>}
       {modal}
     <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      {scenarios.map((sc, index) => (
+      {shown.map((sc, index) => (
         <ScenarioCardBase
           key={sc.id}
           scenario={sc}
@@ -142,26 +154,38 @@ export default function LecturerClassDetailPage() {
     if (data === undefined) {
       if (!error) return <LoadingText>Memuat kelas...</LoadingText>
       if (error.status === 403 || error.status === 404) {
-        return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang kamu ampu.</EmptyState>
+        return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang diampu.</EmptyState>
       }
       return <ErrorState message={`Kelas belum bisa dimuat. ${error.message}`} onRetry={reload} />
     }
     const info = data.class_info
     return (
       <>
-        <PageHeader title={info.name} eyebrow={info.academic_year} />
+        <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+          <HeroBand
+            media={
+              <span className="w-16 h-16 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
+                <span className="material-symbols-outlined !text-[32px]" aria-hidden="true">school</span>
+              </span>
+            }
+            action={<Badge variant="neutral" size="md" icon="calendar_month">{info.academic_year}</Badge>}
+          >
+            <h1 className="text-xl md:text-2xl font-bold font-display text-ink break-words">{info.name}</h1>
+            <p className="text-xs text-slate-700">Atur latihan, tenggat, dan lihat kemajuan mahasiswa.</p>
+          </HeroBand>
+        </Panel>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <InfoCard icon="group" label="Mahasiswa">{info.student_count}</InfoCard>
-          <InfoCard icon="assignment" label="Latihan">{info.scenario_count}</InfoCard>
+          <InfoCard icon="assignment" tone="cream" label="Latihan">{info.scenario_count}</InfoCard>
           <InfoCard icon="task_alt" label="Pengerjaan selesai">{info.completed_pairs} <span className="text-xs font-semibold text-slate-500">/ {info.total_pairs}</span></InfoCard>
-          <InfoCard icon="rate_review" label="Perlu tinjauan">{info.pending_review_count}</InfoCard>
+          <InfoCard icon="rate_review" tone="pink" label="Perlu tinjauan">{info.pending_review_count}</InfoCard>
         </div>
         <Tabs
           items={TABS}
           value={tab}
           onChange={(id) => setParams(id === 'latihan' ? {} : { tab: id }, { replace: true })}
           label="Isi kelas"
-          className="bg-white rounded-xl shadow-xs border border-slate-100 w-fit"
+          className="bg-white rounded-full border border-slate-200 w-fit"
         />
         {tab === 'latihan' ? (
           <ExercisesTab classId={info.id} scenarios={data.scenarios} students={data.students} onChanged={reload} />
@@ -174,7 +198,7 @@ export default function LecturerClassDetailPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
-      <BackLink to="/dosen/kelas">Semua kelas</BackLink>
+      <BackLink to="/dosen/kelas" />
       {body()}
     </div>
   )

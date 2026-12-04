@@ -61,11 +61,11 @@ export default function ReviewPanel({ sessionId, reviews, onChanged }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-ink">Tinjauan dosen</h2>
         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${mine ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
-          {mine ? `Sudah kamu tinjau · ${formatDateTime(mine.reviewed_at)}` : 'Belum kamu tinjau'}
+          {mine ? `Sudah ditinjau · ${formatDateTime(mine.reviewed_at)}` : 'Belum ditinjau'}
         </span>
       </div>
       <label htmlFor="catatan-dosen" className="text-xs text-slate-700">
-        Catatan (opsional). Terlihat oleh mahasiswa beserta namamu.
+        Catatan (opsional). Terlihat oleh mahasiswa beserta nama peninjau.
       </label>
       <textarea
         id="catatan-dosen"

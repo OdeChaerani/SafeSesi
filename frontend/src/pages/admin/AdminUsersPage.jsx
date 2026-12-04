@@ -18,7 +18,7 @@ const HIGHLIGHT_MS = 3000
 function Notice({ icon, title, children, action }) {
   return (
     <div className="ss-fade-in flex flex-col items-center text-center gap-2 px-6 py-14">
-      <span className="w-14 h-14 rounded-2xl bg-brand-soft text-brand flex items-center justify-center">
+      <span className="w-14 h-14 rounded-full bg-brand-line text-ink flex items-center justify-center">
         <span className="material-symbols-outlined text-[30px]" aria-hidden="true">{icon}</span>
       </span>
       <h2 className="text-base font-bold text-ink">{title}</h2>
@@ -185,9 +185,9 @@ export default function AdminUsersPage({ user }) {
         <Notice
           icon="search_off"
           title="Tidak ada pengguna yang cocok"
-          action={<Button className="min-h-10 mt-1" onClick={clearFilters}>Hapus pencarian dan saringan</Button>}
+          action={<Button className="min-h-10 mt-1" onClick={clearFilters}>Hapus pencarian dan filter</Button>}
         >
-          Coba kata kunci lain atau longgarkan saringannya.
+          Coba kata kunci lain atau longgarkan filternya.
         </Notice>
       )
     } else {
@@ -213,7 +213,7 @@ export default function AdminUsersPage({ user }) {
         <PageHeader
           title="Pengguna"
           action={
-            <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10 focus-visible:!ring-white focus-visible:!ring-offset-brand">
+            <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10">
               Tambah
             </Button>
           }
@@ -225,29 +225,29 @@ export default function AdminUsersPage({ user }) {
           <OneTimeLinkCard key={link.id} link={link} onDismiss={() => setLinks((prev) => prev.filter((item) => item.id !== link.id))} />
         ))}
 
-        <Panel round="2xl" >
-          <div role="search" className="flex flex-col md:flex-row gap-2 p-3">
+        <div role="search" className="flex flex-col md:flex-row gap-2">
             <SearchInput className="flex-1" value={searchText} onChange={onSearch} pending={isPending} placeholder="Cari nama, email, NPM, atau NIP" label="Cari pengguna" />
-            <Select value={filters.role} onChange={(e) => setFilter('role', e.target.value)} aria-label="Saring menurut role">
+            <Select className="!h-11 !rounded-full" value={filters.role} onChange={(e) => setFilter('role', e.target.value)} aria-label="Filter menurut role">
               <option value="">Semua role</option>
               <option value="student">Mahasiswa</option>
               <option value="lecturer">Dosen Praktikum</option>
               <option value="admin">Administrator</option>
             </Select>
-            <Select value={filters.status} onChange={(e) => setFilter('status', e.target.value)} aria-label="Saring menurut status">
+            <Select className="!h-11 !rounded-full" value={filters.status} onChange={(e) => setFilter('status', e.target.value)} aria-label="Filter menurut status">
               <option value="">Semua status</option>
               <option value="aktif">Aktif</option>
               <option value="menunggu">Menunggu</option>
               <option value="kedaluwarsa">Kedaluwarsa</option>
             </Select>
-          </div>
+        </div>
 
+        <Panel round="2xl" className="overflow-hidden">
           <p aria-live="polite" className="sr-only">
             {isPending ? 'Memuat daftar pengguna' : data ? `${data.total} pengguna ditemukan` : ''}
           </p>
 
           {data && error && (
-            <div role="alert" className="mx-4 mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex flex-wrap items-center justify-between gap-2">
+            <div role="alert" className="m-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex flex-wrap items-center justify-between gap-2">
               <span>{error} Yang tampil adalah hasil sebelumnya.</span>
               {retryButton}
             </div>

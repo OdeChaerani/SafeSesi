@@ -11,8 +11,8 @@ import SearchInput from '../ui/SearchInput'
 import Modal from '../ui/Modal'
 
 const SOURCES = [
-  { id: 'milik', label: 'Buatan saya', hint: 'Skenario yang kamu buat sendiri.', match: (s) => s.owned },
-  { id: 'katalog', label: 'Katalog umum', hint: 'Skenario umum di luar buatanmu. Mahasiswa juga bisa memakainya untuk latihan mandiri.', match: (s) => !s.owned },
+  { id: 'milik', label: 'Buatan saya', hint: 'Skenario buatan sendiri.', match: (s) => s.owned },
+  { id: 'katalog', label: 'Katalog umum', hint: 'Skenario umum di luar buatan sendiri. Mahasiswa juga bisa memakainya untuk latihan mandiri.', match: (s) => !s.owned },
 ]
 
 /** Profil klien dan ringkasan satu skenario. */
@@ -75,7 +75,7 @@ function ScenarioPicker({ classId, selected, onSelect, preselect }) {
             </button>
           ))}
         </div>
-        <SearchInput size="md" className="flex-1 min-w-40" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" />
+        <SearchInput className="flex-1 min-w-40" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" />
         {source === 'milik' && (
           <Button to={`/dosen/skenario/baru?kelas=${classId}`} variant="outline" size="sm" icon="add" className="min-h-10">Buat skenario baru</Button>
         )}
@@ -141,11 +141,11 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
   return (
     <Modal labelledBy="assignment-title" onClose={onClose} className="w-[min(44rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)]">
       <form onSubmit={submit} noValidate>
-        <div className="flex items-center gap-3 bg-brand text-white px-5 py-4">
+        <div className="flex items-center gap-3 bg-brand-line text-ink px-5 py-4">
           <span className="material-symbols-outlined !text-[26px] text-accent" aria-hidden="true">{assignment ? 'event' : 'assignment_add'}</span>
           <div className="min-w-0">
             <h2 id="assignment-title" className="text-base font-bold font-display">{assignment ? 'Ubah tenggat atau kunci' : 'Tambah latihan'}</h2>
-            <p className="text-[11px] text-brand-on">{assignment ? 'Berlaku untuk seluruh mahasiswa di kelas ini.' : 'Pilih skenario, lalu atur tenggatnya.'}</p>
+            <p className="text-[11px] text-slate-700">{assignment ? 'Berlaku untuk seluruh mahasiswa di kelas ini.' : 'Pilih skenario, lalu atur tenggatnya.'}</p>
           </div>
         </div>
         <div className="flex flex-col gap-3 p-4 sm:p-5">

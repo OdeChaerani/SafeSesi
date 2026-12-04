@@ -39,7 +39,7 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
     <>
       <p className="sm:hidden px-4 pb-2 text-[11px] text-slate-600">Geser tabel ke samping untuk melihat kolom lain.</p>
       <div
-        className="overflow-auto max-h-[calc(100vh-15rem)] min-h-60 rounded-b-2xl focus-visible:ring-2 focus-visible:ring-brand outline-none"
+        className="overflow-auto max-h-[calc(100vh-15rem)] min-h-60 rounded-2xl focus-visible:ring-2 focus-visible:ring-brand outline-none"
         tabIndex={0}
         role="region"
         aria-label="Tabel pengguna"
@@ -57,11 +57,11 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
           <thead>
             <tr>
               {COLUMNS.map((column) => (
-                <th key={column} scope="col" className="sticky top-0 z-10 bg-slate-100 px-3 h-9 text-xs font-bold text-slate-700">
+                <th key={column} scope="col" className="sticky top-0 z-10 bg-brand-soft px-4 h-11 text-xs font-bold text-brand">
                   {column}
                 </th>
               ))}
-              <th scope="col" className="sticky top-0 z-10 bg-slate-100">
+              <th scope="col" className="sticky top-0 z-10 bg-brand-soft">
                 <span className="sr-only">Aksi</span>
               </th>
             </tr>
@@ -97,7 +97,7 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
                 return (
                   <tr
                     key={user.id}
-                    className={`h-12 border-t border-slate-100 even:bg-slate-50/60 hover:bg-surface-container-low focus-within:bg-surface-container-low transition-colors ${
+                    className={`h-12 border-t border-slate-100 hover:bg-surface-container-low focus-within:bg-surface-container-low transition-colors ${
                       user.id === highlightId ? 'ss-flash' : ''
                     }`}
                   >

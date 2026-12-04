@@ -13,16 +13,16 @@ const MODES = [
 /** Pilihan dua tombol (radio asli, jadi bisa dipakai dengan panah keyboard). */
 function ModeSwitch({ mode, onChange, canContinue }) {
   return (
-    <fieldset className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100">
+    <fieldset className="grid grid-cols-2 gap-1 p-1 rounded-full bg-slate-100">
       <legend className="sr-only">Mode latihan</legend>
       {MODES.map(({ value, label }) => {
         const disabled = value === 'continue' && !canContinue
         return (
           <label
             key={value}
-            className={`min-h-8 flex items-center justify-center rounded-md text-xs font-bold transition focus-within:ring-2 focus-within:ring-brand ${
+            className={`min-h-8 flex items-center justify-center rounded-full text-xs font-bold transition focus-within:ring-2 focus-within:ring-brand ${
               disabled ? 'text-slate-400 cursor-not-allowed' : 'cursor-pointer'
-            } ${mode === value ? 'bg-white text-ink shadow-xs' : disabled ? '' : 'text-slate-600 hover:text-ink'}`}
+            } ${mode === value ? 'bg-brand text-white' : disabled ? '' : 'text-slate-600 hover:text-ink'}`}
           >
             <input
               type="radio"
@@ -103,8 +103,8 @@ export default function SessionActionCard({
   else if (!canContinue) hint = 'Belum ada sesi yang bisa dilanjutkan.'
 
   return (
-    <Panel as="section" aria-labelledby="mulai-latihan" className="ss-fade-up p-4 flex flex-col gap-2.5">
-      <h2 id="mulai-latihan" className="text-sm font-bold text-ink">Mulai latihan</h2>
+    <Panel as="section" round="2xl" aria-labelledby="mulai-latihan" className="ss-fade-up p-5 flex flex-col gap-3">
+      <h2 id="mulai-latihan" className="text-lg font-bold font-display text-ink">Mulai latihan</h2>
 
       {activeSessionId && (
         <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col gap-2">
@@ -130,7 +130,7 @@ export default function SessionActionCard({
 
       <PrivacyNote isClass={Boolean(className)} />
 
-      <Button size="sm" iconRight="play_arrow" loading={isStarting} onClick={onStart} className="hidden lg:inline-flex w-full min-h-9">
+      <Button size="sm" iconRight="play_arrow" loading={isStarting} onClick={onStart} className="hidden lg:inline-flex w-full min-h-11">
         {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
       </Button>
     </Panel>

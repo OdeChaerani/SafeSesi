@@ -9,8 +9,8 @@ export default function Tabs({ items, value, onChange, label, stretch = false, c
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`${stretch ? 'flex-1' : ''} min-w-max min-h-9 inline-flex items-center justify-center gap-1.5 px-4 text-xs rounded-lg cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
-            value === t.id ? 'bg-brand-soft text-ink font-bold' : 'text-slate-600 font-semibold hover:bg-slate-100 hover:text-ink'
+          className={`${stretch ? 'flex-1' : ''} min-w-max min-h-9 inline-flex items-center justify-center gap-1.5 px-4 text-xs rounded-full cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
+            value === t.id ? 'bg-brand text-white font-bold' : 'text-slate-600 font-semibold hover:bg-slate-100 hover:text-ink'
           }`}
         >
           {t.icon && <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">{t.icon}</span>}

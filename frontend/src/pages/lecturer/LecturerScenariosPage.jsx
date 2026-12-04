@@ -17,7 +17,7 @@ export default function LecturerScenariosPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
-      <PageHeader title="Skenario" action={createButton}>Skenario yang kamu buat.</PageHeader>
+      <PageHeader title="Skenario" action={createButton}>Skenario buatan sendiri untuk latihan kelas.</PageHeader>
 
       {data === undefined ? (
         error ? (
@@ -27,12 +27,12 @@ export default function LecturerScenariosPage() {
         )
       ) : data.length === 0 ? (
         <EmptyState icon="description" title="Belum ada skenario" action={createButton}>
-          Skenario buatanmu akan tampil di sini.
+          Skenario buatan sendiri akan tampil di sini.
         </EmptyState>
       ) : (
         <>
-          <SearchInput className="w-full sm:max-w-sm" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" inputClassName="!bg-white" />
-          {shown.length === 0 && <p className="text-sm text-brand-on">Tidak ada skenario yang cocok.</p>}
+          <SearchInput value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" />
+          {shown.length === 0 && <p className="text-sm text-onpage-muted">Tidak ada skenario yang cocok.</p>}
           <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {shown.map((s, index) => (
               <ScenarioCardBase

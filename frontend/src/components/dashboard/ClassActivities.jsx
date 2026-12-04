@@ -7,7 +7,7 @@ const gridClass = 'grid grid-cols-1 md:grid-cols-2 gap-4'
 
 function CardSkeleton() {
   return (
-    <div role="status" className="h-48 bg-white p-4 md:p-5 rounded-xl border border-slate-100 space-y-3">
+    <div role="status" className="h-48 bg-white p-4 md:p-5 rounded-xl border border-slate-200 space-y-3">
       <span className="sr-only">Memuat kegiatan kelas</span>
       <span className="ss-skeleton block h-4 w-24 rounded-full" />
       <span className="ss-skeleton block h-4 w-3/4 rounded" />
@@ -79,14 +79,14 @@ export default function ClassActivities({ classes, pending, onOpenBriefing }) {
           </div>
         )
       ) : allClasses.length === 0 ? (
-        <EmptyState icon="school" title="Kamu belum terdaftar di kelas">
-          Kegiatan kelas muncul di sini setelah akunmu dihubungkan ke sebuah kelas.
+        <EmptyState icon="school" title="Belum terdaftar di kelas">
+          Kegiatan kelas muncul di sini setelah akun dihubungkan ke sebuah kelas.
         </EmptyState>
       ) : data.length === 0 ? (
         <>
           <p className="flex items-center gap-1.5 text-xs text-slate-600">
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">task_alt</span>
-            Tidak ada latihan kelas yang perlu dikerjakan. Ringkasan kelasmu:
+            Tidak ada latihan kelas yang perlu dikerjakan. Ringkasan kelas:
           </p>
           <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {allClasses.map((klass, index) => (

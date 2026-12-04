@@ -96,13 +96,13 @@ function Persona({ persona }) {
   const avatar = persona.avatar_file
   return (
     <>
-      <div className="flex items-center gap-3 rounded-xl bg-brand text-white p-4">
+      <div className="flex items-center gap-3 rounded-2xl bg-brand-line text-ink p-4">
         <Avatar name={persona.name || '?'} src={avatar ? avatarThumb(avatar) : undefined} className="w-16 h-16 text-base" />
         <div className="min-w-0">
           <p className="text-base font-bold break-words">{persona.name || 'Nama belum diisi'}</p>
           <ul className="flex flex-wrap gap-1.5 mt-1.5">
             {chips.map(([icon, text]) => (
-              <li key={icon} className="flex items-center gap-1 rounded-lg bg-white/15 px-2 py-0.5 text-[11px] break-all">
+              <li key={icon} className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] break-all">
                 <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">{icon}</span>
                 {text}
               </li>

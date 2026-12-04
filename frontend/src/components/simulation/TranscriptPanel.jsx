@@ -12,7 +12,7 @@ export default function TranscriptPanel({ messages = [] }) {
 
   if (messages.length === 0) {
     return (
-      <div className="flex flex-col items-center text-center py-6 px-4 select-text">
+      <div className="flex flex-col items-center text-center py-6 px-4">
         <span className="material-symbols-outlined text-2xl text-accent mb-2">forum</span>
         <p className="text-xs font-bold mb-1">Transkrip masih kosong</p>
         <p className="text-[11px] leading-relaxed text-slate-500">
@@ -23,8 +23,7 @@ export default function TranscriptPanel({ messages = [] }) {
   }
 
   return (
-    // select-text: halaman simulasi memakai select-none, tapi teks transkrip harus bisa diblok & disalin.
-    <div ref={containerRef} className="max-h-[min(60vh,30rem)] overflow-y-auto flex flex-col gap-3 pr-1 select-text">
+    <div ref={containerRef} className="max-h-[min(60vh,30rem)] overflow-y-auto flex flex-col gap-3 pr-1">
       {messages.map((msg, index) => {
         const isCounselor = msg.sender === 'counselor'
         return (
@@ -39,8 +38,8 @@ export default function TranscriptPanel({ messages = [] }) {
             <div
               className={`max-w-[88%] px-3.5 py-2.5 text-xs md:text-[13px] leading-relaxed rounded-2xl border ${
                 isCounselor
-                  ? 'bg-brand border-brand text-white rounded-tr-xs'
-                  : 'bg-slate-50 border-slate-200 rounded-tl-xs'
+                  ? 'bg-brand-muted border-brand-muted text-white rounded-tr-xs'
+                  : 'bg-brand-soft border-brand-soft text-ink rounded-tl-xs'
               }`}
             >
               <span>{msg.text}</span>

@@ -7,7 +7,7 @@ export function ScenarioGridSkeleton() {
     <div role="status" className={gridClass}>
       <span className="sr-only">Memuat katalog skenario</span>
       {[0, 1, 2].map((key) => (
-        <div key={key} className="h-56 bg-white rounded-xl p-4 border border-slate-100 flex flex-col gap-3">
+        <div key={key} className="h-56 bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-3">
           <span className="ss-skeleton block h-4 w-24 rounded-full" />
           <span className="ss-skeleton block h-4 w-3/4 rounded" />
           <span className="ss-skeleton block h-9 rounded" />

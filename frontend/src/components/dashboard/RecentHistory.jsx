@@ -18,22 +18,22 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll
       <EmptyState
         icon="history"
         title="Belum ada sesi"
-        action={<Button size="sm" className="min-h-9 mt-1" onClick={onStartFirst}>Mulai latihan pertamamu</Button>}
+        action={<Button size="sm" className="min-h-9 mt-1" onClick={onStartFirst}>Mulai latihan pertama</Button>}
       >
-        Sesi latihanmu akan tercatat di sini.
+        Sesi latihan akan tercatat di sini.
       </EmptyState>
     )
   } else {
     content = (
-      <div className="border-t border-slate-200">
+      <div className="bg-white border border-slate-200 rounded-2xl">
         {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
-        <div aria-hidden="true" className={`hidden md:grid ${SESSION_COLUMNS} px-4 py-3 border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
+        <div aria-hidden="true" className={`hidden md:grid ${SESSION_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
           <span>Latihan</span>
           <span>Waktu</span>
           <span>Jenis</span>
           <span>Status</span>
         </div>
-        <ul className="flex flex-col gap-1 pt-2">
+        <ul className="flex flex-col gap-1 p-1">
           {data.items.map((item, index) => (
             <SessionRow key={item.id} item={item} onOpen={onOpen} delay={index * 40} />
           ))}
@@ -48,7 +48,7 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg md:text-xl text-ink font-bold font-display">Riwayat terbaru</h2>
-          <p className="text-xs md:text-sm text-slate-600">Tiga sesi terakhirmu</p>
+          <p className="text-xs md:text-sm text-slate-600">Tiga sesi terakhir</p>
         </div>
         <button
           type="button"

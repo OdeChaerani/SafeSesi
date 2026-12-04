@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button'
 import { useRequest } from '../../hooks/useRequest'
 import { deleteOwnScenario, getOwnScenario, publishOwnScenario, saveOwnScenario } from '../../services/lecturer'
 import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, STEPS, stepProblem, visibleFields } from '../../utils/scenarioForm'
+import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
 import Panel from '../../components/ui/Panel'
 
@@ -136,9 +137,9 @@ function Field({ field, value, onChange, group, quiet }) {
       {type === 'textarea' ? (
         <textarea {...common} rows={3} className={`${inputClass} py-2.5 mt-auto`} />
       ) : type === 'select' ? (
-        <select {...common} className={`${inputClass} h-10 mt-auto`}>
+        <Select {...common} size="md" className="w-full mt-auto">
           {choices.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-        </select>
+        </Select>
       ) : (
         <input {...common} type={type} className={`${inputClass} h-10 mt-auto`} />
       )}
@@ -172,7 +173,7 @@ function Stepper({ content, current, onGo }) {
                 type="button"
                 onClick={() => onGo(i)}
                 aria-current={i === current ? 'step' : undefined}
-                className={`w-full flex items-center justify-center md:justify-start gap-2 rounded-xl px-1 md:px-2.5 py-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand ${i === current ? 'bg-brand-soft' : 'hover:bg-slate-50'}`}
+                className={`w-full flex items-center justify-center md:justify-start gap-2 rounded-full px-1 md:px-2.5 py-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand ${i === current ? 'bg-brand-soft' : 'hover:bg-slate-50'}`}
               >
                 <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${i === current ? 'bg-brand text-white' : done ? 'bg-emerald-100 text-emerald-800' : 'bg-brand-faint text-brand'}`}>
                   {done && i !== current ? <span className="material-symbols-outlined text-[16px]" aria-label="Lengkap">check</span> : i + 1}
@@ -197,17 +198,17 @@ function Preview({ content }) {
   return (
     <aside aria-label="Pratinjau" className={`${cardClass} flex flex-col gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto`}>
       <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Yang dilihat mahasiswa</p>
-      <div className="rounded-xl bg-brand text-white p-4 flex items-center gap-3">
+      <div className="rounded-2xl bg-brand-line text-ink p-4 flex items-center gap-3">
         <Avatar name={persona.name || '?'} src={persona.avatar_file ? avatarThumb(persona.avatar_file) : undefined} className="w-16 h-16 text-base" />
         <div className="min-w-0">
           <p className="text-sm font-bold break-words">{persona.name || 'Nama klien'}</p>
-          <p className="text-[11px] text-brand-on break-words">{details || 'Usia dan kegiatan'}</p>
+          <p className="text-[11px] text-slate-700 break-words">{details || 'Usia dan kegiatan'}</p>
         </div>
       </div>
       <p className="text-sm font-bold text-ink break-words">{content.title || 'Judul skenario'}</p>
       <p className="text-xs text-slate-600 leading-relaxed break-words">{content.case.initial_summary || 'Ringkasan informasi awal akan tampil di sini.'}</p>
       {content.change_target && (
-        <p className="rounded-xl bg-brand-faint p-3 text-xs text-ink break-words">
+        <p className="rounded-2xl bg-cream p-3 text-xs text-ink break-words">
           <span className="block text-[11px] font-bold text-brand">Target perubahan</span>
           {content.change_target}
         </p>
@@ -286,7 +287,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
       const saved = await saveOwnScenario(id, cleanContent(content))
       setDirty(false)
       // Dibuat dari "Tambah latihan": kembali ke kelas dengan skenario ini sudah terpilih.
-      navigate(classId ? `/dosen/kelas/${classId}?tambah=${saved.id}` : '/dosen/skenario')
+      navigate(classId ? `/dosen/kelas/${classId}?tambah=${saved.id}` : '/dosen/skenario', { replace: true })
     })
   }
 
@@ -299,14 +300,14 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
     run('delete', async () => {
       await deleteOwnScenario(id)
       setDirty(false)
-      navigate('/dosen/skenario')
+      navigate('/dosen/skenario', { replace: true })
     })
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       {meta && (
-        <p className="text-xs text-brand-on">
+        <p className="text-xs text-onpage-muted">
           {meta.visibility === 'catalog' ? 'Ada di katalog' : 'Khusus kelas'}
           {meta.class_count > 0 && ` · dipakai ${meta.class_count} kelas`}. Perubahan hanya berlaku untuk sesi baru.
         </p>
@@ -317,7 +318,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-3 items-start">
         <div className="flex flex-col gap-3">
           <div className={`${cardClass} flex items-center gap-3`}>
-            <span className="w-11 h-11 shrink-0 rounded-xl bg-brand-soft text-brand flex items-center justify-center">
+            <span className="w-11 h-11 shrink-0 rounded-full bg-brand-line text-ink flex items-center justify-center">
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">{current.icon}</span>
             </span>
             <div>
@@ -441,12 +442,12 @@ export default function LecturerScenarioFormPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full max-w-6xl mx-auto -my-2">
-      <BackLink to={classId ? `/dosen/kelas/${classId}` : '/dosen/skenario'} onClick={confirmLeave}>{classId ? 'Kembali ke kelas' : 'Semua skenario'}</BackLink>
-      <PageHeader title={scenarioId ? 'Ubah skenario' : 'Buat skenario'} />
+      <BackLink to={classId ? `/dosen/kelas/${classId}` : '/dosen/skenario'} onClick={confirmLeave} />
+      <PageHeader title={scenarioId ? 'Ubah skenario' : 'Buat skenario'}>Susun klien virtual: persona, kasus, informasi tersembunyi, dan kondisi awal.</PageHeader>
       {data === undefined ? (
         error ? (
           error.status === 404 ? (
-            <EmptyState icon="description" title="Skenario tidak ditemukan">Skenario ini tidak ada atau bukan milikmu.</EmptyState>
+            <EmptyState icon="description" title="Skenario tidak ditemukan">Skenario ini tidak ada atau milik akun lain.</EmptyState>
           ) : (
             <ErrorState message={`Skenario belum bisa dimuat. ${error.message}`} onRetry={reload} />
           )

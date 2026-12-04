@@ -157,3 +157,112 @@ body {
   .ss-flash { background-color: #ffdea5; }
 }
 
+
+/* Mode gelap: menimpa warna netral dan pastel di dalam kerangka aplikasi (.ss-app). Halaman masuk dan simulasi tetap
+   terang. shortcut: bila menambah kelas warna terang baru, tambahkan juga di sini; pindah ke varian dark: bila daftar
+   ini mulai sulit dirawat. */
+.dark .ss-app { color-scheme: dark; color: #ece9f7; background-color: #14121f; }
+.dark .ss-app > main.relative, .dark .ss-app > aside.fixed { background-color: #14121f; }
+.dark .ss-app > header.ss-topbar { background-color: #221e38; }
+.dark .ss-app .ring-white { --tw-ring-color: #5a5185; }
+.dark .ss-app dialog { background-color: #1e1b2e; color: #ece9f7; }
+.dark .ss-app .bg-white,
+.dark .ss-app .bg-white\/85,
+.dark .ss-app .hover\:bg-white:hover,
+.dark .ss-app .focus\:bg-white:focus { background-color: #1e1b2e; }
+.dark .ss-app .bg-slate-50,
+.dark .ss-app .bg-slate-50\/60,
+.dark .ss-app .bg-surface-container-low,
+.dark .ss-app .bg-brand-faint,
+.dark .ss-app .hover\:bg-slate-50:hover,
+.dark .ss-app .hover\:bg-surface-container-low:hover { background-color: #262238; }
+.dark .ss-app .bg-slate-100,
+.dark .ss-app .bg-slate-200,
+.dark .ss-app .hover\:bg-slate-100:hover,
+.dark .ss-app .hover\:bg-slate-200:hover,
+.dark .ss-app .focus\:bg-slate-100:focus,
+.dark .ss-app .focus-visible\:bg-slate-100:focus-visible { background-color: #302b46; }
+.dark .ss-app .bg-brand-soft,
+.dark .ss-app .hover\:bg-brand-soft:hover { background-color: #302a55; }
+.dark .ss-app .bg-brand-line,
+.dark .ss-app .hover\:bg-brand-line:hover { background-color: #3d3570; }
+.dark .ss-app .bg-brand { background-color: #584b96; }
+.dark .ss-app .hover\:bg-brand-hover:hover,
+.dark .ss-app .hover\:bg-brand-deep:hover { background-color: #6a5cae; }
+.dark .ss-app .bg-cream,
+.dark .ss-app .bg-amber-50,
+.dark .ss-app .bg-amber-100,
+.dark .ss-app .hover\:bg-amber-100:hover { background-color: #3d3319; }
+.dark .ss-app .bg-pink-soft,
+.dark .ss-app .bg-rose-50,
+.dark .ss-app .bg-rose-100,
+.dark .ss-app .bg-red-50,
+.dark .ss-app .hover\:bg-rose-100:hover,
+.dark .ss-app .hover\:bg-red-100:hover { background-color: #43222f; }
+.dark .ss-app .bg-emerald-50,
+.dark .ss-app .bg-emerald-100 { background-color: #17372d; }
+.dark .ss-app .bg-purple-50 { background-color: #302a55; }
+.dark .ss-app .text-ink,
+.dark .ss-app .text-slate-800,
+.dark .ss-app .hover\:text-ink:hover { color: #ece9f7; }
+.dark .ss-app .text-slate-700,
+.dark .ss-app .text-slate-600 { color: #c3bdda; }
+.dark .ss-app .text-slate-500,
+.dark .ss-app .text-slate-400,
+.dark .ss-app .hover\:text-slate-600:hover { color: #9c95b8; }
+.dark .ss-app .text-brand,
+.dark .ss-app .text-brand\/70,
+.dark .ss-app .text-purple-900,
+.dark .ss-app .hover\:text-brand:hover,
+.dark .ss-app .hover\:text-brand-hover:hover { color: #c9bfff; }
+.dark .ss-app .text-amber-600,
+.dark .ss-app .text-amber-700,
+.dark .ss-app .text-amber-800,
+.dark .ss-app .text-amber-900,
+.dark .ss-app .text-primary { color: #fbd27a; }
+.dark .ss-app .text-rose-600,
+.dark .ss-app .text-rose-700,
+.dark .ss-app .text-rose-800,
+.dark .ss-app .text-red-600,
+.dark .ss-app .text-red-700 { color: #ff9fb2; }
+.dark .ss-app .text-emerald-600,
+.dark .ss-app .text-emerald-700,
+.dark .ss-app .text-emerald-800,
+.dark .ss-app .text-emerald-900,
+.dark .ss-app .text-green-700 { color: #7fe0b8; }
+.dark .ss-app .border-slate-100,
+.dark .ss-app .border-slate-200,
+.dark .ss-app .border-slate-200\/60,
+.dark .ss-app .border-slate-200\/70,
+.dark .ss-app .border-slate-200\/80,
+.dark .ss-app .border-slate-300,
+.dark .ss-app .border-amber-200,
+.dark .ss-app .border-amber-200\/60,
+.dark .ss-app .border-amber-200\/80,
+.dark .ss-app .border-rose-200,
+.dark .ss-app .border-rose-200\/60,
+.dark .ss-app .border-red-200,
+.dark .ss-app .border-red-200\/80,
+.dark .ss-app .border-emerald-200,
+.dark .ss-app .border-emerald-200\/60,
+.dark .ss-app .border-purple-200\/80 { border-color: #39334f; }
+.dark .ss-app .divide-slate-100 > * + * { border-color: #39334f; }
+/* Di atas kuning, teks tetap gelap. */
+.dark .ss-app .bg-accent.text-ink, .dark .ss-app .bg-accent.text-brand { color: #1e1a34; }
+.dark .ss-app .ss-skeleton { background: linear-gradient(90deg, #262238 25%, #302b46 50%, #262238 75%); background-size: 200% 100%; }
+.dark .ss-app .md\:border-slate-200 { border-color: #39334f; }
+
+/* Warna teks di atas latar halaman: latar ungu (bawaan), latar terang (mahasiswa), dan mode gelapnya. */
+:root { --onpage: #fff; --onpage-muted: #d3daea; }
+.ss-app.ss-light { --onpage: #1e1a34; --onpage-muted: #475569; }
+.dark .ss-app.ss-light { --onpage: #ece9f7; --onpage-muted: #9c95b8; }
+.dark .ss-app .\!text-slate-700 { color: #c3bdda !important; }
+.dark .ss-app .border-brand-line { border-color: #4a4180; }
+
+/* Latar terang mahasiswa: putih keunguan tipis, agar kartu putih terpisah dari halaman. */
+:root:not(.dark) .ss-app.ss-light,
+:root:not(.dark) .ss-app.ss-light > aside.fixed { background-color: #f7f6fb; }
+:root:not(.dark) .ss-app.ss-light > aside.fixed .bg-slate-50 { background-color: #fff; }
+:root:not(.dark) .ss-app.ss-light > aside.fixed .hover\:bg-white:hover { background-color: #ede9fe; }
+
+/* Simulasi: ruangannya tetap; yang menggelap bilah atas, tombol, panel, dan bar input. */

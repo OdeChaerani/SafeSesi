@@ -4,13 +4,16 @@ import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Collapse from '../../components/ui/Collapse'
+import Card from '../../components/evaluation/Card'
+import HeroBand from '../../components/ui/HeroBand'
+import Panel from '../../components/ui/Panel'
 import CopyButton from '../../components/ui/CopyButton'
 import Toasts from '../../components/ui/Toasts'
 import { useToasts } from '../../hooks/useToasts'
 import { getMe, getRoleLabel } from '../../services/auth'
 
-const cardClass = 'bg-white p-4 rounded-2xl shadow-xs border border-slate-100'
-const titleClass = 'text-sm font-bold text-ink mb-2'
+const cardClass = 'bg-white p-4 rounded-2xl shadow-xs border border-slate-200'
+const TILE_TONES = ['bg-brand-soft', 'bg-cream', 'bg-pink-soft']
 const ROLE_ICONS = { student: 'school', lecturer: 'psychology', admin: 'admin_panel_settings' }
 
 const formatDate = (value) => new Date(value).toLocaleDateString('id-ID', { dateStyle: 'long' })
@@ -58,10 +61,9 @@ function AccountCard({ me, onCopyError }) {
   ].filter(([, value]) => value)
 
   return (
-    <section className={cardClass}>
-      <h2 className={titleClass}>Data akun</h2>
+    <Card title="Data akun" icon="badge" className="!gap-3">
       {rows.length > 0 && (
-        <dl className="divide-y divide-slate-100 mb-3">
+        <dl className="divide-y divide-slate-100">
           {rows.map(([label, value, canCopy]) => (
             <div key={label} className="flex items-center gap-3 py-2">
               <dt className="w-28 shrink-0 text-xs text-slate-600">{label}</dt>
@@ -84,8 +86,8 @@ function AccountCard({ me, onCopyError }) {
           ))}
         </ol>
       )}
-      <p className="mt-3 text-[11px] text-slate-600">Perubahan data akun dilakukan oleh admin.</p>
-    </section>
+      <p className="text-[11px] text-slate-600">Perubahan data akun dilakukan oleh admin.</p>
+    </Card>
   )
 }
 
@@ -114,8 +116,7 @@ function SecurityCard({ onChanged }) {
   }
 
   return (
-    <section className={cardClass}>
-      <h2 className={titleClass}>Keamanan</h2>
+    <Card title="Keamanan" icon="lock" tone="bg-cream" className="!gap-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-slate-600">Kata sandi akun</p>
         <Button
@@ -137,23 +138,20 @@ function SecurityCard({ onChanged }) {
           <ChangePasswordForm key={formKey} inputRef={inputRef} onBusyChange={setIsBusy} onSuccess={handleSuccess} />
         </div>
       </Collapse>
-    </section>
+    </Card>
   )
 }
 
 function ClassCards({ me }) {
   const title = me.role === 'lecturer' ? 'Kelas yang dikelola' : 'Kelas yang diikuti'
   return (
-    <section className={cardClass}>
-      <h2 className={titleClass}>
-        {title} ({me.classes.length})
-      </h2>
+    <Card title={`${title} (${me.classes.length})`} icon="school" tone="bg-pink-soft">
       {me.classes.length === 0 ? (
         <p className="text-xs text-slate-600">Belum ada kelas.</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {me.classes.map((kelas) => (
-            <li key={kelas.id} className="ss-lift p-3 rounded-xl border border-slate-200 bg-slate-50">
+          {me.classes.map((kelas, i) => (
+            <li key={kelas.id} className={`ss-lift p-4 rounded-2xl ${TILE_TONES[i % TILE_TONES.length]}`}>
               <p className="text-xs font-bold text-ink break-words">{kelas.name}</p>
               <p className="text-[11px] text-slate-600">Tahun akademik {kelas.academic_year}</p>
               {me.role === 'student' &&
@@ -173,7 +171,7 @@ function ClassCards({ me }) {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -200,7 +198,7 @@ export default function ProfilePage() {
   const copyError = (message) => addToast('error', message)
 
   return (
-    <div className="flex flex-col gap-3 w-full max-w-5xl mx-auto">
+    <div className="flex flex-col gap-3 w-full ">
       {error && (
         <div role="alert" className={`${cardClass} flex flex-wrap items-center justify-between gap-3`}>
           <span className="text-xs text-rose-700">{error}</span>
@@ -213,10 +211,9 @@ export default function ProfilePage() {
 
       {me && (
         <div className="ss-fade-up flex flex-col gap-3">
-          <header className={`${cardClass} flex items-center gap-3`}>
-            <Avatar name={me.name} className="w-14 h-14 text-lg" />
-            <div className="min-w-0">
-              <h1 className="text-lg font-bold text-ink break-words">{me.name}</h1>
+          <Panel as="header" round="2xl" className="overflow-hidden">
+            <HeroBand media={<Avatar name={me.name} className="w-20 h-20 text-2xl ring-4 ring-white shadow-sm" />}>
+              <h1 className="text-xl md:text-2xl font-bold font-display text-ink break-words">{me.name}</h1>
               <div className="flex items-center gap-1">
                 <span className="text-xs text-slate-600 break-all">{me.email}</span>
                 <CopyButton value={me.email} label="Email" onError={copyError} />
@@ -229,8 +226,8 @@ export default function ProfilePage() {
                   {me.status === 'active' ? 'Aktif' : me.status}
                 </Badge>
               </div>
-            </div>
-          </header>
+            </HeroBand>
+          </Panel>
 
           <div className="grid gap-3 lg:grid-cols-2 items-start">
             <AccountCard me={me} onCopyError={copyError} />

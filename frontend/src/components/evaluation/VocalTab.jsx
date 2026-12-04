@@ -15,9 +15,9 @@ const num = (v, digits) => v.toLocaleString('id-ID', { maximumFractionDigits: di
 
 // Hanya deskripsi dan perbandingan dengan diri sendiri; tanpa penilaian baik/buruk (Rubrik 2.6).
 const MEASURES = [
-  { key: 'speaking_rate', ratio: 'rate_ratio', icon: 'speed', title: 'Kecepatan bicara', short: 'Kecepatan', unit: 'suku kata/detik', digits: 1 },
-  { key: 'mean_pitch', ratio: 'pitch_ratio', icon: 'graphic_eq', title: 'Tinggi-rendah nada', short: 'Nada', unit: 'Hz', digits: 0 },
-  { key: 'mean_energy', ratio: 'energy_ratio', icon: 'volume_up', title: 'Kekuatan suara terekam', short: 'Kekuatan', unit: 'RMS', digits: 3 },
+  { key: 'speaking_rate', ratio: 'rate_ratio', icon: 'speed', tone: 'bg-brand-soft', title: 'Kecepatan bicara', short: 'Kecepatan', unit: 'suku kata/detik', digits: 1 },
+  { key: 'mean_pitch', ratio: 'pitch_ratio', icon: 'graphic_eq', tone: 'bg-cream', title: 'Tinggi-rendah nada', short: 'Nada', unit: 'Hz', digits: 0 },
+  { key: 'mean_energy', ratio: 'energy_ratio', icon: 'volume_up', tone: 'bg-pink-soft', title: 'Kekuatan suara terekam', short: 'Kekuatan', unit: 'RMS', digits: 3 },
 ]
 
 const BAR = { counselor: '#352f55', client: '#d4cdf7', highlight: '#f5b51b' }
@@ -93,7 +93,7 @@ export default function VocalTab({ sessionId, turns, labels, evaluation }) {
 
   if (!data) {
     if (error) return <ErrorState message={`Pengamatan suara belum bisa dimuat. ${error.message}`} onRetry={reload} />
-    return <p role="status" className="text-sm text-white/80">Memuat pengamatan suara...</p>
+    return <p role="status" className="text-sm text-onpage-muted">Memuat pengamatan suara...</p>
   }
   const { averages, turns: observations, min_turns_for_ratio: minTurns } = data.vocal
   const byTurn = Object.fromEntries(observations.map((o) => [o.turn_no, o]))
@@ -113,7 +113,7 @@ export default function VocalTab({ sessionId, turns, labels, evaluation }) {
           <>
             <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {MEASURES.map((m, index) => (
-                <li key={m.key} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up ss-lift rounded-xl p-3 bg-surface-container-low flex flex-col gap-1">
+                <li key={m.key} style={{ animationDelay: `${index * 70}ms` }} className={`ss-fade-up ss-lift rounded-2xl p-3 flex flex-col gap-1 ${m.tone}`}>
                   <span className="flex items-center gap-1.5 text-xs font-bold text-brand">
                     <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{m.icon}</span>
                     {m.title}

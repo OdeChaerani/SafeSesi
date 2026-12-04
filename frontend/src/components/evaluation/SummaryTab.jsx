@@ -14,8 +14,8 @@ function SessionLimit({ seconds }) {
       <span className="material-symbols-outlined text-amber-700 text-[20px]">schedule</span>
       <p className="text-xs md:text-sm text-amber-900">
         {short
-          ? 'Sesimu 5 menit atau kurang, jadi yang dinilai hanya kode perilaku. Skor, umpan balik, dan pengamatan proses MI butuh percakapan yang lebih panjang.'
-          : 'Sesimu kurang dari 10 menit. Skor tetap ditampilkan, tapi baca dengan hati-hati karena percakapannya masih pendek.'}
+          ? 'Sesi 5 menit atau kurang, jadi yang dinilai hanya kode perilaku. Skor, umpan balik, dan pengamatan proses MI butuh percakapan yang lebih panjang.'
+          : 'Sesi kurang dari 10 menit. Skor tetap ditampilkan, tapi baca dengan hati-hati karena percakapannya masih pendek.'}
       </p>
     </div>
   )
@@ -39,11 +39,12 @@ function EvidenceRow({ label, turnNos }) {
   )
 }
 
-// Kedua grup satu warna ungu; kuning hanya untuk "di bawah acuan cukup" (ThresholdBar).
+// Warna latar hanya pembeda antarkartu, bukan menilai.
+const SCORE_TONES = { cultivating_change_talk: 'bg-brand-line', softening_sustain_talk: 'bg-cream', partnership: 'bg-pink-soft', empathy: 'bg-emerald-100' }
 function GlobalScore({ score: g }) {
   const meta = MITI_GLOBALS[g.dimension]
   return (
-    <div className="rounded-xl p-3 flex flex-col gap-2 bg-brand-soft">
+    <div className={`rounded-2xl p-4 flex flex-col gap-2 ${SCORE_TONES[g.dimension]}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 break-words">
           <h3 className="text-xs font-bold text-ink">{meta.name}</h3>
@@ -86,6 +87,8 @@ function GlobalMeasure({ group, evaluation, delay }) {
       description={description}
       measure={measure}
       delay={delay}
+      icon={group.measure === 'relational_global' ? 'handshake' : 'insights'}
+      tone={group.measure === 'relational_global' ? ['bg-pink-soft', 'text-rose-700'] : undefined}
       formula={
         <>
           <Formula dimensions={group.dimensions} />
@@ -115,17 +118,17 @@ function GlobalGroup({ group, evaluation }) {
 
 function FeedbackColumn({ title, icon, tone, items, empty }) {
   return (
-    <section className={`ss-fade-up rounded-xl p-4 flex flex-col gap-2.5 border ${tone.box}`}>
-      <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-        <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${tone.chip}`}>
-          <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{icon}</span>
+    <section className="ss-fade-up rounded-2xl overflow-hidden bg-white border border-slate-200">
+      <h2 className={`flex items-center gap-3 px-5 py-3 text-base font-bold font-display text-ink ${tone.band}`}>
+        <span className="w-10 h-10 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
+          <span className="material-symbols-outlined !text-[20px]" aria-hidden="true">{icon}</span>
         </span>
         {title}
       </h2>
-      {items.length === 0 && <p className="text-xs text-slate-700">{empty}</p>}
-      <ul className="flex flex-col gap-2">
+      {items.length === 0 && <p className="px-5 py-4 text-xs text-slate-700">{empty}</p>}
+      <ul className="divide-y divide-slate-100">
         {items.map((item, i) => (
-          <li key={i} className={`rounded-lg p-3 flex flex-col items-start gap-1 ${tone.item}`}>
+          <li key={i} className="px-5 py-4 flex flex-col items-start gap-1.5">
             <p className="text-xs leading-relaxed text-ink"><TurnText text={item.content} /></p>
             <p className="text-[11px] italic text-slate-600">“{item.excerpt}”</p>
             <TurnChips turnNos={[item.turn_no, ...(item.evidence_turn_nos ?? [])]} />
@@ -160,14 +163,14 @@ export function SummaryTab({ session, evaluation, isShort }) {
             <FeedbackColumn
               title="Kekuatan"
               icon="thumb_up"
-              tone={{ box: 'bg-white border-slate-100', chip: 'bg-brand text-white', item: 'bg-surface-container-low' }}
+              tone={{ band: 'bg-brand-line' }}
               items={evaluation.feedback.filter((f) => f.kind === 'strength')}
               empty="Belum terlihat cukup bukti untuk kekuatan tertentu."
             />
             <FeedbackColumn
               title="Bisa dikembangkan"
               icon="trending_up"
-              tone={{ box: 'bg-white border-slate-100', chip: 'bg-accent text-ink', item: 'bg-amber-50' }}
+              tone={{ band: 'bg-cream' }}
               items={evaluation.feedback.filter((f) => f.kind === 'improvement')}
               empty="Tidak ada hal yang menonjol untuk dikembangkan."
             />

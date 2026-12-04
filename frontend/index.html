@@ -15,6 +15,14 @@
       rel="stylesheet"
     />
 
+    <!-- Pasang mode gelap sebelum halaman digambar agar tidak berkedip terang. -->
+    <script>
+      try {
+        const saved = localStorage.getItem('safesesi-theme')
+        if (saved === 'dark' || (!saved && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
+
     <!-- Google Material Symbols Outlined -->
     <link
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
@@ -50,6 +58,9 @@
               // Pastel hanya sebagai latar, dengan teks gelap di atasnya.
               "pink-soft": "#ffd3dd",
               "cream": "#ffedb5",
+              // Teks yang langsung di atas latar halaman (ungu atau putih); nilainya di index.css.
+              "onpage": "var(--onpage)",
+              "onpage-muted": "var(--onpage-muted)",
               surface: "#f9f9ff",
               "on-primary-fixed-variant": "#5d4200",
               "secondary-fixed": "#e6deff",

@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EmptyState, ErrorState } from '../../components/dashboard/SectionState'
-import { ScenarioRow, SessionListSkeleton } from '../../components/history/SessionRow'
+import { SCENARIO_COLUMNS, ScenarioRow, SessionListSkeleton } from '../../components/history/SessionRow'
+import practiceTimeStat from '../../components/dashboard/practiceTimeStat'
+import StatCards from '../../components/ui/StatCards'
 import Button from '../../components/ui/Button'
 import { useRequest } from '../../hooks/useRequest'
 import { listSessions } from '../../services/sessions'
 import { groupByContext } from '../../utils/sessionNumbers'
 import SearchInput from '../../components/ui/SearchInput'
+import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
 import Panel from '../../components/ui/Panel'
 
 const PAGE_SIZE = 10
 const KINDS = [
-  { value: 'all', label: 'Semua' },
+  { value: 'all', label: 'Semua jenis' },
   { value: 'independent', label: 'Mandiri' },
   { value: 'class', label: 'Kelas' },
 ]
@@ -21,7 +24,8 @@ const loadSessions = () => listSessions({ limit: 100 })
 
 export default function HistoryPage() {
   const navigate = useNavigate()
-  const { data, error, reload } = useRequest(loadSessions)
+  const sessions = useRequest(loadSessions)
+  const { data, error, reload } = sessions
   const [kind, setKind] = useState('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -58,9 +62,9 @@ export default function HistoryPage() {
       <EmptyState
         icon="history"
         title="Belum ada sesi"
-        action={<Button size="sm" className="min-h-9 mt-1" onClick={() => navigate('/latihan-mandiri')}>Mulai latihan pertamamu</Button>}
+        action={<Button size="sm" className="min-h-9 mt-1" onClick={() => navigate('/latihan-mandiri')}>Mulai latihan pertama</Button>}
       >
-        Sesi latihanmu akan tercatat di sini.
+        Sesi latihan akan tercatat di sini.
       </EmptyState>
     )
   } else if (matches.length === 0) {
@@ -79,47 +83,63 @@ export default function HistoryPage() {
     )
   } else {
     content = (
-      <Panel as="ul"
-        key={`${kind}-${currentPage}`}
-        className="overflow-hidden divide-y divide-slate-100"
-      >
-        {visible.map((group, index) => (
-          <ScenarioRow
-            key={group[0].id}
-            sessions={group}
-            exact={!isTruncated}
-            delay={index * 30}
-            onOpen={(id) => navigate(`/evaluasi/${id}`)}
-          />
-        ))}
+      <Panel round="2xl">
+        {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
+        <div aria-hidden="true" className={`hidden md:grid ${SCENARIO_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
+          <span>Latihan</span>
+          <span>Terakhir</span>
+          <span>Jenis</span>
+          <span>Status</span>
+        </div>
+        <ul key={`${kind}-${currentPage}`} className="flex flex-col gap-1 p-1">
+          {visible.map((group, index) => (
+            <ScenarioRow
+              key={group[0].id}
+              sessions={group}
+              index={index}
+              exact={!isTruncated}
+              delay={index * 30}
+              onOpen={(id) => navigate(`/evaluasi/${id}`)}
+            />
+          ))}
+        </ul>
       </Panel>
     )
   }
 
   return (
     <div className="flex flex-col gap-3 w-full">
-      <PageHeader title="Riwayat">Sesi latihanmu, terbaru di atas.</PageHeader>
+      <PageHeader title="Riwayat">Semua sesi latihan, terbaru di atas.</PageHeader>
 
-      <Panel role="search" className="flex flex-col sm:flex-row sm:items-center gap-2 p-3">
-        <fieldset className="flex gap-1 p-1 rounded-lg bg-slate-100">
-          <legend className="sr-only">Jenis latihan</legend>
+      <StatCards
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3.5"
+        stats={[
+          { id: 'tercatat', title: 'Sesi tercatat', icon: 'history', subtitle: 'Semua sesi latihan', source: sessions, value: data?.total_sessions },
+          { id: 'selesai', title: 'Sesi selesai', icon: 'check_circle', subtitle: 'Sesi yang sudah diakhiri', source: sessions, value: data?.completed_sessions },
+          {
+            id: 'dievaluasi',
+            title: 'Sudah dievaluasi',
+            icon: 'insights',
+            // API belum menghitung ini: dihitung dari baris yang dimuat (paling banyak 100 sesi terbaru).
+            subtitle: isTruncated ? `Dari ${data.items.length} sesi terbaru` : 'Sesi yang punya hasil evaluasi',
+            source: sessions,
+            value: data?.items.filter((item) => item.evaluation_status === 'completed').length,
+          },
+          practiceTimeStat(sessions),
+        ]}
+      />
+
+      <div role="search" className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <SearchInput className="sm:flex-1" value={search} onChange={onSearch} placeholder="Cari judul atau nama klien" label="Cari riwayat" />
+        <Select aria-label="Jenis latihan" className="!h-11 !rounded-full" value={kind} onChange={(e) => onKind(e.target.value)}>
           {KINDS.map(({ value, label }) => (
-            <label
-              key={value}
-              className={`flex-1 min-h-7 px-3 flex items-center justify-center rounded-md text-xs font-bold cursor-pointer transition focus-within:ring-2 focus-within:ring-brand ${
-                kind === value ? 'bg-white text-ink shadow-xs' : 'text-slate-600 hover:text-ink'
-              }`}
-            >
-              <input type="radio" name="jenis-latihan" checked={kind === value} onChange={() => onKind(value)} className="sr-only" />
-              {label}
-            </label>
+            <option key={value} value={value}>{label}</option>
           ))}
-        </fieldset>
-        <SearchInput className="flex-1 sm:max-w-sm" value={search} onChange={onSearch} placeholder="Cari judul atau nama klien" label="Cari riwayat" />
-        <p aria-live="polite" className="sm:ml-auto min-h-4 text-[11px] text-slate-600">
+        </Select>
+        <p aria-live="polite" className="sm:pl-1 min-h-4 text-[11px] text-slate-600">
           {data ? `${matches.length} skenario · ${sessionCount} sesi` : ''}
         </p>
-      </Panel>
+      </div>
 
       {isTruncated && (
         <p className="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3 py-2 text-xs">
@@ -131,8 +151,8 @@ export default function HistoryPage() {
       {content}
 
       {totalPages > 1 && (
-        <nav aria-label="Halaman riwayat" className="flex items-center justify-between gap-3 text-white">
-          <span className="text-xs text-brand-on-muted">Halaman {currentPage} dari {totalPages}</span>
+        <nav aria-label="Halaman riwayat" className="flex items-center justify-between gap-3">
+          <span className="text-xs text-onpage-muted">Halaman {currentPage} dari {totalPages}</span>
           <div className="flex gap-2">
             <Button
               variant="outline"

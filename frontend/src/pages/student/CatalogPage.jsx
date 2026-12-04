@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import AcademicGuidanceBanner from '../../components/catalog/AcademicGuidanceBanner'
 import CatalogFilters from '../../components/catalog/CatalogFilters'
 import ScenarioGrid, { ScenarioGridSkeleton } from '../../components/catalog/ScenarioGrid'
 import { EmptyState, ErrorState } from '../../components/dashboard/SectionState'
+import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import { useRequest } from '../../hooks/useRequest'
 import { getCatalog } from '../../services/scenarios'
@@ -69,7 +69,13 @@ export default function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full">
-      <PageHeader title="Latihan Mandiri">Pilih skenario percakapan dengan klien virtual.</PageHeader>
+      {/* Sumber: BRD (akses sesi mandiri; hasil otomatis tidak menentukan nilai akhir) dan aturan akses di api/deps.py. */}
+      <PageHeader
+        title="Latihan Mandiri"
+        action={<Badge variant="danger" size="md" icon="error">Hasil latihan mandiri bersifat privat dan bukan nilai akhir</Badge>}
+      >
+        Pilih skenario percakapan dengan klien virtual.
+      </PageHeader>
 
       <CatalogFilters
         search={searchText}
@@ -89,8 +95,6 @@ export default function CatalogPage() {
       )}
 
       {content}
-
-      <AcademicGuidanceBanner />
     </div>
   )
 }

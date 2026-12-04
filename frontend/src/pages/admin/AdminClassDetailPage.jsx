@@ -1,7 +1,8 @@
 import Tabs from '../../components/ui/Tabs'
+import BackLink from '../../components/ui/BackLink'
 import Table from '../../components/ui/Table'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import MemberPicker from '../../components/admin/MemberPicker'
 import Button from '../../components/ui/Button'
@@ -14,6 +15,7 @@ import {
   listClassMembers,
   removeClassMember,
 } from '../../services/admin'
+import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
 
 const TABS = [
@@ -64,28 +66,37 @@ function ClassDetail({ cls, onChanged, addToast }) {
   const memberIds = new Set((members ?? []).map((m) => m.user_id))
 
   return (
-    <Panel as="section" round="2xl"  aria-label={`Kelas ${cls.name}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 p-3">
-        <div>
-          <h2 className="text-base font-bold text-ink">{cls.name}</h2>
-          <p className="text-xs text-slate-600">{cls.academic_year} · {cls.lecturer_count} dosen · {cls.student_count} mahasiswa</p>
-        </div>
-        <div className="flex gap-2">
+    <section aria-label={`Kelas ${cls.name}`} className="flex flex-col gap-3">
+      <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+        <HeroBand
+          media={
+            <span className="w-16 h-16 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
+              <span className="material-symbols-outlined !text-[32px]" aria-hidden="true">school</span>
+            </span>
+          }
+          action={
+            <div className="flex gap-2">
           {cls.active && (
             <Button variant="outline" size="sm" icon="edit" onClick={() => setIsEditOpen(true)} className="min-h-9">Ubah</Button>
           )}
           <Button variant={cls.active ? 'danger' : 'secondary'} size="sm" icon={cls.active ? 'block' : 'undo'} onClick={toggleActive} className="min-h-9">
             {cls.active ? 'Nonaktifkan' : 'Aktifkan lagi'}
           </Button>
-        </div>
-      </div>
+            </div>
+          }
+        >
+          <h1 className="text-xl md:text-2xl font-bold font-display text-ink break-words">{cls.name}</h1>
+          <p className="text-xs text-slate-700">{cls.academic_year} · {cls.lecturer_count} dosen · {cls.student_count} mahasiswa</p>
+        </HeroBand>
+      </Panel>
 
       {cls.active ? (
-        <Tabs items={TABS} value={tab} onChange={setTab} label="Isi kelas" className="px-3 border-b border-slate-200" />
+        <Tabs items={TABS} value={tab} onChange={setTab} label="Isi kelas" className="bg-white rounded-full border border-slate-200 w-fit max-w-full" />
       ) : (
-        <p className="p-3 border-t border-slate-100 text-xs text-slate-600">Kelas nonaktif. Aktifkan lagi untuk mengubah anggotanya.</p>
+        <p className="rounded-2xl bg-cream p-3 text-xs text-ink">Kelas nonaktif. Aktifkan lagi untuk mengubah anggotanya.</p>
       )}
 
+      <Panel round="2xl" className="overflow-hidden">
       {(tab === 'anggota' || !cls.active) && (
         <div role="tabpanel">
           {members === null ? (
@@ -128,6 +139,7 @@ function ClassDetail({ cls, onChanged, addToast }) {
       {cls.active && tab === 'dosen' && (
         <div role="tabpanel"><MemberPicker classId={cls.id} role="lecturer" memberIds={memberIds} onAdded={(n, noun) => changed(`${n} ${noun} dimasukkan.`)} onError={fail} /></div>
       )}
+      </Panel>
       {isEditOpen && (
         <ClassFormModal
           cls={cls}
@@ -138,7 +150,7 @@ function ClassDetail({ cls, onChanged, addToast }) {
           }}
         />
       )}
-    </Panel>
+    </section>
   )
 }
 
@@ -160,11 +172,8 @@ export default function AdminClassDetailPage() {
   return (
     <>
       <div className="flex flex-col gap-3 w-full -my-2">
-        <Link to="/admin/kelas" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-on hover:text-white w-fit">
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-          Semua kelas
-        </Link>
-        {cls === undefined && <p className="text-sm text-brand-on">Memuat kelas...</p>}
+        <BackLink to="/admin/kelas" />
+        {cls === undefined && <p className="text-sm text-onpage-muted">Memuat kelas...</p>}
         {cls === null && <p className="bg-white rounded-2xl p-6 text-sm text-slate-600">Kelas tidak ditemukan.</p>}
         {cls && <ClassDetail key={cls.id} cls={cls} onChanged={reload} addToast={addToast} />}
       </div>

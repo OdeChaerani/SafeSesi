@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import Button from '../ui/Button'
+import Input from '../ui/Input'
 
 export default function LoginForm({ onSubmit, isLoading = false, error: propError = '' }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showResetHint, setShowResetHint] = useState(false)
   const [localError, setLocalError] = useState('')
 
   const error = propError || localError
@@ -11,11 +14,11 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!email.trim()) {
-      setLocalError('Harap masukkan alamat email Anda.')
+      setLocalError('Harap masukkan alamat email.')
       return
     }
     if (!password) {
-      setLocalError('Harap masukkan kata sandi Anda.')
+      setLocalError('Harap masukkan kata sandi.')
       return
     }
     setLocalError('')
@@ -25,21 +28,12 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
   }
 
   return (
-    <div
-      className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 sm:p-8 md:p-9 transition-all relative z-10 border border-slate-100"
-      style={{
-        boxShadow:
-          '0 20px 40px -15px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08)',
-      }}
-    >
+    <div className="w-full p-6 sm:p-8 flex flex-col justify-center">
       {/* Card Header */}
       <div className="mb-6">
-        <h2 className="text-xl sm:text-2xl text-ink mb-1.5 font-bold tracking-tight">
-          Masuk ke <span className="text-accent">Safe</span>
-          <span className="text-brand">Sesi</span>
-        </h2>
+        <h2 className="text-xl sm:text-2xl text-ink mb-1.5 font-bold font-display">Masuk</h2>
         <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Gunakan akun universitas yang telah terdaftar untuk memulai sesi praktik konseling.
+          Gunakan akun universitas yang sudah terdaftar.
         </p>
       </div>
 
@@ -62,19 +56,20 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
             Email
           </label>
           <div className="relative rounded-xl shadow-xs">
-            <input
+            <Input
               id="email"
               name="email"
               type="email"
+              size="md"
               autoComplete="email"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value)
                 if (localError) setLocalError('')
               }}
-              placeholder="Masukkan email anda"
+              placeholder="Masukkan email"
               required
-              className="w-full h-10 px-3.5 bg-slate-50 text-ink text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand"
+              className="w-full"
             />
           </div>
         </div>
@@ -90,10 +85,11 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
             </label>
           </div>
           <div className="relative rounded-xl shadow-xs">
-            <input
+            <Input
               id="password"
               name="password"
               type={showPassword ? 'text' : 'password'}
+              size="md"
               autoComplete="current-password"
               value={password}
               onChange={(e) => {
@@ -102,7 +98,7 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
               }}
               placeholder="Masukkan kata sandi akun"
               required
-              className="w-full h-10 pl-3.5 pr-10 bg-slate-50 text-ink text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand"
+              className="w-full !pr-10"
             />
             <button
               type="button"
@@ -117,23 +113,9 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
           </div>
         </div>
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="w-full h-10 mt-2 bg-accent hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed text-ink font-bold text-xs sm:text-sm rounded-xl shadow-xs active:scale-[0.99] transition flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          {isLoading ? (
-            <span>Memproses...</span>
-          ) : (
-            <>
-              <span>Masuk</span>
-              <span className="material-symbols-outlined text-[18px]">
-                arrow_forward
-              </span>
-            </>
-          )}
-        </button>
+        <Button type="submit" size="lg" loading={isLoading} iconRight="arrow_forward" className="w-full mt-2">
+          {isLoading ? 'Memproses...' : 'Masuk'}
+        </Button>
       </form>
 
       {/* Card Footer */}
@@ -144,12 +126,18 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
           Lupa kata sandi?
           <button
             type="button"
-            onClick={() => alert('Silakan hubungi staf admin laboratorium konseling untuk meminta reset kata sandi.')}
-            className="font-semibold text-primary underline hover:text-[#5d4200] transition ml-1 cursor-pointer"
+            aria-expanded={showResetHint}
+            onClick={() => setShowResetHint((prev) => !prev)}
+            className="font-semibold text-primary underline hover:text-brand-deep transition ml-1 cursor-pointer"
           >
             Hubungi Admin
           </button>
         </p>
+        {showResetHint && (
+          <p className="mt-2.5 rounded-xl bg-brand-faint border border-brand-line px-3 py-2 text-[11px] text-slate-600 leading-relaxed">
+            Silakan hubungi staf admin laboratorium konseling untuk meminta tautan atur ulang kata sandi.
+          </p>
+        )}
       </div>
     </div>
   )

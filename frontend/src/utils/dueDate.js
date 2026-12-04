@@ -23,6 +23,25 @@ export function pendingByDue(items, now = Date.now()) {
   return items.filter((item) => !(item.completed_attempts > 0)).sort((a, b) => (rank(a) > rank(b)) - (rank(a) < rank(b)))
 }
 
+/**
+ * Urutan menurut tenggat `item[key]`: 'dekat' atau 'jauh' dihitung dari sekarang; yang sudah lewat menyusul,
+ * yang tanpa tenggat paling bawah. `order` lain = urutan asli.
+ */
+export function sortByDue(items, order, key = 'due_at', now = Date.now()) {
+  if (order !== 'dekat' && order !== 'jauh') return items
+  const rank = (item) => {
+    if (!item[key]) return [2, 0]
+    const diff = new Date(item[key]).getTime() - now
+    if (diff < 0) return [1, -diff] // yang baru saja lewat lebih dulu
+    return [0, order === 'dekat' ? diff : -diff]
+  }
+  return [...items].sort((a, b) => {
+    const [groupA, a2] = rank(a)
+    const [groupB, b2] = rank(b)
+    return groupA - groupB || a2 - b2
+  })
+}
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR

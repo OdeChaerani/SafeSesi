@@ -15,15 +15,13 @@ export default function DashboardLayout({
   // Kerangka ini tidak dipasang ulang saat pindah halaman, jadi di layar sempit menu ditutup sendiri.
   const { pathname } = useLocation()
   const [seenPath, setSeenPath] = useState(pathname)
-  // shortcut: tema terang baru di beranda mahasiswa; jadikan bawaan setelah halaman lain disesuaikan.
-  const isLight = pathname === '/beranda'
   if (seenPath !== pathname) {
     setSeenPath(pathname)
     if (window.innerWidth < 768) setIsSidebarOpen(false)
   }
 
   return (
-    <div className="relative min-h-screen bg-surface font-body text-body text-on-surface">
+    <div className="ss-app ss-light relative min-h-screen bg-surface font-body text-body text-on-surface">
       <Navbar
         user={user}
         isSidebarOpen={isSidebarOpen}
@@ -39,7 +37,7 @@ export default function DashboardLayout({
         onLogout={onLogout}
       />
       <main
-        className={`relative pt-14 min-h-screen overflow-x-clip ${isLight ? 'bg-white' : 'bg-brand'} transition-all duration-300 ease-in-out ${
+        className={`relative pt-14 min-h-screen overflow-x-clip transition-all duration-300 ease-in-out ${
           isSidebarOpen ? 'w-[calc(100%-15rem)] ml-60' : 'w-full ml-0 md:w-[calc(100%-6rem)] md:ml-24'
         }`}
       >

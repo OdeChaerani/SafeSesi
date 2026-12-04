@@ -5,7 +5,7 @@ import Panel from '../ui/Panel'
 
 // Isi yang dijanjikan harus sama dengan aturan durasi evaluator (sesi 5 menit atau kurang: kode perilaku saja).
 const RESULTS = [
-  { icon: 'label', title: 'Kode perilaku', info: 'Jenis tiap ucapanmu' },
+  { icon: 'label', title: 'Kode perilaku', info: 'Jenis tiap ucapan konselor' },
   { icon: 'insights', title: 'Skor global', info: 'Empat skor, skala 1–5', long: true },
   { icon: 'lightbulb', title: 'Umpan balik', info: 'Kekuatan dan contoh respons', long: true },
   { icon: 'route', title: 'Proses MI', info: 'Yang terlihat di percakapan', long: true },
@@ -14,10 +14,10 @@ const RESULTS = [
 export function ReadyPanel({ seconds, onRun, busy }) {
   const short = seconds != null && seconds <= SHORT_SESSION_S
   return (
-    <Panel as="section" className="ss-fade-up p-4 flex flex-col gap-3">
+    <Panel as="section" round="2xl" className="ss-fade-up p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold text-ink">Sesi ini belum dinilai</h2>
+          <h2 className="text-base font-bold font-display text-ink">Sesi ini belum dinilai</h2>
           <p className="text-xs text-slate-600">Penilaian memakai MITI dan hanya sebagai bahan latihan.</p>
         </div>
         <Button icon="play_arrow" loading={busy} onClick={onRun} className="min-h-10">
@@ -27,13 +27,14 @@ export function ReadyPanel({ seconds, onRun, busy }) {
       <ul className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {RESULTS.map(({ icon, title, info, long }, index) => {
           const off = short && long
+          const tone = ['bg-brand-soft', 'bg-cream', 'bg-pink-soft', 'bg-emerald-100'][index]
           return (
             <li
               key={title}
               style={{ animationDelay: `${index * 70}ms` }}
-              className={`ss-fade-up rounded-xl p-3 flex flex-col gap-1.5 border ${off ? 'border-dashed border-slate-300' : 'ss-lift border-slate-100 bg-surface-container-low'}`}
+              className={`ss-fade-up rounded-2xl p-4 flex flex-col gap-2 border ${off ? 'border-dashed border-slate-300' : `ss-lift border-transparent ${tone}`}`}
             >
-              <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${off ? 'bg-slate-100 text-slate-500' : 'bg-brand text-white'}`}>
+              <span className={`w-9 h-9 rounded-full flex items-center justify-center ${off ? 'bg-slate-100 text-slate-500' : 'bg-white text-brand'}`}>
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>
               </span>
               <span className="text-xs font-bold text-ink">{title}</span>

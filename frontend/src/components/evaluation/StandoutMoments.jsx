@@ -16,7 +16,7 @@ const codesOf = (evaluation, turnNo) => [...new Set((evaluation?.codes_by_turn ?
 export default function StandoutMoments({ items, evaluation }) {
   if (items.length === 0) return null
   return (
-    <Card title="Momen yang menonjol" subtitle="Dibanding rata-rata sesi" icon="flag">
+    <Card title="Momen yang menonjol" subtitle="Dibanding rata-rata sesi" icon="flag" tone="bg-cream">
       <ul className="flex flex-col gap-2.5">
         {items.map(({ turn, voice, expression, differs, dominant }, index) => {
           const codes = codesOf(evaluation, turn.turn_no)

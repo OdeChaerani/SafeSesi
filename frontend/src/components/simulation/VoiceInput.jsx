@@ -140,7 +140,7 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
       {!editable && (review || status) && (
         /* Pembungkus luar untuk menengahkan: animasi masuk memakai transform. */
         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-[min(22rem,calc(100vw-3rem))]">
-        <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-100 p-3.5 text-ink ss-fade-up">
+        <div className="relative bg-white rounded-2xl shadow-lg border border-slate-200 p-3.5 text-ink ss-fade-up">
           {(review || (error && !busy && !isRecording)) && (
             <CloseButton size="sm" onClick={dismiss} className="absolute top-2 right-2" />
           )}
@@ -182,7 +182,7 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
         aria-pressed={isRecording}
         aria-label={isRecording ? 'Selesai bicara' : 'Bicara'}
         title={isRecording ? 'Selesai bicara' : 'Bicara'}
-        className={`h-11 w-11 shrink-0 rounded-xl flex items-center justify-center transition border select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`h-11 w-11 shrink-0 rounded-full flex items-center justify-center transition border select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isRecording
             ? 'bg-slate-400 text-white border-slate-400 scale-105 shadow-[0_0_0_4px_rgba(148,163,184,0.3)]'
             : 'bg-brand text-white border-brand hover:bg-brand-hover'

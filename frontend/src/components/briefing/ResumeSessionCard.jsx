@@ -19,7 +19,7 @@ export default function ResumeSessionCard({ history, session, isClass, onResume,
     content = (
       <>
         <p role="alert" className="text-xs text-slate-700">
-          Sesi ini tidak bisa dibuka lagi: sudah selesai, atau bukan sesimu pada skenario ini.
+          Sesi ini tidak bisa dibuka lagi: sudah selesai, atau bukan sesi pada skenario ini.
         </p>
         <Button variant="outline" size="sm" icon="history" className="min-h-10" onClick={onOpenHistory}>Buka riwayat</Button>
       </>
@@ -32,7 +32,7 @@ export default function ResumeSessionCard({ history, session, isClass, onResume,
           dilanjutkan di sesi yang sama.
         </p>
         <PrivacyNote isClass={isClass} />
-        <Button size="sm" iconRight="play_arrow" onClick={onResume} className="hidden lg:inline-flex w-full min-h-9">
+        <Button size="sm" iconRight="play_arrow" onClick={onResume} className="hidden lg:inline-flex w-full min-h-11">
           Buka lagi sesi
         </Button>
       </>
@@ -40,8 +40,8 @@ export default function ResumeSessionCard({ history, session, isClass, onResume,
   }
 
   return (
-    <Panel as="section" aria-labelledby="buka-lagi" className="ss-fade-up p-4 flex flex-col gap-2.5">
-      <h2 id="buka-lagi" className="text-sm font-bold text-ink">Buka lagi sesi ini</h2>
+    <Panel as="section" round="2xl" aria-labelledby="buka-lagi" className="ss-fade-up p-5 flex flex-col gap-3">
+      <h2 id="buka-lagi" className="text-lg font-bold font-display text-ink">Buka lagi sesi ini</h2>
       {content}
     </Panel>
   )

@@ -147,12 +147,12 @@ export default function UserFormPanel({ onClose, onCreated }) {
       }}
     >
       <div className="h-full flex flex-col bg-white text-ink">
-        <header className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200">
+        <header className="flex items-start justify-between gap-3 px-5 py-4 bg-brand-line">
           <div>
-            <h2 id="user-panel-title" className="text-lg font-bold">
+            <h2 id="user-panel-title" className="text-lg font-bold font-display">
               Tambah pengguna
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-700 mt-0.5">
               Akun menunggu aktivasi. Tautan aktivasi sekali pakai ditampilkan setelah akun dibuat.
             </p>
           </div>
@@ -194,7 +194,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
               {ROLES.map((option) => (
                 <label
                   key={option.value}
-                  className={`flex items-center gap-2 min-h-11 px-3 rounded-xl border cursor-pointer text-xs transition focus-within:ring-2 focus-within:ring-brand ${
+                  className={`flex items-center gap-2 min-h-11 px-3 rounded-full border cursor-pointer text-xs transition focus-within:ring-2 focus-within:ring-brand ${
                     role === option.value
                       ? 'border-brand bg-surface-container-low text-brand font-bold'
                       : 'border-slate-300 text-slate-700 hover:bg-slate-50'

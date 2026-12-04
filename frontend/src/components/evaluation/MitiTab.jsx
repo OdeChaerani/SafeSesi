@@ -12,26 +12,35 @@ import { REFERENCE_NOTE } from './SummaryTab'
 import Panel from '../ui/Panel'
 
 /** empty: kalimat pengganti saat nilai tidak dapat dihitung. scale: batang acuan (tanpa ini: angka saja). */
-export function MeasureCard({ label, name, meaning, description, measure, display = num, formula, note, empty, scale, delay }) {
+export function MeasureCard({ label, name, meaning, description, measure, display = num, formula, note, empty, scale, delay, icon, tone = ['bg-brand-line', 'text-brand'] }) {
+  const [band, ink] = tone
   return (
-    <Panel style={{ animationDelay: `${delay}ms` }} className="ss-fade-up p-4 flex flex-col items-start gap-2">
+    <Panel round="2xl" style={{ animationDelay: `${delay}ms` }} className="ss-fade-up overflow-hidden flex flex-col">
+      {/* Gaya sama dengan StatCards di beranda: pita pastel dan ikon besar. */}
+      <div className={`h-12 px-5 flex items-end ${band}`}>
+        <span className={`material-symbols-outlined !text-[34px] translate-y-3 ${ink}`} aria-hidden="true">{icon}</span>
+      </div>
+      <div className="px-5 pt-5 pb-2 flex flex-col items-start gap-2">
       {label && <h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-600">{label}</h3>}
       <div className="flex flex-wrap items-baseline gap-x-2 text-ink">
         {meaning ? <span className="text-base font-bold"><Term meaning={meaning}>{name}</Term></span> : <h3 className="text-base font-bold">{name}</h3>}
         {measure.value != null && (
-          <span className="text-3xl font-bold text-brand"><CountUp value={measure.value} format={display} /></span>
+          <span className="text-3xl font-bold font-display text-brand"><CountUp value={measure.value} format={display} /></span>
         )}
       </div>
       {description && <p className="-mt-1.5 text-[11px] leading-snug text-slate-600">{description}</p>}
+      </div>
+      <div className="px-5 py-4 flex flex-col items-start gap-2">
       {measure.value == null ? (
-        <p className="bg-amber-50 rounded-md px-2 py-1.5 text-xs font-semibold text-ink">{empty}</p>
+        <p className="bg-cream rounded-xl px-3 py-2 text-xs font-semibold text-ink">{empty}</p>
       ) : (
         <>
-          <div className="bg-surface-container-low rounded-md px-2 py-1 text-[11px] font-semibold text-ink">{formula}</div>
+          <div className="bg-brand-soft rounded-full px-3 py-1 text-[11px] font-semibold text-ink">{formula}</div>
           {scale && <ThresholdBar name={name} value={measure.value} thresholds={measure.reference_thresholds} {...scale} />}
         </>
       )}
       {note && <div className="text-[11px] leading-relaxed text-slate-600">{note}</div>}
+      </div>
     </Panel>
   )
 }
@@ -49,12 +58,12 @@ function CodeTable({ frequencies, codesByTurn }) {
     >
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#e4e8f8] text-[11px] text-slate-700">
+          <thead className="bg-brand-line text-[11px] text-brand">
             <tr>
-              <th scope="col" className="rounded-l-lg px-3 py-2 font-bold">Kode</th>
+              <th scope="col" className="rounded-l-full px-4 py-3 font-bold">Kode</th>
               <th scope="col" className="px-3 py-2 font-bold">Nama lengkap</th>
               <th scope="col" className="hidden md:table-cell px-3 py-2 font-bold">Keterangan singkat</th>
-              <th scope="col" className="rounded-r-lg px-3 py-2 font-bold text-center">Jumlah</th>
+              <th scope="col" className="rounded-r-full px-3 py-3 font-bold text-center">Jumlah</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -121,7 +130,7 @@ function AlternativesCard({ evaluation, turns }) {
   }
   return (
     <>
-      <p className="text-[11px] text-brand-on-muted">Contoh untuk belajar, bukan satu-satunya jawaban benar.</p>
+      <p className="text-[11px] text-onpage-muted">Contoh untuk belajar, bukan satu-satunya jawaban benar.</p>
       {items.map((f, i) => {
         const client = clientAfter(f.turn_no)
         const codes = codesOf(f.turn_no)
@@ -129,7 +138,7 @@ function AlternativesCard({ evaluation, turns }) {
           <article
             key={i}
             style={{ animationDelay: `${i * 80}ms` }}
-            className="group/alt ss-fade-up bg-white rounded-xl p-4 shadow-xs flex flex-col gap-3"
+            className="group/alt ss-fade-up bg-white rounded-2xl p-5 border border-slate-200 flex flex-col gap-3"
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
@@ -139,13 +148,13 @@ function AlternativesCard({ evaluation, turns }) {
               <TurnChips turnNos={[f.turn_no, ...(f.evidence_turn_nos ?? [])]} />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-stretch">
-              <div className="bg-brand-soft rounded-xl p-3">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-brand">Ucapanmu</span>
+              <div className="bg-brand-soft rounded-2xl p-4">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-brand">Ucapan konselor</span>
                 <p className="text-sm text-ink mt-1">“{f.excerpt}”</p>
                 {client && <p className="text-xs text-slate-700 mt-2 border-t border-brand/15 pt-2">Klien: “{client.content}”</p>}
               </div>
               <span className="material-symbols-outlined self-center justify-self-center w-9 h-9 rounded-full bg-brand text-white !text-[20px] !flex items-center justify-center rotate-90 md:rotate-0 transition-transform md:group-hover/alt:translate-x-1" aria-hidden="true">arrow_forward</span>
-              <div className="bg-amber-50 border border-accent/50 rounded-xl p-3">
+              <div className="bg-cream rounded-2xl p-4">
                 <span className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Bisa dicoba</span>
                 <p className="text-sm font-semibold text-ink mt-1">“{f.content}”</p>
               </div>
@@ -180,26 +189,26 @@ export function MitiTab({ evaluation, turns, isShort }) {
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <MeasureCard
-          label="Complex Reflection" meaning="Persentase refleksi kompleks (CR) dari semua refleksi." name="%CR" measure={cr} display={(v) => `${num(v)}%`} delay={0}
+          icon="psychology" label="Complex Reflection" meaning="Persentase refleksi kompleks (CR) dari semua refleksi." name="%CR" measure={cr} display={(v) => `${num(v)}%`} delay={0}
           formula={`CR ${cr.counts.CR} dari ${reflections} refleksi (SR+CR)`}
           empty="Belum ada refleksi — tidak dapat dihitung"
           scale={{ min: 0, max: 100, unit: '%' }}
         />
         <MeasureCard
-          label="Reflection : Question" meaning="Jumlah refleksi untuk tiap pertanyaan." name="R:Q" measure={rq} delay={60}
+          icon="balance" tone={['bg-cream', 'text-amber-700']} label="Reflection : Question" meaning="Jumlah refleksi untuk tiap pertanyaan." name="R:Q" measure={rq} delay={60}
           formula={`${reflections} refleksi · ${rq.counts.Q} pertanyaan`}
           empty={`Refleksi (SR+CR): ${reflections} · Pertanyaan (Q): ${rq.counts.Q} — rasio tidak dapat dihitung`}
           // shortcut: skala berhenti di 3; rasio yang lebih besar tampil penuh, angkanya tetap benar.
           scale={{ min: 0, max: 3 }}
         />
-        <MeasureCard meaning="MI-Adherent: jumlah perilaku yang sejalan dengan MI." label="MI-Adherent" name="Total MIA" measure={sm.total_mia} delay={120} formula={sum(sm.total_mia.counts)} note="Affirm, Seeking Collaboration, dan Emphasizing Autonomy." />
-        <MeasureCard meaning="MI Non-Adherent: jumlah perilaku yang tidak sejalan dengan MI." label="MI Non-Adherent" name="Total MINA" measure={sm.total_mina} delay={180} formula={sum(sm.total_mina.counts)} note="Persuade (tanpa izin) dan Confront." />
+        <MeasureCard meaning="MI-Adherent: jumlah perilaku yang sejalan dengan MI." icon="thumb_up" tone={['bg-emerald-100', 'text-emerald-700']} label="MI-Adherent" name="Total MIA" measure={sm.total_mia} delay={120} formula={sum(sm.total_mia.counts)} note="Affirm, Seeking Collaboration, dan Emphasizing Autonomy." />
+        <MeasureCard meaning="MI Non-Adherent: jumlah perilaku yang tidak sejalan dengan MI." icon="report" tone={['bg-pink-soft', 'text-rose-700']} label="MI Non-Adherent" name="Total MINA" measure={sm.total_mina} delay={180} formula={sum(sm.total_mina.counts)} note="Persuade (tanpa izin) dan Confront." />
       </div>
-      <p className="text-[11px] text-brand-on-muted">{REFERENCE_NOTE}</p>
+      <p className="text-[11px] text-onpage-muted">{REFERENCE_NOTE}</p>
       <CodeTable frequencies={evaluation.frequencies} codesByTurn={evaluation.codes_by_turn} />
       {!isShort && (
         <>
-          <h2 className="mt-2 text-sm font-bold text-white">Contoh respons lain</h2>
+          <h2 className="mt-2 text-lg font-bold font-display text-onpage">Contoh respons lain</h2>
           <AlternativesCard evaluation={evaluation} turns={turns} />
         </>
       )}

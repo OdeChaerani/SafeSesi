@@ -33,7 +33,7 @@ export function ReviewLink({ sessionId, label }) {
 /** Sesi yang perlu tinjauan (Beranda), bergaya daftar riwayat mahasiswa. */
 export default function ReviewList({ items }) {
   return (
-    <Panel as="ul" className="overflow-hidden divide-y divide-slate-100">
+    <Panel as="ul" round="2xl" className="overflow-hidden divide-y divide-slate-100">
       {items.map((s, index) => (
         <ListRow
           key={s.id}

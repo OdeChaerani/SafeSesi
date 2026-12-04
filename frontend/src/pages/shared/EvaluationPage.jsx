@@ -25,6 +25,7 @@ import { SummaryTab } from '../../components/evaluation/SummaryTab'
 import { MitiTab } from '../../components/evaluation/MitiTab'
 import { TranscriptTab } from '../../components/evaluation/TranscriptTab'
 import { ProcessTab } from '../../components/evaluation/ProcessTab'
+import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
 
 const POLL_MS = 3000
@@ -173,21 +174,21 @@ function SessionPage({ sessionId, isLecturer }) {
       return (
         <Card>
           <EmptyNote icon="pending_actions" title={notFound ? 'Belum dievaluasi' : 'Evaluasi gagal'}>
-            Transkrip tetap bisa kamu tinjau. Evaluasi dijalankan oleh mahasiswa.
+            Transkrip tetap bisa ditinjau. Evaluasi dijalankan oleh mahasiswa.
           </EmptyNote>
         </Card>
       )
     }
     if (notFound) return <ReadyPanel seconds={session.duration_seconds} onRun={handleRun} busy={busy} />
     if (evaluation) return <StatusPanel evaluation={evaluation} onRun={handleRun} busy={busy} />
-    return <p className="text-sm text-white/80" role="status">Memuat hasil evaluasi...</p>
+    return <p className="text-sm text-onpage-muted" role="status">Memuat hasil evaluasi...</p>
   }
 
   const facts = session
     ? [
         ['Waktu mulai', formatDateTime(session.started_at).split(', ').map((line) => <span key={line} className="block">{line}</span>)],
         ['Durasi', minutes(session.duration_seconds)],
-        [isLecturer ? 'Giliran mahasiswa' : 'Giliranmu', session.turns.filter((t) => t.speaker === 'counselor').length],
+        [isLecturer ? 'Giliran mahasiswa' : 'Giliran konselor', session.turns.filter((t) => t.speaker === 'counselor').length],
       ]
     : []
 
@@ -204,7 +205,7 @@ function SessionPage({ sessionId, isLecturer }) {
       onOpenTranscript={openTurn}
     >
     <div className="flex flex-col gap-3 w-full pb-4">
-      <div className="self-start -mb-2"><BackLink to={!isLecturer ? '/riwayat' : session?.class_id ? `/dosen/kelas/${session.class_id}/latihan/${session.scenario.id}` : '/dosen/kelas'}>{isLecturer ? 'Daftar mahasiswa' : 'Riwayat'}</BackLink></div>
+      <div className="self-start -mb-2"><BackLink to={!isLecturer ? '/riwayat' : session?.class_id ? `/dosen/kelas/${session.class_id}/latihan/${session.scenario.id}` : '/dosen/kelas'} /></div>
 
       {!session && (detail.error ? (
         <ErrorState message={`Sesi tidak bisa dibuka. ${detail.error.message}`} onRetry={() => { detail.reload(); loadEvaluation() }} />
@@ -216,12 +217,17 @@ function SessionPage({ sessionId, isLecturer }) {
       ))}
 
       {session && (
-        <Panel as="header" className="ss-fade-up divide-y divide-slate-100">
-          <div className="p-4 flex flex-wrap items-center gap-3">
-            <Avatar name={session.scenario.client_name} src={avatarThumb(session.scenario.client_avatar_file, session.scenario.client_gender)} className="w-11 h-11 text-sm" />
-            <div className="flex-1 min-w-[12rem]">
+        <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+          <HeroBand
+            media={<Avatar name={session.scenario.client_name} src={avatarThumb(session.scenario.client_avatar_file, session.scenario.client_gender)} className="w-20 h-20 text-lg ring-4 ring-white shadow-sm" />}
+            action={!isLecturer && (
+              <Button variant="outline" size="sm" icon="replay" className="min-h-9" onClick={() => navigate(briefing(classQuery))}>
+                Latih skenario ini lagi
+              </Button>
+            )}
+          >
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base md:text-lg text-ink font-bold tracking-tight break-words">{session.scenario.title}</h1>
+                <h1 className="text-xl md:text-2xl text-ink font-bold font-display break-words">{session.scenario.title}</h1>
                 <StatusBadge status={session.status} evaluationStatus={evaluation?.status ?? 'none'} />
               </div>
               {isLecturer && reviews.data?.student && (
@@ -239,13 +245,7 @@ function SessionPage({ sessionId, isLecturer }) {
                   )}
                 </p>
               )}
-            </div>
-            {!isLecturer && (
-              <Button variant="outline" size="sm" icon="replay" className="min-h-9" onClick={() => navigate(briefing(classQuery))}>
-                Latih skenario ini lagi
-              </Button>
-            )}
-          </div>
+          </HeroBand>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
             <div className="flex flex-col gap-3">
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
@@ -260,8 +260,8 @@ function SessionPage({ sessionId, isLecturer }) {
                   </Fragment>
                 ))}
               </dl>
-              <div className="bg-brand-soft rounded-lg p-3">
-                <h2 className="text-[10px] font-bold uppercase tracking-wide text-brand">Target perubahan</h2>
+              <div className="bg-cream rounded-xl p-3">
+                <h2 className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Target perubahan</h2>
                 <p className="mt-1 text-xs leading-relaxed text-ink">{session.scenario.change_target?.trim() || 'Target perubahan belum ditetapkan'}</p>
               </div>
             </div>
@@ -295,7 +295,7 @@ function SessionPage({ sessionId, isLecturer }) {
             : <StudentNotes reviews={reviews.data.reviews} />)}
 
           {ready && (
-            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-brand-on-muted">
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-onpage-muted">
               <span className="material-symbols-outlined !text-[15px]" aria-hidden="true">info</span>
               <span><b>Umpan balik latihan.</b> Bukan nilai akhir, bukan penilaian kompetensi konseling, dan bukan diagnosis. Yang dinilai: seluruh sesi.</span>
             </p>
@@ -306,7 +306,7 @@ function SessionPage({ sessionId, isLecturer }) {
             items={tabs}
             value={tab}
             stretch
-            className="sticky top-[3.75rem] z-40 bg-white rounded-xl shadow-md border border-slate-100"
+            className="sticky top-[3.75rem] z-40 bg-white rounded-full shadow-xs border border-slate-200"
             onChange={(id) => {
               setFocusTurn(null)
               setOrigin(null)

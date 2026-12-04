@@ -43,7 +43,7 @@ export function Term({ meaning, children }) {
 export function Reason({ children, label = 'Lihat alasan', end = false }) {
   return (
     <details className="group text-xs text-ink">
-      <summary className={`cursor-pointer list-none text-brand font-semibold flex items-center gap-0.5 select-none w-fit hover:text-ink transition-colors ${end ? 'ml-auto' : ''}`}>
+      <summary className={`cursor-pointer list-none text-brand font-semibold flex items-center gap-0.5 w-fit hover:text-ink transition-colors ${end ? 'ml-auto' : ''}`}>
         <span className="material-symbols-outlined text-[16px] group-open:rotate-90 transition-transform">chevron_right</span>
         {label}
       </summary>

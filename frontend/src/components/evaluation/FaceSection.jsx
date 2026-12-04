@@ -122,6 +122,7 @@ export default function FaceSection({ face, turns }) {
       title="Ekspresi wajah"
       subtitle="Perkiraan tampilan wajah"
       icon="mood"
+      tone="bg-pink-soft"
       action={
         !empty && visible != null && (
           <span

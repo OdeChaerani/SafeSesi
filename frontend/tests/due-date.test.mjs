@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dueDays, formatRemaining, hasDueAfter, isLate, isLocked, isPastDue, nearestDue, pendingByDue } from '../src/utils/dueDate.js'
+import { dueDays, formatRemaining, hasDueAfter, isLate, isLocked, isPastDue, nearestDue, pendingByDue, sortByDue } from '../src/utils/dueDate.js'
 
 const NOW = Date.parse('2026-12-03T12:00:00Z')
 const at = (offsetMs, extra = {}) => ({ due_at: new Date(NOW + offsetMs).toISOString(), completed_attempts: 0, ...extra })
@@ -60,4 +60,12 @@ test('tombol berikutnya aktif hanya bila ada tenggat setelah rentang (tanggal WI
   const items = [at(6 * HOUR), { due_at: null }] // 4 Des WIB
   assert.equal(hasDueAfter(items, '2026-12-03'), true)
   assert.equal(hasDueAfter(items, '2026-12-04'), false)
+})
+
+test('sortByDue: dekat dan jauh, lalu yang lewat, lalu tanpa tenggat', () => {
+  const items = [{ due_at: null }, at(-HOUR), at(5 * HOUR), at(HOUR)]
+  const [none, past, far, near] = items
+  assert.deepEqual(sortByDue(items, 'dekat', 'due_at', NOW), [near, far, past, none])
+  assert.deepEqual(sortByDue(items, 'jauh', 'due_at', NOW), [far, near, past, none])
+  assert.equal(sortByDue(items, '', 'due_at', NOW), items)
 })

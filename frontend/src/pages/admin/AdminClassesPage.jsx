@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button'
 import Toasts from '../../components/ui/Toasts'
 import { useToasts } from '../../hooks/useToasts'
 import { listClasses } from '../../services/admin'
+import InfoCard from '../../components/ui/InfoCard'
 import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
@@ -41,7 +42,7 @@ export default function AdminClassesPage() {
         <PageHeader
           title="Kelas"
           action={
-            <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10 focus-visible:!ring-white focus-visible:!ring-offset-brand">
+            <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10">
               Tambah kelas
             </Button>
           }
@@ -49,15 +50,24 @@ export default function AdminClassesPage() {
           Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.
         </PageHeader>
 
-        <Panel round="2xl" >
-          <div role="search" className="flex flex-col md:flex-row gap-2 p-3 border-b border-slate-100">
+        {classes?.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <InfoCard icon="school" label="Kelas aktif">{classes.filter((c) => c.active).length}</InfoCard>
+            <InfoCard icon="block" tone="pink" label="Kelas nonaktif">{classes.filter((c) => !c.active).length}</InfoCard>
+            <InfoCard icon="calendar_month" tone="cream" label="Tahun akademik">{new Set(classes.map((c) => c.academic_year)).size}</InfoCard>
+          </div>
+        )}
+
+        <div role="search" className="flex flex-col md:flex-row gap-2">
             <SearchInput className="flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas atau tahun akademik" label="Cari kelas" />
-            <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter menurut status">
+            <Select className="!h-11 !rounded-full" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter menurut status">
               <option value="">Semua status</option>
               <option value="aktif">Aktif</option>
               <option value="nonaktif">Nonaktif</option>
             </Select>
-          </div>
+        </div>
+
+        <Panel round="2xl" className="overflow-hidden">
           <p aria-live="polite" className="sr-only">{classes ? `${shown.length} kelas ditemukan` : ''}</p>
           {classes === null ? (
             <p className="p-6 text-sm text-slate-600">Memuat kelas...</p>
@@ -76,7 +86,7 @@ export default function AdminClassesPage() {
               <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10 mt-1">Tambah kelas</Button>
             </div>
           ) : (
-            <div className="overflow-auto rounded-b-2xl">
+            <div className="overflow-auto">
               <Table caption="Daftar kelas" headers={['Kelas', 'Tahun akademik', 'Dosen', 'Mahasiswa', 'Status']} actions className="min-w-[560px]">
                 {shown.map((c) => (
                   <tr key={c.id} onClick={() => navigate(`/admin/kelas/${c.id}`)} className="cursor-pointer hover:bg-slate-50">
@@ -96,7 +106,7 @@ export default function AdminClassesPage() {
                         to={`/admin/kelas/${c.id}`}
                         onClick={(e) => e.stopPropagation()}
                         aria-label={`Lihat detail kelas ${c.name}`}
-                        className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-brand font-bold outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-brand font-bold outline-none focus-visible:ring-2 focus-visible:ring-brand"
                       >
                         Lihat detail
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>

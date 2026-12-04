@@ -9,14 +9,14 @@ export default function ToolbarDropdown({ icon, label, title, open, onToggle, al
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl shadow-lg border text-xs font-bold transition-all cursor-pointer ${
-          open ? 'bg-accent text-brand border-accent' : 'bg-white text-brand border-slate-100 hover:bg-slate-50'
+        className={`flex items-center gap-1.5 px-3.5 h-9 rounded-full shadow-xs border text-xs font-bold transition-all cursor-pointer ${
+          open ? 'bg-brand-line text-brand border-brand-line' : 'bg-white text-brand border-slate-200 hover:bg-slate-50'
         }`}
       >
         <span className={`material-symbols-outlined text-[17px] ${open ? 'text-brand' : 'text-accent'}`}>{icon}</span>
         <span>{label}</span>
         {indicator}
-        <span className={`material-symbols-outlined text-[16px] ${open ? 'text-brand/70' : 'text-slate-400'}`}>
+        <span className={`material-symbols-outlined text-[16px] ${open ? 'text-brand' : 'text-slate-400'}`}>
           {open ? 'expand_less' : 'expand_more'}
         </span>
       </button>
@@ -24,7 +24,7 @@ export default function ToolbarDropdown({ icon, label, title, open, onToggle, al
       {(open || keepMounted) && (
         <div
           hidden={!open}
-          className={`absolute top-11 ${align === 'right' ? 'right-0' : 'left-0'} ${width} max-w-[calc(100vw-2rem)] bg-white rounded-2xl p-3.5 shadow-2xl border border-slate-100 z-40 text-ink ss-fade-up`}
+          className={`absolute top-11 ${align === 'right' ? 'right-0' : 'left-0'} ${width} max-w-[calc(100vw-2rem)] bg-white rounded-2xl p-3.5 shadow-lg border border-slate-200 z-40 text-ink ss-fade-up`}
         >
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
             <div className="flex items-center gap-1.5">

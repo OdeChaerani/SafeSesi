@@ -1,23 +1,26 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import AuthBackground from '../../components/auth/AuthBackground'
+import AuthShell from '../../components/auth/AuthShell'
+import Button from '../../components/ui/Button'
+import Panel from '../../components/ui/Panel'
+import { controlClass } from '../../components/ui/controlClass'
 import { activate } from '../../services/auth'
 
 // Halaman yang sama dipakai untuk aktivasi akun baru dan atur ulang kata sandi (endpoint backend-nya sama).
 const COPY = {
   activate: {
     title: 'Aktivasi Akun',
-    subtitle: 'Buat kata sandi baru untuk mengaktifkan akun praktikum konseling Anda.',
+    subtitle: 'Buat kata sandi baru untuk mengaktifkan akun praktikum konseling.',
     invalidLink: 'Tautan aktivasi tidak valid atau tidak memuat token aktivasi.',
     failed: 'Aktivasi akun gagal. Tautan mungkin telah kedaluwarsa atau sudah digunakan.',
     successTitle: 'Akun Berhasil Diaktifkan!',
-    successBody: 'Kata sandi Anda telah disimpan. Silakan masuk ke aplikasi menggunakan email dan kata sandi baru Anda.',
+    successBody: 'Kata sandi telah disimpan. Silakan masuk ke aplikasi menggunakan email dan kata sandi baru Anda.',
     submit: 'Aktifkan Akun',
     loading: 'Mengaktifkan Akun...',
   },
   reset: {
     title: 'Atur Ulang Kata Sandi',
-    subtitle: 'Buat kata sandi baru untuk akun Anda. Semua perangkat yang sedang masuk akan keluar.',
+    subtitle: 'Buat kata sandi baru untuk akun ini. Semua perangkat yang sedang masuk akan keluar.',
     invalidLink: 'Tautan atur ulang tidak valid atau tidak memuat token.',
     failed: 'Kata sandi gagal diatur ulang. Tautan mungkin telah kedaluwarsa atau sudah digunakan.',
     successTitle: 'Kata Sandi Berhasil Diatur Ulang!',
@@ -67,31 +70,16 @@ export default function ActivationPage({ mode = 'activate' }) {
   }
 
   return (
-    <main className="w-full min-h-screen flex items-center justify-center relative bg-brand select-none p-4">
-      <AuthBackground />
-
-      <div
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 sm:p-8 md:p-9 transition-all relative z-10 border border-slate-100"
-        style={{
-          boxShadow:
-            '0 20px 40px -15px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08)',
-        }}
-      >
-        {/* Header */}
-        <div className="mb-6 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-soft text-brand mb-3">
-            <span className="material-symbols-outlined text-[28px]">
-              verified_user
-            </span>
+    <AuthShell>
+      <Panel round="2xl" className="ss-fade-up w-full max-w-md overflow-hidden">
+        <div className="bg-brand-line px-6 py-5 text-center">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white text-brand mb-2">
+            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">verified_user</span>
           </div>
-          <h2 className="text-xl sm:text-2xl text-ink font-bold tracking-tight mb-1">
-            {copy.title} <span className="text-accent">Safe</span>
-            <span className="text-brand">Sesi</span>
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-            {copy.subtitle}
-          </p>
+          <h1 className="text-xl text-ink font-bold font-display">{copy.title}</h1>
+          <p className="text-xs text-slate-700 leading-relaxed mt-1">{copy.subtitle}</p>
         </div>
+        <div className="p-6">
 
         {/* Error Message */}
         {error && (
@@ -119,16 +107,9 @@ export default function ActivationPage({ mode = 'activate' }) {
                 {copy.successBody}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/login')}
-              className="w-full h-10 mt-2 bg-accent hover:bg-accent-hover text-ink font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>Menuju Halaman Masuk</span>
-              <span className="material-symbols-outlined text-[18px]">
-                arrow_forward
-              </span>
-            </button>
+            <Button size="lg" iconRight="arrow_forward" className="w-full" onClick={() => navigate('/login')}>
+              Menuju Halaman Masuk
+            </Button>
           </div>
         ) : (
           /* Activation Form */
@@ -152,7 +133,7 @@ export default function ActivationPage({ mode = 'activate' }) {
                   placeholder="Minimal 8 karakter"
                   required
                   minLength={8}
-                  className="w-full h-10 pl-3.5 pr-10 bg-slate-50 text-ink text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand"
+                  className={controlClass('md', 'w-full !pr-10')}
                 />
                 <button
                   type="button"
@@ -186,7 +167,7 @@ export default function ActivationPage({ mode = 'activate' }) {
                   placeholder="Ketik ulang kata sandi baru"
                   required
                   minLength={8}
-                  className="w-full h-10 px-3.5 bg-slate-50 text-ink text-xs sm:text-sm rounded-xl border border-slate-200 placeholder-slate-400 outline-none transition focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand"
+                  className={controlClass('md', 'w-full')}
                 />
               </div>
             </div>
@@ -195,23 +176,9 @@ export default function ActivationPage({ mode = 'activate' }) {
               * Kata sandi minimal 8 karakter, disarankan kombinasi huruf dan angka.
             </p>
 
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={isLoading || !token}
-              className="w-full h-10 mt-2 bg-accent hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed text-ink font-bold text-xs sm:text-sm rounded-xl shadow-xs active:scale-[0.99] transition flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              {isLoading ? (
-                <span>{copy.loading}</span>
-              ) : (
-                <>
-                  <span>{copy.submit}</span>
-                  <span className="material-symbols-outlined text-[18px]">
-                    check
-                  </span>
-                </>
-              )}
-            </button>
+            <Button type="submit" size="lg" loading={isLoading} disabled={!token} iconRight="check" className="w-full mt-2">
+              {isLoading ? copy.loading : copy.submit}
+            </Button>
           </form>
         )}
 
@@ -225,7 +192,8 @@ export default function ActivationPage({ mode = 'activate' }) {
             Kembali ke Halaman Masuk
           </button>
         </div>
-      </div>
-    </main>
+        </div>
+      </Panel>
+    </AuthShell>
   )
 }

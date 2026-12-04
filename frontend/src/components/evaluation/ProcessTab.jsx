@@ -3,6 +3,8 @@ import Card, { EmptyNote } from './Card'
 import { groupProcesses, seenSpans } from '../../utils/evaluationView'
 import { PROCESSES } from './evaluationShared'
 
+const BANDS = ['bg-brand-line', 'bg-cream', 'bg-pink-soft', 'bg-emerald-100']
+
 export function ProcessTab({ processes, turns, isShort }) {
   const byName = groupProcesses(processes)
   if (isShort) {
@@ -14,21 +16,21 @@ export function ProcessTab({ processes, turns, isShort }) {
   }
   return (
     <>
-      <p className="text-[11px] text-brand-on-muted">Proses MI yang terlihat. Tanpa skor, dan bukan tahap wajib.</p>
+      <p className="text-[11px] text-onpage-muted">Proses MI yang terlihat. Tanpa skor, dan bukan tahap wajib.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
         {Object.entries(PROCESSES).map(([key, meta], index) => {
           const spans = seenSpans(byName[key])
           const seen = spans.length > 0
           return (
-            <article key={key} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up bg-white rounded-xl overflow-hidden shadow-xs flex flex-col">
-              <div className={`relative overflow-hidden p-3.5 flex items-center gap-3 ${seen ? 'bg-brand text-white' : 'bg-slate-100 text-slate-700'}`}>
-                <span className="absolute -right-4 -top-6 w-20 h-20 rounded-full bg-white/20" aria-hidden="true" />
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-white/25 flex items-center justify-center">
+            <article key={key} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up bg-white rounded-2xl overflow-hidden border border-slate-200 flex flex-col">
+              {/* Warna hanya untuk proses yang berbukti; yang belum terlihat tetap abu. */}
+              <div className={`p-4 flex items-center gap-3 text-ink ${seen ? BANDS[index] : 'bg-slate-100'}`}>
+                <span className="w-11 h-11 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
                   <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">{meta.icon}</span>
                 </span>
-                <div className="relative">
-                  <h3 className="font-bold text-sm">{meta.name}</h3>
-                  <p className="text-[11px]">{meta.info}</p>
+                <div>
+                  <h3 className="font-bold font-display text-sm">{meta.name}</h3>
+                  <p className="text-[11px] text-slate-700">{meta.info}</p>
                 </div>
               </div>
               {seen ? (

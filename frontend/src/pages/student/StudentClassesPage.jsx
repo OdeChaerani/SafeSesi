@@ -6,13 +6,15 @@ import InfoCard from '../../components/ui/InfoCard'
 import { useRequest } from '../../hooks/useRequest'
 import { getClasses } from '../../services/classes'
 import { formatDateTime } from '../../utils/format'
+import { sortByDue } from '../../utils/dueDate'
+import DueSortSelect from '../../components/ui/DueSortSelect'
 import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
 
 function CardSkeleton() {
   return (
-    <div role="status" className="bg-white rounded-xl border border-slate-100 overflow-hidden">
+    <div role="status" className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
       <span className="sr-only">Memuat kelas</span>
       <span className="ss-skeleton block h-28" />
       <div className="p-4 space-y-2">
@@ -28,11 +30,11 @@ export default function StudentClassesPage() {
   const { data, error, reload } = useRequest(getClasses)
   const [search, setSearch] = useState('')
   const [year, setYear] = useState('') // '' = semua tahun akademik
-  const [sort, setSort] = useState('tahun') // 'tahun' (terbaru dulu) atau 'nama'
+  const [sort, setSort] = useState('dekat') // 'dekat', 'jauh', 'tahun' (terbaru dulu), 'nama'
 
   const years = [...new Set((data ?? []).map((c) => c.academic_year))].sort().reverse()
   const needle = search.trim().toLowerCase()
-  const shown = (data ?? [])
+  const matched = (data ?? [])
     .filter(
       (c) =>
         (!year || c.academic_year === year) &&
@@ -43,6 +45,7 @@ export default function StudentClassesPage() {
         ? a.name.localeCompare(b.name, 'id')
         : b.academic_year.localeCompare(a.academic_year) || a.name.localeCompare(b.name, 'id'),
     )
+  const shown = sortByDue(matched, sort, 'next_due_at')
   const hasFilters = Boolean(search || year)
   const nextDue = (data ?? []).filter((c) => c.next_due_at).sort((a, b) => a.next_due_at.localeCompare(b.next_due_at))[0]
   const totalScenarios = (data ?? []).reduce((n, c) => n + c.scenario_count, 0)
@@ -50,7 +53,7 @@ export default function StudentClassesPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
-      <PageHeader title="Kelas saya">Kelas praktikum yang kamu ikuti beserta latihan yang ditetapkan dosen.</PageHeader>
+      <PageHeader title="Kelas saya">Kelas praktikum yang diikuti beserta latihan yang ditetapkan dosen.</PageHeader>
 
       {data === undefined ? (
         error ? (
@@ -63,17 +66,17 @@ export default function StudentClassesPage() {
           </div>
         )
       ) : data.length === 0 ? (
-        <EmptyState icon="school" title="Kamu belum terdaftar di kelas">
-          Kelas muncul di sini setelah admin memasukkanmu ke sebuah kelas. Kamu tetap bisa berlatih lewat latihan mandiri.
+        <EmptyState icon="school" title="Belum terdaftar di kelas">
+          Kelas muncul di sini setelah admin memasukkan akun ini ke sebuah kelas. Latihan tetap bisa dilakukan lewat latihan mandiri.
         </EmptyState>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <InfoCard icon="school" label="Kelas aktif">{data.length}</InfoCard>
-            <InfoCard icon="task_alt" label="Latihan selesai">
+            <InfoCard icon="task_alt" tone="cream" label="Latihan selesai">
               {totalDone} <span className="text-xs font-semibold text-slate-500">/ {totalScenarios}</span>
             </InfoCard>
-            <InfoCard icon="event" label="Tenggat terdekat">
+            <InfoCard icon="event" tone="pink" label="Tenggat terdekat">
               {nextDue ? (
                 <>
                   {formatDateTime(nextDue.next_due_at)}
@@ -86,15 +89,15 @@ export default function StudentClassesPage() {
           </div>
 
           <div role="search" className="flex flex-col md:flex-row gap-2">
-            <SearchInput className="flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas, dosen, atau tahun akademik" label="Cari kelas" inputClassName="!bg-white" />
-            <Select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik">
+            <SearchInput className="md:flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas, dosen, atau tahun akademik" label="Cari kelas" />
+            <Select className="!h-11 !rounded-full" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik">
               <option value="">Semua tahun akademik</option>
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </Select>
-            <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Urutkan kelas">
+            <DueSortSelect value={sort} onChange={setSort} label="Urutkan kelas">
               <option value="tahun">Urutkan: tahun terbaru</option>
               <option value="nama">Urutkan: nama kelas</option>
-            </Select>
+            </DueSortSelect>
           </div>
           <p aria-live="polite" className="sr-only">{shown.length} kelas ditemukan</p>
 

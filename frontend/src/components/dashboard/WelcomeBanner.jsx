@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 /** Sapaan beranda, tanggal hari ini, dan pintasan panduan. */
-export default function WelcomeBanner({ userName }) {
+export default function WelcomeBanner({ userName, subtitle = 'Pilih latihan, ngobrol dengan klien virtual, lalu lihat umpan baliknya.' }) {
   const [today] = useState(() => new Date())
   const part = (options) => today.toLocaleDateString('id-ID', options)
   return (
@@ -12,7 +12,7 @@ export default function WelcomeBanner({ userName }) {
           {userName ? `Halo, ${userName}` : 'Halo'}
         </h1>
         <p className="text-sm text-slate-600 max-w-xl leading-relaxed">
-          Pilih latihan, ngobrol dengan klien virtual, lalu lihat umpan baliknya.
+          {subtitle}
         </p>
       </div>
 

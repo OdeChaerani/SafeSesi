@@ -85,7 +85,7 @@ function EvidenceDialog({ view, turns, labels, evaluation, clientName, onStep, o
       </div>
       <div className="flex flex-col gap-2 p-3 pt-2">
         {head != null && <p className="text-[11px] text-slate-600">Bagian dari volley giliran {labelFor(labels, head)}; kodenya dihitung di sana.</p>}
-        <Bubble turn={counselor} labels={labels} name="Kamu" codes={codes} />
+        <Bubble turn={counselor} labels={labels} name="Konselor" codes={codes} />
         <Bubble turn={client} labels={labels} name={clientName} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           {group.length > 1 ? (
