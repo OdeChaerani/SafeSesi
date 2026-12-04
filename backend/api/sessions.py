@@ -478,7 +478,7 @@ async def send_counselor_turn(
 
         vocal = None
         if payload.words is not None and payload.vocal_token:
-            vocal = decode_vocal_token(payload.vocal_token, session_id, payload.content, get_settings())
+            vocal = decode_vocal_token(payload.vocal_token, session_id, payload.transcript or payload.content, get_settings())
             if vocal is None:
                 logger.warning("Token pengamatan vokal tidak cocok (sesi #%s); giliran disimpan tanpa pengamatan.", session_id)
         preflight_ms = round((time.perf_counter() - t_preflight) * 1000, 1)

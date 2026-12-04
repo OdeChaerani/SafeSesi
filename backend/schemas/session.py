@@ -121,6 +121,9 @@ class CreateTurnRequest(BaseModel):
     vocal_token: str | None = Field(
         default=None, max_length=2000, description="Hasil ukur suara bertanda tangan dari endpoint transkripsi"
     )
+    transcript: str | None = Field(
+        default=None, description="Transkrip asli sebelum diedit; dipakai memeriksa vocal_token. null = content"
+    )
 
     @model_validator(mode="after")
     def normalize_timing(self) -> "CreateTurnRequest":
