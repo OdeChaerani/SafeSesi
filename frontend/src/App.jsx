@@ -57,6 +57,8 @@ function App() {
     setOnAuthExpired(() => {
       saveUser(null)
       setUser(null)
+      // Halaman tautan sekali pakai memang dibuka tanpa login; pindah ke /login akan menghilangkan tokennya.
+      if (['/aktivasi', '/reset-password'].some((path) => window.location.pathname.startsWith(path))) return
       navigate('/login', { replace: true })
     })
 
@@ -166,7 +168,7 @@ function App() {
         <Route path="/evaluasi/:sessionId" element={only(['student', 'lecturer'], <EvaluationPage isLecturer={user?.role === 'lecturer'} />)} />
 
         {/* Dosen. key: form dimuat ulang saat berpindah antara "baru" dan "ubah" */}
-        <Route path="/dosen" element={only(['lecturer'], <LecturerPage />)} />
+        <Route path="/dosen" element={only(['lecturer'], <LecturerPage user={user} />)} />
         <Route path="/dosen/skenario" element={only(['lecturer'], <LecturerScenariosPage />)} />
         <Route path="/dosen/skenario/baru" element={only(['lecturer'], <LecturerScenarioFormPage key="baru" />)} />
         <Route path="/dosen/skenario/:scenarioId" element={only(['lecturer'], <LecturerScenarioFormPage key="ubah" />)} />
