@@ -42,7 +42,7 @@ test('suara per giliran: hanya yang terukur dan punya rasio', () => {
     { turn_no: 3, usable: false, rate_ratio: null, pitch_ratio: null, energy_ratio: null },
     { turn_no: 5, usable: true, rate_ratio: null, pitch_ratio: null, energy_ratio: null },
   ] }
-  assert.deepEqual(voiceByTurn(vocal), { 1: 'kecepatan sekitar 1,3 kali · nada sekitar 1,1 kali rata-rata sesi' })
+  assert.deepEqual(voiceByTurn(vocal), { 1: 'kecepatan 30% lebih cepat · nada 10% lebih tinggi dari rata-rata sesi' })
   assert.deepEqual(voiceByTurn(undefined), {})
 })
 
@@ -109,21 +109,21 @@ test('momen menonjol: tanpa data wajah, tetap bisa dari suara; giliran klien tid
 })
 
 test('kalimat suara: deskriptif, tanpa penilaian', () => {
-  assert.equal(voiceSentence({ usable: true, rate_ratio: 1.3, pitch_ratio: 1.1, energy_ratio: null }), 'Pada giliran ini, kecepatan bicara sekitar 1,3 kali rata-rata sesi dan nada sekitar 1,1 kali rata-rata sesi.')
-  assert.equal(voiceSentence({ usable: true, rate_ratio: null, pitch_ratio: null, energy_ratio: 0.9 }), 'Pada giliran ini, kekuatan suara sekitar 0,9 kali rata-rata sesi.')
-  assert.equal(voiceSentence({ usable: true, rate_ratio: 1.0, pitch_ratio: 1.1, energy_ratio: 0.98 }), 'Pada giliran ini, nada sekitar 1,1 kali rata-rata sesi.') // yang "sekitar 1 kali" dilewati
-  assert.equal(voiceSentence({ usable: true, rate_ratio: 1.0, pitch_ratio: 1.0, energy_ratio: 1.0 }), 'Pada giliran ini, kecepatan bicara sekitar 1 kali rata-rata sesi, nada sekitar 1 kali rata-rata sesi dan kekuatan suara sekitar 1 kali rata-rata sesi.')
+  assert.equal(voiceSentence({ usable: true, rate_ratio: 1.3, pitch_ratio: 1.1, energy_ratio: null }), 'Pada giliran ini, kecepatan bicara 30% lebih cepat dari rata-rata sesi dan nada 10% lebih tinggi dari rata-rata sesi.')
+  assert.equal(voiceSentence({ usable: true, rate_ratio: null, pitch_ratio: null, energy_ratio: 0.9 }), 'Pada giliran ini, kekuatan suara 10% lebih pelan dari rata-rata sesi.')
+  assert.equal(voiceSentence({ usable: true, rate_ratio: 1.0, pitch_ratio: 1.1, energy_ratio: 0.98 }), 'Pada giliran ini, nada 10% lebih tinggi dari rata-rata sesi.') // yang sekitar rata-rata dilewati
+  assert.equal(voiceSentence({ usable: true, rate_ratio: 1.0, pitch_ratio: 1.0, energy_ratio: 1.0 }), 'Pada giliran ini, kecepatan bicara sekitar sama dengan rata-rata sesi, nada sekitar sama dengan rata-rata sesi dan kekuatan suara sekitar sama dengan rata-rata sesi.')
   assert.equal(voiceSentence({ usable: false, rate_ratio: 1.3 }), null)
 })
 
 const kTurns = [1, 3, 5, 7].map((n) => cTurn(n, n * 1000))
 const label = (n) => `K0${(n + 1) / 2}`
 
-test('ringkasan suara: tertinggi dan terendah per ukuran, memakai kata "kali"', () => {
+test('ringkasan suara: tertinggi dan terendah per ukuran, memakai persen', () => {
   const rows = [vRow(1, { rate_ratio: 1.0, pitch_ratio: 1.1 }), vRow(3, { rate_ratio: 1.3, pitch_ratio: 0.9 }), vRow(5, { rate_ratio: 0.7, pitch_ratio: 1.0 }), vRow(7, { rate_ratio: 1.0, pitch_ratio: 1.0 })]
   assert.deepEqual(voiceSummarySentences(rows, kTurns, 3, label), [
-    'Kecepatan bicara paling tinggi di K02 (sekitar 1,3 kali rata-rata sesi) dan paling rendah di K03 (sekitar 0,7 kali).',
-    'Nada suara paling tinggi di K01 (sekitar 1,1 kali rata-rata sesi) dan paling rendah di K02 (sekitar 0,9 kali).',
+    'Kecepatan bicara paling tinggi di K02 (30% lebih cepat dari rata-rata sesi) dan paling rendah di K03 (30% lebih lambat).',
+    'Nada suara paling tinggi di K01 (10% lebih tinggi dari rata-rata sesi) dan paling rendah di K02 (10% lebih rendah).',
   ]) // kekuatan: semua 1,0, tidak ada kalimat
   assert.ok(voiceSummarySentences(rows, kTurns, 3, label).every((x) => !x.includes('×')))
 })
@@ -142,7 +142,7 @@ test('ringkasan suara: semua rasio sekitar 1,0 tidak menghasilkan kalimat', () =
 test('ringkasan suara: giliran tidak terukur dan nilai kosong diabaikan', () => {
   const rows = [vRow(1, { rate_ratio: 1.2 }), vRow(3, { rate_ratio: 0.8 }), vRow(5, { rate_ratio: 1.1 }), { turn_no: 7, usable: false, rate_ratio: 9 }, vRow(5, { rate_ratio: null })]
   const out = voiceSummarySentences(rows.slice(0, 4), kTurns, 3, label)
-  assert.deepEqual(out, ['Kecepatan bicara paling tinggi di K01 (sekitar 1,2 kali rata-rata sesi) dan paling rendah di K02 (sekitar 0,8 kali).']) // 9 pada giliran tidak terukur tidak dihitung
+  assert.deepEqual(out, ['Kecepatan bicara paling tinggi di K01 (20% lebih cepat dari rata-rata sesi) dan paling rendah di K02 (20% lebih lambat).']) // 9 pada giliran tidak terukur tidak dihitung
 })
 
 test('ringkasan suara: hanya giliran konselor yang dihitung', () => {
@@ -150,7 +150,7 @@ test('ringkasan suara: hanya giliran konselor yang dihitung', () => {
   const rows = [vRow(1, { rate_ratio: 1.1 }), vRow(2, { rate_ratio: 3.0 }), vRow(3, { rate_ratio: 0.9 }), vRow(5, { rate_ratio: 1.0 })]
   const out = voiceSummarySentences(rows, turns, 3, label)
   assert.equal(out.length, 1)
-  assert.match(out[0], /paling tinggi di K01 \(sekitar 1,1 kali/) // 3,0 milik giliran klien tidak ikut
+  assert.match(out[0], /paling tinggi di K01 \(10% lebih cepat/) // 3,0 milik giliran klien tidak ikut
 })
 
 test('ringkasan suara: bahasa netral tanpa kata menilai', () => {
@@ -161,14 +161,14 @@ test('ringkasan suara: bahasa netral tanpa kata menilai', () => {
 
 test('ringkasan suara: ujung yang membulat ke 1,0 tidak disebut', () => {
   const lowIsOne = [vRow(1, { pitch_ratio: 1.0 }), vRow(3, { pitch_ratio: 1.1 }), vRow(5, { pitch_ratio: 1.04 })] // terendah 1,0
-  assert.deepEqual(voiceSummarySentences(lowIsOne, kTurns, 3, label), ['Nada suara paling tinggi di K02 (sekitar 1,1 kali rata-rata sesi).'])
+  assert.deepEqual(voiceSummarySentences(lowIsOne, kTurns, 3, label), ['Nada suara paling tinggi di K02 (10% lebih tinggi dari rata-rata sesi).'])
   const highIsOne = [vRow(1, { pitch_ratio: 0.9 }), vRow(3, { pitch_ratio: 1.0 }), vRow(5, { pitch_ratio: 0.97 })] // tertinggi 1,0
-  assert.deepEqual(voiceSummarySentences(highIsOne, kTurns, 3, label), ['Nada suara paling rendah di K01 (sekitar 0,9 kali rata-rata sesi).'])
+  assert.deepEqual(voiceSummarySentences(highIsOne, kTurns, 3, label), ['Nada suara paling rendah di K01 (10% lebih rendah dari rata-rata sesi).'])
 })
 
 test('ringkasan suara: kedua ujung membulat ke 1,0 melewati ukuran itu; ukuran lain tetap tampil', () => {
   const rows = [vRow(1, { pitch_ratio: 0.96, rate_ratio: 1.3 }), vRow(3, { pitch_ratio: 1.04, rate_ratio: 0.8 }), vRow(5, { pitch_ratio: 1.0, rate_ratio: 1.0 })]
-  assert.deepEqual(voiceSummarySentences(rows, kTurns, 3, label), ['Kecepatan bicara paling tinggi di K01 (sekitar 1,3 kali rata-rata sesi) dan paling rendah di K02 (sekitar 0,8 kali).'])
+  assert.deepEqual(voiceSummarySentences(rows, kTurns, 3, label), ['Kecepatan bicara paling tinggi di K01 (30% lebih cepat dari rata-rata sesi) dan paling rendah di K02 (20% lebih lambat).'])
   const allOne = [vRow(1, { rate_ratio: 0.96 }), vRow(3, { rate_ratio: 1.04 }), vRow(5, { rate_ratio: 1.0 })]
   assert.deepEqual(voiceSummarySentences(allOne, kTurns, 3, label), []) // tidak ada ukuran tersisa: tidak ada kalimat
 })
@@ -176,21 +176,21 @@ test('ringkasan suara: kedua ujung membulat ke 1,0 melewati ukuran itu; ukuran l
 test('pembulatan satu desimal: batas 0,95 dan 1,04 masuk "sekitar 1"; 0,94 dan 1,05 tidak', () => {
   const sentence = (high, low) => voiceSummarySentences([vRow(1, { rate_ratio: high }), vRow(3, { rate_ratio: low }), vRow(5, { rate_ratio: 1.2 })], kTurns, 3, label)
   assert.deepEqual(sentence(1.04, 1.2).length, 1) // tertinggi 1,2 (K02, seri dengan K03); terendah 1,04 -> 1,0 dihilangkan
-  assert.match(sentence(1.04, 1.2)[0], /paling tinggi di K02 \(sekitar 1,2 kali rata-rata sesi\)\.$/) // seri di 1,2: giliran paling awal (K02)
-  assert.match(voiceSummarySentences([vRow(1, { rate_ratio: 0.95 }), vRow(3, { rate_ratio: 1.3 }), vRow(5, { rate_ratio: 1.3 })], kTurns, 3, label)[0], /^Kecepatan bicara paling tinggi di K02 \(sekitar 1,3 kali rata-rata sesi\)\.$/) // 0,95 -> 1,0
-  assert.match(voiceSummarySentences([vRow(1, { rate_ratio: 0.94 }), vRow(3, { rate_ratio: 1.3 }), vRow(5, { rate_ratio: 1.3 })], kTurns, 3, label)[0], /dan paling rendah di K01 \(sekitar 0,9 kali\)\.$/) // 0,94 -> 0,9 tetap disebut
-  assert.match(voiceSummarySentences([vRow(1, { rate_ratio: 1.05 }), vRow(3, { rate_ratio: 0.8 }), vRow(5, { rate_ratio: 0.8 })], kTurns, 3, label)[0], /^Kecepatan bicara paling tinggi di K01 \(sekitar 1,1 kali/) // 1,05 -> 1,1 tetap disebut
+  assert.match(sentence(1.04, 1.2)[0], /paling tinggi di K02 \(20% lebih cepat dari rata-rata sesi\)\.$/) // seri di 1,2: giliran paling awal (K02)
+  assert.match(voiceSummarySentences([vRow(1, { rate_ratio: 0.95 }), vRow(3, { rate_ratio: 1.3 }), vRow(5, { rate_ratio: 1.3 })], kTurns, 3, label)[0], /^Kecepatan bicara paling tinggi di K02 \(30% lebih cepat dari rata-rata sesi\)\.$/) // 0,95 -> 1,0
+  assert.match(voiceSummarySentences([vRow(1, { rate_ratio: 0.94 }), vRow(3, { rate_ratio: 1.3 }), vRow(5, { rate_ratio: 1.3 })], kTurns, 3, label)[0], /dan paling rendah di K01 \(6% lebih lambat\)\.$/) // 0,94 -> 0,9 tetap disebut
+  assert.match(voiceSummarySentences([vRow(1, { rate_ratio: 1.05 }), vRow(3, { rate_ratio: 0.8 }), vRow(5, { rate_ratio: 0.8 })], kTurns, 3, label)[0], /^Kecepatan bicara paling tinggi di K01 \(5% lebih cepat/) // 1,05 -> 1,1 tetap disebut
 })
 
 test('satu definisi "sekitar 1": voiceSentence dan ringkasan memakai pembulatan yang sama', () => {
-  assert.equal(voiceSentence({ usable: true, rate_ratio: 0.95, pitch_ratio: 1.04, energy_ratio: 1.3 }), 'Pada giliran ini, kekuatan suara sekitar 1,3 kali rata-rata sesi.')
-  assert.equal(voiceSentence({ usable: true, rate_ratio: 0.94, pitch_ratio: 1.05 }), 'Pada giliran ini, kecepatan bicara sekitar 0,9 kali rata-rata sesi dan nada sekitar 1,1 kali rata-rata sesi.')
+  assert.equal(voiceSentence({ usable: true, rate_ratio: 0.95, pitch_ratio: 1.04, energy_ratio: 1.3 }), 'Pada giliran ini, kekuatan suara 30% lebih kuat dari rata-rata sesi.')
+  assert.equal(voiceSentence({ usable: true, rate_ratio: 0.94, pitch_ratio: 1.05 }), 'Pada giliran ini, kecepatan bicara 6% lebih lambat dari rata-rata sesi dan nada 5% lebih tinggi dari rata-rata sesi.')
 })
 
-test('ringkasan suara di transkrip: memakai "kali", melewati sekitar 1 kali, dan kosong bila semuanya sekitar 1', () => {
+test('ringkasan suara di transkrip: memakai persen, melewati sekitar 1 kali, dan kosong bila semuanya sekitar 1', () => {
   const vocal = { turns: [
     { turn_no: 1, usable: true, rate_ratio: 1.0, pitch_ratio: 1.3, energy_ratio: 0.96 },
     { turn_no: 3, usable: true, rate_ratio: 1.02, pitch_ratio: 0.98, energy_ratio: 1.04 },
   ] }
-  assert.deepEqual(voiceByTurn(vocal), { 1: 'nada sekitar 1,3 kali rata-rata sesi' })
+  assert.deepEqual(voiceByTurn(vocal), { 1: 'nada 30% lebih tinggi dari rata-rata sesi' })
 })

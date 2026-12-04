@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import AcademicGuidanceBanner from '../components/catalog/AcademicGuidanceBanner'
-import CatalogFilters from '../components/catalog/CatalogFilters'
-import ScenarioGrid, { ScenarioGridSkeleton } from '../components/catalog/ScenarioGrid'
-import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
-import Button from '../components/ui/Button'
-import { useRequest } from '../hooks/useRequest'
-import { getCatalog } from '../services/scenarios'
+import AcademicGuidanceBanner from '../../components/catalog/AcademicGuidanceBanner'
+import CatalogFilters from '../../components/catalog/CatalogFilters'
+import ScenarioGrid, { ScenarioGridSkeleton } from '../../components/catalog/ScenarioGrid'
+import { EmptyState, ErrorState } from '../../components/dashboard/SectionState'
+import Button from '../../components/ui/Button'
+import { useRequest } from '../../hooks/useRequest'
+import { getCatalog } from '../../services/scenarios'
+import PageHeader from '../../components/ui/PageHeader'
 
 const SEARCH_DELAY_MS = 300
 
@@ -68,10 +69,7 @@ export default function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full">
-      <header className="text-white">
-        <h1 className="text-lg md:text-xl font-bold tracking-tight">Latihan Mandiri</h1>
-        <p className="text-xs text-brand-on-muted">Pilih skenario percakapan dengan klien virtual.</p>
-      </header>
+      <PageHeader title="Latihan Mandiri">Pilih skenario percakapan dengan klien virtual.</PageHeader>
 
       <CatalogFilters
         search={searchText}

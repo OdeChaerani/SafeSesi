@@ -9,8 +9,8 @@ export default function AuthHero() {
       }}
     >
       {/* Ambient Subtle Background Glow */}
-      <div className="absolute -top-28 -left-28 w-80 h-80 bg-[#605982]/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-20 -right-20 w-72 h-72 bg-[#605982]/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-28 -left-28 w-80 h-80 bg-secondary/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-20 -right-20 w-72 h-72 bg-secondary/15 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Header / Identification */}
       <div className="relative z-10">
@@ -27,7 +27,7 @@ export default function AuthHero() {
         <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight leading-tight mb-4 font-bold">
           Ruang belajar.
           <br />
-          <span className="text-[#ebddff] font-normal">Percakapan bermakna.</span>
+          <span className="text-tertiary-fixed font-normal">Percakapan bermakna.</span>
         </h1>
 
         {/* Description */}
@@ -42,7 +42,7 @@ export default function AuthHero() {
         {/* Supportive Badges */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t border-white/10 max-w-lg">
           <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0 text-[#ffdea5] mt-0.5 border border-white/10">
+            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0 text-primary-fixed mt-0.5 border border-white/10">
               <span className="material-symbols-outlined text-[18px]">
                 psychology_alt
               </span>
@@ -58,7 +58,7 @@ export default function AuthHero() {
           </div>
 
           <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0 text-[#ffdea5] mt-0.5 border border-white/10">
+            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0 text-primary-fixed mt-0.5 border border-white/10">
               <span className="material-symbols-outlined text-[18px]">
                 verified_user
               </span>

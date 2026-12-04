@@ -50,16 +50,16 @@ export default function UserMenu({ user, onLogout }) {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-controls="user-menu"
-        className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition cursor-pointer"
+        className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full hover:bg-white/10 transition cursor-pointer"
       >
-        <span className="w-7 h-7 rounded-full bg-brand flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-white text-[16px]" aria-hidden="true">person</span>
+        <span className="w-9 h-9 rounded-full bg-brand-soft flex items-center justify-center shrink-0">
+          <span className="material-symbols-outlined text-brand text-[20px]" aria-hidden="true">person</span>
         </span>
         <span className="flex flex-col items-start min-w-0 max-w-[10rem] leading-tight">
-          <span className="text-xs font-semibold text-ink truncate max-w-full">{user.name}</span>
-          <span className="text-[10px] text-slate-500 truncate max-w-full">{getRoleLabel(user.role)}</span>
+          <span className="text-xs font-semibold text-white truncate max-w-full">{user.name}</span>
+          <span className="text-[10px] text-brand-on-muted truncate max-w-full">{getRoleLabel(user.role)}</span>
         </span>
-        <span className="material-symbols-outlined text-[16px] text-slate-500" aria-hidden="true">expand_more</span>
+        <span className="material-symbols-outlined text-[16px] text-brand-on-muted" aria-hidden="true">expand_more</span>
       </button>
 
       {isOpen && (

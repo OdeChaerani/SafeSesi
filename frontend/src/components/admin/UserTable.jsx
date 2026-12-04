@@ -97,7 +97,7 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
                 return (
                   <tr
                     key={user.id}
-                    className={`h-12 border-t border-slate-100 even:bg-slate-50/60 hover:bg-[#f0f3ff] focus-within:bg-[#f0f3ff] transition-colors ${
+                    className={`h-12 border-t border-slate-100 even:bg-slate-50/60 hover:bg-surface-container-low focus-within:bg-surface-container-low transition-colors ${
                       user.id === highlightId ? 'ss-flash' : ''
                     }`}
                   >

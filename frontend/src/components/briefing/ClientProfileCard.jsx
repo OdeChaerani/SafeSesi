@@ -1,6 +1,7 @@
 import { avatarThumb } from '../simulation/avatarModels'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
+import Panel from '../ui/Panel'
 
 /** Hanya ringkasan publik skenario: identitas dasar, ringkasan awal, dan target perubahan (BRD "Sesi pertama"). */
 export default function ClientProfileCard({ scenario }) {
@@ -11,7 +12,7 @@ export default function ClientProfileCard({ scenario }) {
   ].filter(([, text]) => text)
 
   return (
-    <section aria-labelledby="profil-klien" className="ss-fade-up bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-3">
+    <Panel as="section" aria-labelledby="profil-klien" className="ss-fade-up p-4 flex flex-col gap-3">
       <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
         <Avatar name={scenario.client_name} src={avatarThumb(scenario.client_avatar_file, scenario.client_gender)} className="w-14 h-14 text-sm" />
         <div className="min-w-0">
@@ -33,7 +34,7 @@ export default function ClientProfileCard({ scenario }) {
       </div>
 
       {scenario.change_target && (
-        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#f0f3ff] border border-[#d7cefe]">
+        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-surface-container-low border border-[#d7cefe]">
           <span className="material-symbols-outlined text-[18px] text-brand shrink-0" aria-hidden="true">explore</span>
           <div>
             <h3 className="text-xs font-bold text-ink">Target perubahan</h3>
@@ -43,6 +44,6 @@ export default function ClientProfileCard({ scenario }) {
           </div>
         </div>
       )}
-    </section>
+    </Panel>
   )
 }

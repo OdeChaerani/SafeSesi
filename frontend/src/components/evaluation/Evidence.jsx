@@ -29,7 +29,7 @@ function Bubble({ turn, labels, name, codes = [] }) {
       <TurnMeta turn={turn} label={labelFor(labels, turn.turn_no)} name={name} />
       <div
         className={`rounded-2xl px-3.5 py-2 flex flex-col gap-1.5 ${
-          mine ? 'bg-[#5b5480] text-white rounded-tr-sm' : 'bg-brand-soft text-ink rounded-tl-sm'
+          mine ? 'bg-brand-muted text-white rounded-tr-sm' : 'bg-brand-soft text-ink rounded-tl-sm'
         }`}
       >
         <p className="text-xs leading-relaxed break-words line-clamp-5">{turn.content}</p>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import useFaceObservation from '../../hooks/useFaceObservation'
 import AvatarErrorBoundary from './AvatarErrorBoundary'
 import CameraPreview from './CameraPreview'
@@ -8,6 +8,9 @@ import VoiceInput from './VoiceInput'
 import { avatarUrl } from './avatarModels'
 import roomImage from '../../assets/background.png'
 import tableImage from '../../assets/table.png' // lapisan transparan seukuran latar: meja & vas di depan klien
+
+// Kotak teks hanya ada saat pengembangan; build production hanya menerima rekaman suara.
+const TEXT_INPUT = import.meta.env.DEV
 
 // Three.js cukup besar; dimuat terpisah hanya di halaman simulasi.
 const ClientAvatar = lazy(() => import('./ClientAvatar'))
@@ -31,19 +34,29 @@ export default function VirtualClientStage({
   voice,
   expression = 'neutral',
 }) {
-  const [isBioOpen, setIsBioOpen] = useState(false)
+  const [openPanel, setOpenPanel] = useState(null) // 'bio' | 'cam' | null: satu dropdown kiri saja
+  const togglePanel = (panel) => setOpenPanel((open) => (open === panel ? null : panel))
   const [isTranscriptOpen, setIsTranscriptOpen] = useState(true)
-  const [isCamPreviewOpen, setIsCamPreviewOpen] = useState(true)
   const [isCamActive, setIsCamActive] = useState(true)
   const [camera, setCamera] = useState(null)
   const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera })
 
   const [inputText, setInputText] = useState('')
+  const [isReviewingVoice, setIsReviewingVoice] = useState(false)
+  const voiceInputRef = useRef(null)
+  const [voiceStatus, setVoiceStatus] = useState(null) // hanya dipakai kotak teks (dev)
+  // Hasil rekaman masuk ke kotak teks agar typo bisa diperbaiki. Harus stabil (dipakai di efek VoiceInput).
+  const handleReviewChange = useCallback((text) => {
+    setIsReviewingVoice(text !== null)
+    if (TEXT_INPUT) setInputText(text ?? '')
+  }, [])
+  const canSend = !isProcessing && Boolean(inputText.trim())
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const text = inputText.trim()
-    if (!text || isProcessing) return
+    if (!canSend) return
     voice?.unlock() // klik kirim = interaksi pengguna, audio klien boleh diputar setelahnya
+    const text = inputText.trim()
+    if (isReviewingVoice) return voiceInputRef.current?.send(text)
     setInputText('')
     if (!(await onSendMessage(text))) setInputText(text) // gagal terkirim: ketikan dikembalikan
   }
@@ -61,8 +74,8 @@ export default function VirtualClientStage({
           icon="badge"
           label="Info Klien"
           title="Profil Klien"
-          open={isBioOpen}
-          onToggle={() => setIsBioOpen((prev) => !prev)}
+          open={openPanel === 'bio'}
+          onToggle={() => togglePanel('bio')}
         >
           <div className="flex flex-col gap-1.5 text-[11px]">
             <div className="flex justify-between items-center gap-2">
@@ -95,8 +108,8 @@ export default function VirtualClientStage({
           <ToolbarDropdown
             icon={isCamActive ? 'videocam' : 'videocam_off'}
             label="Kamera Anda"
-            open={isCamPreviewOpen}
-            onToggle={() => setIsCamPreviewOpen((prev) => !prev)}
+            open={openPanel === 'cam'}
+            onToggle={() => togglePanel('cam')}
             width="w-52"
             keepMounted // kamera tetap menyala saat dropdown ditutup (untuk pengamatan ekspresi)
             indicator={<span className={`w-1.5 h-1.5 rounded-full ${isCamActive ? 'bg-emerald-500' : 'bg-slate-300'}`} />}
@@ -168,7 +181,7 @@ export default function VirtualClientStage({
         <button
           type="button"
           onClick={() => voice.unlock()}
-          className="absolute bottom-28 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent text-brand text-xs font-bold shadow-xl hover:bg-[#ffd05b] active:scale-95 transition cursor-pointer"
+          className="absolute bottom-28 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent text-brand text-xs font-bold shadow-xl hover:bg-accent-light active:scale-95 transition cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">volume_up</span>
           Putar suara klien
@@ -180,31 +193,47 @@ export default function VirtualClientStage({
       <div className="relative w-full max-w-xl z-20 pb-3 px-4">
         <form
           onSubmit={handleSubmit}
-          className="flex items-center gap-2 bg-white border border-slate-100 rounded-2xl p-1.5 shadow-2xl"
+          className={`flex items-center gap-2 bg-white border border-slate-100 rounded-2xl p-1.5 shadow-2xl ${TEXT_INPUT ? '' : 'w-fit ml-auto mr-auto'}`}
         >
-          <input
-            type="text"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            disabled={isProcessing}
-            placeholder="Ketik respons atau tekan mikrofon…"
-            className="flex-1 min-w-0 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-xs md:text-sm text-ink placeholder-slate-400 focus:outline-none focus:border-accent focus:bg-white transition"
-          />
+          {TEXT_INPUT && (
+            <input
+              type="text"
+              value={voiceStatus?.live || inputText}
+              readOnly={Boolean(voiceStatus?.live)}
+              onChange={(e) => {
+                setInputText(e.target.value)
+                // Kotak dikosongkan = rekaman dibuang; ketikan berikutnya menjadi giliran ketikan.
+                if (!e.target.value && isReviewingVoice) voiceInputRef.current?.dismiss()
+              }}
+              disabled={isProcessing}
+              aria-label="Respons konselor"
+              placeholder={voiceStatus?.message ?? 'Ketik respons atau tekan mikrofon…'}
+              className="flex-1 min-w-0 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 text-xs md:text-sm text-ink placeholder-slate-400 focus:outline-none focus:border-accent focus:bg-white transition"
+            />
+          )}
           <VoiceInput
+            ref={voiceInputRef}
             sessionId={sessionId}
             getElapsedMs={getElapsedMs}
             onSend={onSendMessage}
-            onPress={() => voice?.unlock()}
+            onPress={() => {
+              voice?.unlock()
+              if (TEXT_INPUT) setInputText('') // kosongkan agar status dan teks sementara terlihat
+            }}
+            onStatus={TEXT_INPUT ? setVoiceStatus : undefined}
+            onReviewChange={handleReviewChange}
+            editable={TEXT_INPUT}
             disabled={isProcessing}
           />
-          <button
+          {/* Di production tombol kirim ada di panel transkrip. */}
+          {TEXT_INPUT && <button
             type="submit"
-            disabled={!inputText.trim() || isProcessing}
-            aria-label="Kirim respons teks"
-            className="px-3.5 h-11 rounded-xl bg-accent hover:bg-[#ffd05b] disabled:opacity-50 disabled:cursor-not-allowed text-brand font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
+            disabled={!canSend}
+            aria-label="Kirim respons"
+            className="px-3.5 h-11 rounded-xl bg-accent hover:bg-accent-light disabled:opacity-50 disabled:cursor-not-allowed text-brand font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-base">send</span>
-          </button>
+          </button>}
         </form>
       </div>
     </div>

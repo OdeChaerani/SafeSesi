@@ -3,6 +3,7 @@ import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 import Collapse from '../ui/Collapse'
 import PrivacyNote from './PrivacyNote'
+import Panel from '../ui/Panel'
 
 const MODES = [
   { value: 'new', label: 'Dari awal' },
@@ -49,7 +50,7 @@ function SessionList({ sessions, selectedId, onSelect }) {
           <label
             key={item.id}
             className={`flex items-start gap-2.5 px-2.5 py-2 rounded-lg border cursor-pointer transition focus-within:ring-2 focus-within:ring-brand ${
-              selectedId === item.id ? 'border-brand bg-[#f0f3ff]' : 'border-slate-200 hover:bg-slate-50'
+              selectedId === item.id ? 'border-brand bg-surface-container-low' : 'border-slate-200 hover:bg-slate-50'
             }`}
           >
             <input
@@ -102,7 +103,7 @@ export default function SessionActionCard({
   else if (!canContinue) hint = 'Belum ada sesi yang bisa dilanjutkan.'
 
   return (
-    <section aria-labelledby="mulai-latihan" className="ss-fade-up bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-2.5">
+    <Panel as="section" aria-labelledby="mulai-latihan" className="ss-fade-up p-4 flex flex-col gap-2.5">
       <h2 id="mulai-latihan" className="text-sm font-bold text-ink">Mulai latihan</h2>
 
       {activeSessionId && (
@@ -132,6 +133,6 @@ export default function SessionActionCard({
       <Button size="sm" iconRight="play_arrow" loading={isStarting} onClick={onStart} className="hidden lg:inline-flex w-full min-h-9">
         {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
       </Button>
-    </section>
+    </Panel>
   )
 }

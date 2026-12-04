@@ -1,6 +1,7 @@
 import { formatDateTime } from '../../utils/format'
 import Button from '../ui/Button'
 import PrivacyNote from './PrivacyNote'
+import Panel from '../ui/Panel'
 
 /** Mode "buka lagi sesi ini". session = sesi bernomor yang masih berjalan, atau undefined. */
 export default function ResumeSessionCard({ history, session, isClass, onResume, onOpenHistory }) {
@@ -39,9 +40,9 @@ export default function ResumeSessionCard({ history, session, isClass, onResume,
   }
 
   return (
-    <section aria-labelledby="buka-lagi" className="ss-fade-up bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-2.5">
+    <Panel as="section" aria-labelledby="buka-lagi" className="ss-fade-up p-4 flex flex-col gap-2.5">
       <h2 id="buka-lagi" className="text-sm font-bold text-ink">Buka lagi sesi ini</h2>
       {content}
-    </section>
+    </Panel>
   )
 }

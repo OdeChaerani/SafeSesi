@@ -34,3 +34,16 @@ export function formatRemaining(due, now = Date.now()) {
   if (diff >= HOUR) return `${Math.floor(diff / HOUR)} jam lagi`
   return `${Math.max(1, Math.floor(diff / MINUTE))} menit lagi`
 }
+
+const wibDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }) // YYYY-MM-DD
+
+/** `count` hari mulai hari ini (WIB), masing-masing dengan latihan yang tenggatnya jatuh pada hari itu. */
+export function dueDays(items, now = Date.now(), count = 14) {
+  return Array.from({ length: count }, (_, i) => {
+    const date = wibDate.format(now + i * DAY)
+    return { date, items: items.filter((item) => item.due_at && wibDate.format(new Date(item.due_at)) === date) }
+  })
+}
+
+/** Ada latihan yang tenggatnya setelah tanggal WIB `date` (YYYY-MM-DD)? */
+export const hasDueAfter = (items, date) => items.some((item) => item.due_at && wibDate.format(new Date(item.due_at)) > date)

@@ -7,16 +7,18 @@ export default function Navbar({
   onLogout,
 }) {
   return (
-    <header className="fixed top-0 left-0 right-0 h-14 z-50 flex items-center justify-between px-5 bg-white border-b border-slate-200 rounded-b-2xl shadow-xs">
+    <header className="fixed top-0 left-0 right-0 h-14 z-50 flex items-center justify-between px-5 bg-brand shadow-md">
       {/* Brand & Subtitle + Sidebar Toggle */}
       <div className="flex items-center gap-3">
-        {/* Toggle Sidebar Button */}
+        {/* Hanya di HP: di layar lebar tombolnya ada di sidebar (yang di HP tersembunyi saat ciut). */}
         {onToggleSidebar && (
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="w-8 h-8 rounded-lg text-brand hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
-            title={isSidebarOpen ? 'Sembunyikan Sidebar' : 'Tampilkan Sidebar'}
+            className="w-9 h-9 rounded-full bg-white/10 text-white hover:bg-white/20 md:hidden flex items-center justify-center transition cursor-pointer"
+            title={isSidebarOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
+            aria-label={isSidebarOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
+            aria-expanded={isSidebarOpen}
           >
             <span className="material-symbols-outlined text-[20px]">
               {isSidebarOpen ? 'menu_open' : 'menu'}
@@ -24,15 +26,9 @@ export default function Navbar({
           </button>
         )}
 
-        <span className="text-lg leading-tight tracking-tight flex items-center font-bold">
+        <span className="text-2xl leading-tight tracking-tight font-display flex items-center font-bold">
           <span className="text-accent">Safe</span>
-          <span className="text-brand">Sesi</span>
-        </span>
-
-        <div className="h-5 w-px bg-slate-200 hidden md:block" />
-
-        <span className="text-xs text-ink font-medium hidden md:inline-block">
-          Ruang Belajar Konseling Virtual
+          <span className="text-white">Sesi</span>
         </span>
       </div>
 

@@ -1,5 +1,6 @@
-const controlClass =
-  'h-9 bg-slate-50 text-ink text-xs rounded-lg border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
+import SearchInput from '../ui/SearchInput'
+import Select from '../ui/Select'
+import Panel from '../ui/Panel'
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'Semua status', count: 'total' },
@@ -10,36 +11,23 @@ const STATUS_OPTIONS = [
 /** counts = respons katalog terakhir (undefined sebelum data pertama datang; angka tidak ditampilkan). */
 export default function CatalogFilters({ search, onSearch, status, onStatus, counts, shown, isPending }) {
   return (
-    <div role="search" className="flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-3 rounded-xl border border-slate-100 shadow-xs">
-      <div className="relative flex-1 sm:max-w-md">
-        <label htmlFor="cari-skenario" className="sr-only">Cari skenario</label>
-        <span className="material-symbols-outlined absolute left-2.5 top-2 text-[18px] text-slate-500" aria-hidden="true">search</span>
-        <input
-          id="cari-skenario"
-          type="search"
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          maxLength={100}
-          placeholder="Cari judul, nama klien, atau kata kunci"
-          className={`${controlClass} w-full pl-9 pr-9`}
-        />
-        {isPending && <span className="ss-spinner absolute right-3 top-2.5 text-brand" aria-hidden="true" />}
-      </div>
+    <Panel role="search" className="flex flex-col sm:flex-row sm:items-center gap-2 p-3">
+      <SearchInput className="flex-1 sm:max-w-md" value={search} onChange={onSearch} pending={isPending} placeholder="Cari judul, nama klien, atau kata kunci" label="Cari skenario" />
 
       <label htmlFor="saring-status" className="sr-only">Saring menurut status</label>
-      <select id="saring-status" value={status} onChange={(e) => onStatus(e.target.value)} className={`${controlClass} px-2.5 cursor-pointer`}>
+      <Select id="saring-status" value={status} onChange={(e) => onStatus(e.target.value)}>
         {STATUS_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
             {counts ? ` (${counts[option.count]})` : ''}
           </option>
         ))}
-      </select>
+      </Select>
 
       {/* Wadah selalu ada agar perubahan jumlah dibacakan pembaca layar. */}
       <p aria-live="polite" className="sm:ml-auto min-h-4 text-[11px] text-slate-600">
         {counts && !isPending ? `Menampilkan ${shown} dari ${counts.total} skenario` : ''}
       </p>
-    </div>
+    </Panel>
   )
 }

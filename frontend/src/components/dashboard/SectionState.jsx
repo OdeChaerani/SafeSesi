@@ -25,3 +25,8 @@ export function EmptyState({ icon, title, children, action }) {
     </div>
   )
 }
+
+/** Teks pemuatan di atas latar ungu. */
+export function LoadingText({ children }) {
+  return <p role="status" className="text-sm text-brand-on">{children}</p>
+}

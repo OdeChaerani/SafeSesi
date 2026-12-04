@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
-import ScenarioReview from '../components/lecturer/ScenarioReview'
-import DashboardLayout from '../components/layout/DashboardLayout'
-import { avatarThumb } from '../components/simulation/avatarModels'
-import Avatar from '../components/ui/Avatar'
-import BackLink from '../components/ui/BackLink'
-import Button from '../components/ui/Button'
-import { useRequest } from '../hooks/useRequest'
-import { deleteOwnScenario, getOwnScenario, publishOwnScenario, saveOwnScenario } from '../services/lecturer'
-import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, STEPS, stepProblem, visibleFields } from '../utils/scenarioForm'
+import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import ScenarioReview from '../../components/lecturer/ScenarioReview'
+import { avatarThumb } from '../../components/simulation/avatarModels'
+import Avatar from '../../components/ui/Avatar'
+import BackLink from '../../components/ui/BackLink'
+import Button from '../../components/ui/Button'
+import { useRequest } from '../../hooks/useRequest'
+import { deleteOwnScenario, getOwnScenario, publishOwnScenario, saveOwnScenario } from '../../services/lecturer'
+import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, STEPS, stepProblem, visibleFields } from '../../utils/scenarioForm'
+import PageHeader from '../../components/ui/PageHeader'
+import Panel from '../../components/ui/Panel'
 
 const inputClass =
   'w-full px-3.5 bg-brand-faint text-ink text-sm font-normal rounded-xl border border-transparent outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/30'
@@ -161,7 +162,7 @@ function Field({ field, value, onChange, group, quiet }) {
 
 function Stepper({ content, current, onGo }) {
   return (
-    <nav aria-label="Langkah pengisian" className="bg-white rounded-2xl border border-slate-100 shadow-xs p-2">
+    <Panel as="nav" round="2xl" aria-label="Langkah pengisian" className="p-2">
       <ol className="flex gap-1">
         {STEPS.map((step, i) => {
           const done = step.id !== 'tinjau' && !stepProblem(content, i)
@@ -185,7 +186,7 @@ function Stepper({ content, current, onGo }) {
           )
         })}
       </ol>
-    </nav>
+    </Panel>
   )
 }
 
@@ -426,7 +427,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
   )
 }
 
-export default function LecturerScenarioFormPage({ user, onLogout }) {
+export default function LecturerScenarioFormPage() {
   const { scenarioId } = useParams()
   const [params] = useSearchParams()
   const classId = !scenarioId && /^\d+$/.test(params.get('kelas') ?? '') ? params.get('kelas') : null
@@ -439,24 +440,22 @@ export default function LecturerScenarioFormPage({ user, onLogout }) {
   }
 
   return (
-    <DashboardLayout user={user} onLogout={onLogout}>
-      <div className="flex flex-col gap-3 w-full max-w-6xl mx-auto -my-2">
-        <BackLink to={classId ? `/dosen/kelas/${classId}` : '/dosen/skenario'} onClick={confirmLeave}>{classId ? 'Kembali ke kelas' : 'Semua skenario'}</BackLink>
-        <h1 className="text-xl font-bold font-display text-white">{scenarioId ? 'Ubah skenario' : 'Buat skenario'}</h1>
-        {data === undefined ? (
-          error ? (
-            error.status === 404 ? (
-              <EmptyState icon="description" title="Skenario tidak ditemukan">Skenario ini tidak ada atau bukan milikmu.</EmptyState>
-            ) : (
-              <ErrorState message={`Skenario belum bisa dimuat. ${error.message}`} onRetry={reload} />
-            )
+    <div className="flex flex-col gap-3 w-full max-w-6xl mx-auto -my-2">
+      <BackLink to={classId ? `/dosen/kelas/${classId}` : '/dosen/skenario'} onClick={confirmLeave}>{classId ? 'Kembali ke kelas' : 'Semua skenario'}</BackLink>
+      <PageHeader title={scenarioId ? 'Ubah skenario' : 'Buat skenario'} />
+      {data === undefined ? (
+        error ? (
+          error.status === 404 ? (
+            <EmptyState icon="description" title="Skenario tidak ditemukan">Skenario ini tidak ada atau bukan milikmu.</EmptyState>
           ) : (
-            <p role="status" className="text-sm text-brand-on">Memuat skenario...</p>
+            <ErrorState message={`Skenario belum bisa dimuat. ${error.message}`} onRetry={reload} />
           )
         ) : (
-          <ScenarioForm key={scenarioId ?? 'baru'} id={scenarioId} initial={data} classId={classId} onDirtyChange={setDirty} />
-        )}
-      </div>
-    </DashboardLayout>
+          <LoadingText>Memuat skenario...</LoadingText>
+        )
+      ) : (
+        <ScenarioForm key={scenarioId ?? 'baru'} id={scenarioId} initial={data} classId={classId} onDirtyChange={setDirty} />
+      )}
+    </div>
   )
 }

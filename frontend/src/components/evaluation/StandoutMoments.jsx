@@ -22,7 +22,7 @@ export default function StandoutMoments({ items, evaluation }) {
           const codes = codesOf(evaluation, turn.turn_no)
           const voiceText = voice ? voiceSentence(voice) : null
                     return (
-            <li key={turn.turn_no} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up ss-lift flex flex-col gap-2 rounded-xl bg-[#f0f3ff] p-3">
+            <li key={turn.turn_no} style={{ animationDelay: `${index * 70}ms` }} className="ss-fade-up ss-lift flex flex-col gap-2 rounded-xl bg-surface-container-low p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <TurnChips turnNos={[turn.turn_no]} />
                 <span className="text-[11px] tabular-nums text-slate-600">{formatClock(turn.start_ms ?? 0)}</span>

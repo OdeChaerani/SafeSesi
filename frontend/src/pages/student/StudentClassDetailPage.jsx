@@ -1,13 +1,14 @@
 import { useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import ScenarioCard from '../components/catalog/ScenarioCard'
-import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
-import BackLink from '../components/ui/BackLink'
-import InfoCard from '../components/ui/InfoCard'
-import { useRequest } from '../hooks/useRequest'
-import { getClassScenarios } from '../services/classes'
-import { formatRemaining, nearestDue } from '../utils/dueDate'
-import { formatDateTime } from '../utils/format'
+import ScenarioCard from '../../components/catalog/ScenarioCard'
+import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import BackLink from '../../components/ui/BackLink'
+import InfoCard from '../../components/ui/InfoCard'
+import { useRequest } from '../../hooks/useRequest'
+import { getClassScenarios } from '../../services/classes'
+import { formatRemaining, nearestDue } from '../../utils/dueDate'
+import { formatDateTime } from '../../utils/format'
+import PageHeader from '../../components/ui/PageHeader'
 
 // Isi satu kelas: latihan yang ditetapkan dosen beserta status dan hasilnya.
 export default function StudentClassDetailPage() {
@@ -31,7 +32,7 @@ export default function StudentClassDetailPage() {
             <ErrorState message={`Kelas belum bisa dimuat. ${error.message}`} onRetry={reload} />
           )
         ) : (
-          <p role="status" className="text-sm text-brand-on">Memuat kelas...</p>
+          <LoadingText>Memuat kelas...</LoadingText>
         )}
       </div>
     )
@@ -45,15 +46,9 @@ export default function StudentClassDetailPage() {
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
       {back}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="text-white">
-          <span className="inline-block bg-brand-soft text-brand text-[11px] px-2 py-0.5 rounded-full font-semibold">{klass.academic_year}</span>
-          <h1 className="text-xl font-bold font-display mt-1">{klass.name}</h1>
-          <p className="text-xs text-brand-on">
-            Dosen: {klass.lecturers.join(', ') || 'belum ditetapkan'} · {klass.student_count} mahasiswa terdaftar
-          </p>
-        </div>
-      </div>
+      <PageHeader title={klass.name} eyebrow={klass.academic_year}>
+        Dosen: {klass.lecturers.join(', ') || 'belum ditetapkan'} · {klass.student_count} mahasiswa terdaftar
+      </PageHeader>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <InfoCard icon="task_alt" label="Kemajuan">{done} dari {items.length} selesai</InfoCard>

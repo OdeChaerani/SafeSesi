@@ -1,4 +1,4 @@
-import { SessionListSkeleton, SessionRow } from '../history/SessionRow'
+import { SESSION_COLUMNS, SessionListSkeleton, SessionRow } from '../history/SessionRow'
 import Button from '../ui/Button'
 import { EmptyState, ErrorState } from './SectionState'
 
@@ -25,11 +25,20 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll
     )
   } else {
     content = (
-      <ul className="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden divide-y divide-slate-100">
-        {data.items.map((item, index) => (
-          <SessionRow key={item.id} item={item} onOpen={onOpen} delay={index * 40} />
-        ))}
-      </ul>
+      <div className="border-t border-slate-200">
+        {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
+        <div aria-hidden="true" className={`hidden md:grid ${SESSION_COLUMNS} px-4 py-3 border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
+          <span>Latihan</span>
+          <span>Waktu</span>
+          <span>Jenis</span>
+          <span>Status</span>
+        </div>
+        <ul className="flex flex-col gap-1 pt-2">
+          {data.items.map((item, index) => (
+            <SessionRow key={item.id} item={item} onOpen={onOpen} delay={index * 40} />
+          ))}
+        </ul>
+      </div>
     )
   }
 
@@ -37,14 +46,14 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll
     <div className="flex flex-col gap-3">
       {/* Section Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-brand-soft inline-block" />
-          <h2 className="text-base md:text-lg text-white font-bold tracking-tight">Riwayat terbaru</h2>
+        <div>
+          <h2 className="text-lg md:text-xl text-ink font-bold font-display">Riwayat terbaru</h2>
+          <p className="text-xs md:text-sm text-slate-600">Tiga sesi terakhirmu</p>
         </div>
         <button
           type="button"
           onClick={onSeeAll}
-          className="min-h-8 text-xs text-brand-on-muted hover:text-white flex items-center gap-1 font-medium rounded-lg cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-white outline-none"
+          className="min-h-8 text-xs text-slate-600 hover:text-brand flex items-center gap-1 font-medium rounded-lg cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-brand outline-none"
         >
           <span>Lihat semua</span>
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>

@@ -1,21 +1,25 @@
 import { useCallback, useState } from 'react'
+import Table from '../../components/ui/Table'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
-import DashboardLayout from '../components/layout/DashboardLayout'
-import AssignmentDialog from '../components/lecturer/AssignmentDialog'
-import BackLink from '../components/ui/BackLink'
-import Badge from '../components/ui/Badge'
-import Button from '../components/ui/Button'
-import ScenarioCardBase from '../components/ui/ScenarioCardBase'
-import { useRequest } from '../hooks/useRequest'
-import { getLecturerClass, removeAssignment } from '../services/lecturer'
-import { completedStudents } from '../utils/lecturer'
+import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import AssignmentDialog from '../../components/lecturer/AssignmentDialog'
+import BackLink from '../../components/ui/BackLink'
+import Badge from '../../components/ui/Badge'
+import Button from '../../components/ui/Button'
+import InfoCard from '../../components/ui/InfoCard'
+import ScenarioCardBase from '../../components/ui/ScenarioCardBase'
+import { useRequest } from '../../hooks/useRequest'
+import { getLecturerClass, removeAssignment } from '../../services/lecturer'
+import { completedStudents } from '../../utils/lecturer'
+import SearchInput from '../../components/ui/SearchInput'
+import PageHeader from '../../components/ui/PageHeader'
+import Tabs from '../../components/ui/Tabs'
+import Panel from '../../components/ui/Panel'
 
 const TABS = [
   { id: 'latihan', label: 'Latihan' },
   { id: 'mahasiswa', label: 'Mahasiswa' },
 ]
-const th = 'px-4 h-9 font-bold'
 
 // Tab Latihan: satu kartu per penugasan.
 function ExercisesTab({ classId, scenarios, students, onChanged }) {
@@ -105,47 +109,29 @@ function StudentsTab({ scenarios, students }) {
     return <EmptyState icon="group" title="Belum ada mahasiswa">Admin belum memasukkan mahasiswa ke kelas ini.</EmptyState>
   }
   return (
-    <div className="bg-white rounded-2xl border border-slate-100 shadow-xs">
+    <Panel round="2xl" >
       <div className="p-3 border-b border-slate-100">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          maxLength={100}
-          placeholder="Cari nama atau NPM"
-          aria-label="Cari mahasiswa"
-          className="w-full h-9 px-3 bg-slate-50 text-ink text-xs rounded-xl border border-slate-300 outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40"
-        />
+        <SearchInput value={search} onChange={setSearch} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
       </div>
       <div className="overflow-auto rounded-b-2xl">
-        <table className="w-full min-w-[480px] text-left text-xs">
-          <caption className="sr-only">Daftar mahasiswa dan progres keseluruhan</caption>
-          <thead>
-            <tr className="bg-brand-soft text-brand">
-              <th scope="col" className={th}>Nama</th>
-              <th scope="col" className={th}>NPM</th>
-              <th scope="col" className={th}>Latihan selesai</th>
+        <Table caption="Daftar mahasiswa dan progres keseluruhan" headers={['Nama', 'NPM', 'Latihan selesai']} className="min-w-[480px]">
+          {shown.map((s) => (
+            <tr key={s.user_id}>
+              <th scope="row" className="px-4 py-3 font-semibold text-ink">{s.name}</th>
+              <td className="px-4 py-3 text-slate-700">{s.npm || '-'}</td>
+              <td className="px-4 py-3 text-slate-700">
+                {s.progress.filter((p) => p.status === 'completed').length} dari {scenarios.length}
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {shown.map((s) => (
-              <tr key={s.user_id}>
-                <th scope="row" className="px-4 py-3 font-semibold text-ink">{s.name}</th>
-                <td className="px-4 py-3 text-slate-700">{s.npm || '-'}</td>
-                <td className="px-4 py-3 text-slate-700">
-                  {s.progress.filter((p) => p.status === 'completed').length} dari {scenarios.length}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          ))}
+        </Table>
         {shown.length === 0 && <p className="p-4 text-xs text-slate-600">Tidak ada mahasiswa yang cocok.</p>}
       </div>
-    </div>
+    </Panel>
   )
 }
 
-export default function LecturerClassDetailPage({ user, onLogout }) {
+export default function LecturerClassDetailPage() {
   const { classId } = useParams()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'mahasiswa' ? 'mahasiswa' : 'latihan'
@@ -154,7 +140,7 @@ export default function LecturerClassDetailPage({ user, onLogout }) {
 
   const body = () => {
     if (data === undefined) {
-      if (!error) return <p role="status" className="text-sm text-brand-on">Memuat kelas...</p>
+      if (!error) return <LoadingText>Memuat kelas...</LoadingText>
       if (error.status === 403 || error.status === 404) {
         return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang kamu ampu.</EmptyState>
       }
@@ -163,27 +149,20 @@ export default function LecturerClassDetailPage({ user, onLogout }) {
     const info = data.class_info
     return (
       <>
-        <div className="text-white">
-          <span className="inline-block bg-brand-soft text-brand text-[11px] px-2 py-0.5 rounded-full font-semibold">{info.academic_year}</span>
-          <h1 className="text-xl font-bold font-display mt-1">{info.name}</h1>
-          <p className="text-xs text-brand-on">{info.student_count} mahasiswa · {info.scenario_count} latihan</p>
+        <PageHeader title={info.name} eyebrow={info.academic_year} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <InfoCard icon="group" label="Mahasiswa">{info.student_count}</InfoCard>
+          <InfoCard icon="assignment" label="Latihan">{info.scenario_count}</InfoCard>
+          <InfoCard icon="task_alt" label="Pengerjaan selesai">{info.completed_pairs} <span className="text-xs font-semibold text-slate-500">/ {info.total_pairs}</span></InfoCard>
+          <InfoCard icon="rate_review" label="Perlu tinjauan">{info.pending_review_count}</InfoCard>
         </div>
-        <div role="tablist" aria-label="Isi kelas" className="bg-white rounded-xl p-1 shadow-xs border border-slate-100 flex gap-0.5 w-fit">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setParams(t.id === 'latihan' ? {} : { tab: t.id }, { replace: true })}
-              className={`min-h-9 px-4 text-xs font-semibold rounded-lg cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                tab === t.id ? 'bg-brand-soft text-ink !font-bold' : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          items={TABS}
+          value={tab}
+          onChange={(id) => setParams(id === 'latihan' ? {} : { tab: id }, { replace: true })}
+          label="Isi kelas"
+          className="bg-white rounded-xl shadow-xs border border-slate-100 w-fit"
+        />
         {tab === 'latihan' ? (
           <ExercisesTab classId={info.id} scenarios={data.scenarios} students={data.students} onChanged={reload} />
         ) : (
@@ -194,11 +173,9 @@ export default function LecturerClassDetailPage({ user, onLogout }) {
   }
 
   return (
-    <DashboardLayout user={user} onLogout={onLogout}>
-      <div className="flex flex-col gap-3 w-full -my-2">
-        <BackLink to="/dosen/kelas">Semua kelas</BackLink>
-        {body()}
-      </div>
-    </DashboardLayout>
+    <div className="flex flex-col gap-3 w-full -my-2">
+      <BackLink to="/dosen/kelas">Semua kelas</BackLink>
+      {body()}
+    </div>
   )
 }

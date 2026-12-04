@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { addClassMembers, listUsers, lookupNpm } from '../../services/admin'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
-
-const inputClass =
-  'h-9 px-3 bg-slate-50 text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
+import SearchInput from '../ui/SearchInput'
+import { controlClass } from '../ui/controlClass'
 
 function NpmImport({ classId, onAdded, onError }) {
   const [text, setText] = useState('')
@@ -53,7 +52,7 @@ function NpmImport({ classId, onAdded, onError }) {
         }}
         rows={3}
         placeholder="Tempel daftar NPM, dipisah baris, spasi, atau koma"
-        className={`${inputClass} h-auto py-2 resize-y`}
+        className={controlClass('sm', '!h-auto py-2 resize-y')}
       />
       <div>
         <Button variant="outline" size="sm" icon="fact_check" loading={busy} disabled={!text.trim()} onClick={check} className="min-h-9">
@@ -172,18 +171,7 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
   return (
     <div className="flex flex-col">
       <div className="p-3 flex flex-col gap-2">
-        <div className="relative">
-          <span className="material-symbols-outlined absolute left-3 top-2 text-[20px] text-slate-500" aria-hidden="true">search</span>
-          <input
-            type="search"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            maxLength={100}
-            placeholder={isStudent ? 'Cari nama, email, atau NPM' : 'Cari nama, email, atau NIP'}
-            aria-label={`Cari ${noun}`}
-            className={`${inputClass} w-full !pl-10`}
-          />
-        </div>
+        <SearchInput value={searchText} onChange={setSearchText} placeholder={isStudent ? 'Cari nama, email, atau NPM' : 'Cari nama, email, atau NIP'} label={`Cari ${noun}`} />
         {isStudent && (
           <details className="rounded-xl border border-slate-200 bg-slate-50/60">
             <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-brand">Tempel daftar NPM sebagai gantinya</summary>

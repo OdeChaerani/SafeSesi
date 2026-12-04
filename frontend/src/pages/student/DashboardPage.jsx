@@ -1,13 +1,14 @@
 import { useNavigate } from 'react-router-dom'
-import ClassActivities from '../components/dashboard/ClassActivities'
-import RecentHistory from '../components/dashboard/RecentHistory'
-import StatCards from '../components/ui/StatCards'
-import WelcomeBanner from '../components/dashboard/WelcomeBanner'
-import { useRequest } from '../hooks/useRequest'
-import { getClasses } from '../services/classes'
-import { getCatalog } from '../services/scenarios'
-import { listSessions } from '../services/sessions'
-import { formatDuration } from '../utils/format'
+import ClassActivities from '../../components/dashboard/ClassActivities'
+import DueSchedule from '../../components/dashboard/DueSchedule'
+import { usePendingExercises } from '../../components/dashboard/usePendingExercises'
+import RecentHistory from '../../components/dashboard/RecentHistory'
+import StatCards from '../../components/ui/StatCards'
+import WelcomeBanner from '../../components/dashboard/WelcomeBanner'
+import { useRequest } from '../../hooks/useRequest'
+import { getClasses } from '../../services/classes'
+import { getCatalog } from '../../services/scenarios'
+import { listSessions } from '../../services/sessions'
 
 const loadRecentSessions = () => listSessions({ limit: 3 })
 const loadCatalog = () => getCatalog()
@@ -18,21 +19,16 @@ export default function DashboardPage({ user }) {
   const sessions = useRequest(loadRecentSessions)
   const catalog = useRequest(loadCatalog)
   const classes = useRequest(getClasses)
+  const pending = usePendingExercises(classes.data)
 
-  const percent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
-
-  // Batang di bawah angka: proporsi bila ada pembandingnya, selain itu garis aksen (penuh bila ada isinya).
   const stats = [
     {
       id: 'selesai',
       title: 'Sesi selesai',
       icon: 'check_circle',
-      iconFill: true,
       subtitle: 'Sesi latihan yang diselesaikan',
       source: sessions,
       value: sessions.data?.completed_sessions,
-      barColor: '#352f55',
-      progressPercent: percent(sessions.data?.completed_sessions, sessions.data?.total_sessions),
     },
     {
       id: 'dicoba',
@@ -42,8 +38,6 @@ export default function DashboardPage({ user }) {
       source: catalog,
       value: catalog.data?.attempted_count,
       unit: catalog.data && `/ ${catalog.data.total}`,
-      barColor: '#f5b51b',
-      progressPercent: percent(catalog.data?.attempted_count, catalog.data?.total),
     },
     {
       id: 'waktu',
@@ -53,10 +47,9 @@ export default function DashboardPage({ user }) {
       source: sessions,
       value: sessions.data?.total_duration_seconds,
       // Di bawah 1 jam: angka besar dengan satuan kecil, seperti kartu lain.
-      format: (s) => (s >= 3600 ? formatDuration(s) : s > 0 && s < 60 ? '<1' : String(Math.floor(s / 60))),
+      // Singkat agar muat di kartu: "2j 27m".
+      format: (s) => (s >= 3600 ? `${Math.floor(s / 3600)}j ${Math.floor((s % 3600) / 60)}m` : s > 0 && s < 60 ? '<1' : String(Math.floor(s / 60))),
       unit: sessions.data?.total_duration_seconds < 3600 ? 'menit' : undefined,
-      barColor: '#352f55',
-      progressPercent: sessions.data?.total_duration_seconds > 0 ? 100 : 0,
     },
     {
       id: 'kelas',
@@ -65,8 +58,6 @@ export default function DashboardPage({ user }) {
       subtitle: 'Kelas praktikum aktif',
       source: classes,
       value: classes.data?.length,
-      barColor: '#f5b51b',
-      progressPercent: classes.data?.length > 0 ? 100 : 0,
     },
   ]
 
@@ -77,10 +68,12 @@ export default function DashboardPage({ user }) {
     <>
       <WelcomeBanner
         userName={user?.name?.trim().split(/\s+/)[0]}
-        academicYears={[...new Set(classes.data?.map((klass) => klass.academic_year))]}
       />
-      <StatCards stats={stats} />
-      <ClassActivities classes={classes} onOpenBriefing={openBriefing} />
+      <div className="grid grid-cols-1 xl:grid-cols-[23rem_minmax(0,1fr)] gap-4">
+        <StatCards stats={stats} className="grid grid-cols-2 gap-3.5" />
+        <DueSchedule items={pending.data?.items} onOpenBriefing={openBriefing} />
+      </div>
+      <ClassActivities classes={classes} pending={pending} onOpenBriefing={openBriefing} />
       <RecentHistory
         sessions={sessions}
         onStartFirst={() => navigate('/latihan-mandiri')}

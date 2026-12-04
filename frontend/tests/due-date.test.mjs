@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatRemaining, isLate, isLocked, isPastDue, nearestDue, pendingByDue } from '../src/utils/dueDate.js'
+import { dueDays, formatRemaining, hasDueAfter, isLate, isLocked, isPastDue, nearestDue, pendingByDue } from '../src/utils/dueDate.js'
 
 const NOW = Date.parse('2026-12-03T12:00:00Z')
 const at = (offsetMs, extra = {}) => ({ due_at: new Date(NOW + offsetMs).toISOString(), completed_attempts: 0, ...extra })
@@ -48,4 +48,16 @@ test('latihan beranda: belum selesai, urut tenggat, terkunci paling bawah', () =
     item('besok', '2030-01-11T00:00:00Z'),
   ], now)
   assert.deepEqual(sorted.map((s) => s.id), ['terlambat', 'besok', 'nanti', 'tanpa', 'terkunci'])
+})
+
+test('jadwal tenggat dikelompokkan menurut tanggal WIB mulai hari ini', () => {
+  // NOW = 3 Des 19.00 WIB; +6 jam = 4 Des 01.00 WIB walau masih 3 Des di UTC.
+  const days = dueDays([at(HOUR), at(6 * HOUR), at(-48 * HOUR), { due_at: null }], NOW, 3)
+  assert.deepEqual(days.map((d) => [d.date, d.items.length]), [['2026-12-03', 1], ['2026-12-04', 1], ['2026-12-05', 0]])
+})
+
+test('tombol berikutnya aktif hanya bila ada tenggat setelah rentang (tanggal WIB)', () => {
+  const items = [at(6 * HOUR), { due_at: null }] // 4 Des WIB
+  assert.equal(hasDueAfter(items, '2026-12-03'), true)
+  assert.equal(hasDueAfter(items, '2026-12-04'), false)
 })

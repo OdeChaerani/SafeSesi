@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import AuthBackground from '../components/auth/AuthBackground'
-import { activate } from '../services/auth'
+import AuthBackground from '../../components/auth/AuthBackground'
+import { activate } from '../../services/auth'
 
 // Halaman yang sama dipakai untuk aktivasi akun baru dan atur ulang kata sandi (endpoint backend-nya sama).
 const COPY = {

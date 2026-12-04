@@ -1,26 +1,26 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import DashboardLayout from './components/layout/DashboardLayout'
-import DashboardPage from './pages/DashboardPage'
-import CatalogPage from './pages/CatalogPage'
-import BriefingPage from './pages/BriefingPage'
-import SimulationPage from './pages/SimulationPage'
-import HistoryPage from './pages/HistoryPage'
-import LoginPage from './pages/LoginPage'
-import ActivationPage from './pages/ActivationPage'
-import LecturerActivityPage from './pages/LecturerActivityPage'
-import LecturerClassDetailPage from './pages/LecturerClassDetailPage'
-import LecturerClassesPage from './pages/LecturerClassesPage'
-import LecturerScenarioFormPage from './pages/LecturerScenarioFormPage'
-import LecturerScenariosPage from './pages/LecturerScenariosPage'
-import LecturerPage from './pages/LecturerPage'
-import StudentClassDetailPage from './pages/StudentClassDetailPage'
-import StudentClassesPage from './pages/StudentClassesPage'
-import AdminClassDetailPage from './pages/AdminClassDetailPage'
-import AdminClassesPage from './pages/AdminClassesPage'
-import AdminUsersPage from './pages/AdminUsersPage'
-import EvaluationPage from './pages/EvaluationPage'
-import ProfilePage from './pages/ProfilePage'
+import DashboardPage from './pages/student/DashboardPage'
+import CatalogPage from './pages/student/CatalogPage'
+import BriefingPage from './pages/student/BriefingPage'
+import SimulationPage from './pages/student/SimulationPage'
+import HistoryPage from './pages/student/HistoryPage'
+import LoginPage from './pages/auth/LoginPage'
+import ActivationPage from './pages/auth/ActivationPage'
+import LecturerActivityPage from './pages/lecturer/LecturerActivityPage'
+import LecturerClassDetailPage from './pages/lecturer/LecturerClassDetailPage'
+import LecturerClassesPage from './pages/lecturer/LecturerClassesPage'
+import LecturerScenarioFormPage from './pages/lecturer/LecturerScenarioFormPage'
+import LecturerScenariosPage from './pages/lecturer/LecturerScenariosPage'
+import LecturerPage from './pages/lecturer/LecturerPage'
+import StudentClassDetailPage from './pages/student/StudentClassDetailPage'
+import StudentClassesPage from './pages/student/StudentClassesPage'
+import AdminClassDetailPage from './pages/admin/AdminClassDetailPage'
+import AdminClassesPage from './pages/admin/AdminClassesPage'
+import AdminUsersPage from './pages/admin/AdminUsersPage'
+import EvaluationPage from './pages/shared/EvaluationPage'
+import ProfilePage from './pages/shared/ProfilePage'
 import { getSavedUser, logout, restoreSession, saveUser } from './services/auth'
 import { getAccessToken, setOnAuthExpired } from './services/api'
 
@@ -108,6 +108,11 @@ function App() {
   }
 
   const isAuthenticated = Boolean(user)
+  const only = (roles, element) => (
+    <ProtectedRoute user={user} allowedRoles={roles}>
+      {element}
+    </ProtectedRoute>
+  )
 
   return (
     <Routes>
@@ -145,195 +150,42 @@ function App() {
         }
       />
 
-      {/* 3. Protected Routes untuk Mahasiswa */}
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <DashboardPage user={user} />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
+      {/* 3. Sesi simulasi real-time (layar penuh, tanpa kerangka dasbor) */}
+      <Route path="/simulasi/:sessionId" element={only(['student'], <SimulationPage user={user} />)} />
 
-      <Route
-        path="/beranda"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <DashboardPage user={user} />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
+      {/* 4. Halaman berkerangka dasbor: navbar dan menu samping dipasang sekali di sini */}
+      <Route element={only(undefined, <DashboardLayout user={user} onLogout={handleLogout} />)}>
+        {/* Mahasiswa */}
+        <Route path="/" element={only(['student'], <DashboardPage user={user} />)} />
+        <Route path="/beranda" element={only(['student'], <DashboardPage user={user} />)} />
+        <Route path="/latihan-mandiri" element={only(['student'], <CatalogPage />)} />
+        <Route path="/latihan-mandiri/:scenarioId/briefing" element={only(['student'], <BriefingPage />)} />
+        <Route path="/kelas-saya" element={only(['student'], <StudentClassesPage />)} />
+        <Route path="/kelas-saya/:classId" element={only(['student'], <StudentClassDetailPage />)} />
+        <Route path="/riwayat" element={only(['student'], <HistoryPage />)} />
+        <Route path="/evaluasi/:sessionId" element={only(['student', 'lecturer'], <EvaluationPage isLecturer={user?.role === 'lecturer'} />)} />
 
-      <Route
-        path="/latihan-mandiri"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <CatalogPage />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
+        {/* Dosen. key: form dimuat ulang saat berpindah antara "baru" dan "ubah" */}
+        <Route path="/dosen" element={only(['lecturer'], <LecturerPage />)} />
+        <Route path="/dosen/skenario" element={only(['lecturer'], <LecturerScenariosPage />)} />
+        <Route path="/dosen/skenario/baru" element={only(['lecturer'], <LecturerScenarioFormPage key="baru" />)} />
+        <Route path="/dosen/skenario/:scenarioId" element={only(['lecturer'], <LecturerScenarioFormPage key="ubah" />)} />
+        <Route path="/dosen/kelas" element={only(['lecturer'], <LecturerClassesPage />)} />
+        <Route path="/dosen/kelas/:classId" element={only(['lecturer'], <LecturerClassDetailPage />)} />
+        <Route path="/dosen/kelas/:classId/latihan/:scenarioId" element={only(['lecturer'], <LecturerActivityPage />)} />
 
-      <Route
-        path="/latihan-mandiri/:scenarioId/briefing"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <BriefingPage />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
+        {/* Administrator */}
+        <Route path="/admin/pengguna" element={only(['admin'], <AdminUsersPage user={user} />)} />
+        <Route path="/admin/kelas" element={only(['admin'], <AdminClassesPage />)} />
+        <Route path="/admin/kelas/:classId" element={only(['admin'], <AdminClassDetailPage />)} />
 
-      <Route
-        path="/kelas-saya"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <StudentClassesPage />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
+        {/* Profil: semua role yang sudah masuk */}
+        <Route path="/profil" element={<ProfilePage />} />
+      </Route>
 
-      <Route
-        path="/kelas-saya/:classId"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <StudentClassDetailPage />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/riwayat"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <HistoryPage />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Sesi Simulasi Real-Time (Layar Penuh) */}
-      <Route
-        path="/simulasi/:sessionId"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student']}>
-            <SimulationPage user={user} />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/evaluasi/:sessionId"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['student', 'lecturer']}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <EvaluationPage isLecturer={user?.role === 'lecturer'} />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* 4. Protected Routes untuk Dosen */}
-      <Route
-        path="/dosen"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['lecturer']}>
-            <LecturerPage user={user} onLogout={handleLogout} />
-          </ProtectedRoute>
-        }
-      />
-
-      {['/dosen/skenario', '/dosen/skenario/baru', '/dosen/skenario/:scenarioId'].map((path) => {
-        const Page = path === '/dosen/skenario' ? LecturerScenariosPage : LecturerScenarioFormPage
-        return (
-          <Route
-            key={path}
-            path={path}
-            element={
-              <ProtectedRoute user={user} allowedRoles={['lecturer']}>
-                <Page key={path} user={user} onLogout={handleLogout} />
-              </ProtectedRoute>
-            }
-          />
-        )
-      })}
-
-      <Route
-        path="/dosen/kelas"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['lecturer']}>
-            <LecturerClassesPage user={user} onLogout={handleLogout} />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/dosen/kelas/:classId"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['lecturer']}>
-            <LecturerClassDetailPage user={user} onLogout={handleLogout} />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/dosen/kelas/:classId/latihan/:scenarioId"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['lecturer']}>
-            <LecturerActivityPage user={user} onLogout={handleLogout} />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* 5. Protected Routes untuk Administrator */}
       <Route path="/admin" element={<Navigate to="/admin/pengguna" replace />} />
-      <Route
-        path="/admin/pengguna"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['admin']}>
-            <AdminUsersPage user={user} onLogout={handleLogout} />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/kelas"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['admin']}>
-            <AdminClassesPage user={user} onLogout={handleLogout} />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/admin/kelas/:classId"
-        element={
-          <ProtectedRoute user={user} allowedRoles={['admin']}>
-            <AdminClassDetailPage user={user} onLogout={handleLogout} />
-          </ProtectedRoute>
-        }
-      />
 
-      {/* Profil: semua role yang sudah masuk */}
-      <Route
-        path="/profil"
-        element={
-          <ProtectedRoute user={user}>
-            <DashboardLayout user={user} onLogout={handleLogout}>
-              <ProfilePage />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* 6. Catch-all: Redirect ke home sesuai role atau ke login */}
+      {/* 5. Catch-all: Redirect ke home sesuai role atau ke login */}
       <Route
         path="*"
         element={

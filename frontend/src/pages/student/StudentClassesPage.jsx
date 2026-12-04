@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import ClassCard from '../components/classes/ClassCard'
-import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
-import Button from '../components/ui/Button'
-import InfoCard from '../components/ui/InfoCard'
-import { useRequest } from '../hooks/useRequest'
-import { getClasses } from '../services/classes'
-import { formatDateTime } from '../utils/format'
-
-const controlClass =
-  'h-9 px-3 bg-white text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/40'
+import ClassCard from '../../components/classes/ClassCard'
+import { EmptyState, ErrorState } from '../../components/dashboard/SectionState'
+import Button from '../../components/ui/Button'
+import InfoCard from '../../components/ui/InfoCard'
+import { useRequest } from '../../hooks/useRequest'
+import { getClasses } from '../../services/classes'
+import { formatDateTime } from '../../utils/format'
+import SearchInput from '../../components/ui/SearchInput'
+import Select from '../../components/ui/Select'
+import PageHeader from '../../components/ui/PageHeader'
 
 function CardSkeleton() {
   return (
@@ -50,10 +50,7 @@ export default function StudentClassesPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
-      <div className="text-white">
-        <h1 className="text-xl font-bold font-display">Kelas saya</h1>
-        <p className="text-xs text-brand-on">Kelas praktikum yang kamu ikuti beserta latihan yang ditetapkan dosen.</p>
-      </div>
+      <PageHeader title="Kelas saya">Kelas praktikum yang kamu ikuti beserta latihan yang ditetapkan dosen.</PageHeader>
 
       {data === undefined ? (
         error ? (
@@ -89,26 +86,15 @@ export default function StudentClassesPage() {
           </div>
 
           <div role="search" className="flex flex-col md:flex-row gap-2">
-            <div className="relative flex-1">
-              <span className="material-symbols-outlined absolute left-3 top-2 text-[20px] text-slate-500" aria-hidden="true">search</span>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                maxLength={100}
-                placeholder="Cari nama kelas, dosen, atau tahun akademik"
-                aria-label="Cari kelas"
-                className={`${controlClass} w-full !pl-10`}
-              />
-            </div>
-            <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik" className={controlClass}>
+            <SearchInput className="flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas, dosen, atau tahun akademik" label="Cari kelas" inputClassName="!bg-white" />
+            <Select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik">
               <option value="">Semua tahun akademik</option>
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
-            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Urutkan kelas" className={controlClass}>
+            </Select>
+            <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Urutkan kelas">
               <option value="tahun">Urutkan: tahun terbaru</option>
               <option value="nama">Urutkan: nama kelas</option>
-            </select>
+            </Select>
           </div>
           <p aria-live="polite" className="sr-only">{shown.length} kelas ditemukan</p>
 

@@ -145,7 +145,7 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
           <button
             type="button"
             onClick={() => alert('Silakan hubungi staf admin laboratorium konseling untuk meminta reset kata sandi.')}
-            className="font-semibold text-[#7b5800] underline hover:text-[#5d4200] transition ml-1 cursor-pointer"
+            className="font-semibold text-primary underline hover:text-[#5d4200] transition ml-1 cursor-pointer"
           >
             Hubungi Admin
           </button>

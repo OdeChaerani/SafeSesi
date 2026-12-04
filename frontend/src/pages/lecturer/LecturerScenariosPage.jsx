@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import Badge from '../../components/ui/Badge'
+import Button from '../../components/ui/Button'
+import ScenarioCardBase from '../../components/ui/ScenarioCardBase'
+import { useRequest } from '../../hooks/useRequest'
+import { listOwnScenarios } from '../../services/lecturer'
+import SearchInput from '../../components/ui/SearchInput'
+import PageHeader from '../../components/ui/PageHeader'
+
+export default function LecturerScenariosPage() {
+  const { data, error, reload } = useRequest(listOwnScenarios)
+  const [search, setSearch] = useState('')
+  const needle = search.trim().toLowerCase()
+  const shown = (data ?? []).filter((s) => !needle || `${s.title} ${s.client_name ?? ''}`.toLowerCase().includes(needle))
+  const createButton = <Button to="/dosen/skenario/baru" icon="add" size="sm" className="min-h-9">Buat skenario</Button>
+
+  return (
+    <div className="flex flex-col gap-3 w-full -my-2">
+      <PageHeader title="Skenario" action={createButton}>Skenario yang kamu buat.</PageHeader>
+
+      {data === undefined ? (
+        error ? (
+          <ErrorState message={`Skenario belum bisa dimuat. ${error.message}`} onRetry={reload} />
+        ) : (
+          <LoadingText>Memuat skenario...</LoadingText>
+        )
+      ) : data.length === 0 ? (
+        <EmptyState icon="description" title="Belum ada skenario" action={createButton}>
+          Skenario buatanmu akan tampil di sini.
+        </EmptyState>
+      ) : (
+        <>
+          <SearchInput className="w-full sm:max-w-sm" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" inputClassName="!bg-white" />
+          {shown.length === 0 && <p className="text-sm text-brand-on">Tidak ada skenario yang cocok.</p>}
+          <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {shown.map((s, index) => (
+              <ScenarioCardBase
+                key={s.id}
+                scenario={s}
+                titleId={`skenario-${s.id}`}
+                index={index}
+                badge={
+                  s.visibility === 'catalog'
+                    ? <Badge variant="success" icon="public">Katalog</Badge>
+                    : <Badge icon="school">Kelas</Badge>
+                }
+                action={
+                  <Button to={`/dosen/skenario/${s.id}`} size="sm" iconRight="edit" className="w-full min-h-9" aria-describedby={`skenario-${s.id}`}>
+                    Ubah
+                  </Button>
+                }
+              >
+                <p className="text-[11px] text-slate-600">{s.class_count ? `Dipakai ${s.class_count} kelas` : 'Belum dipakai kelas'}</p>
+              </ScenarioCardBase>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}

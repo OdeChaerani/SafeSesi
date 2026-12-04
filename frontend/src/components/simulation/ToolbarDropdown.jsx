@@ -1,3 +1,5 @@
+import CloseButton from '../ui/CloseButton'
+
 // Tombol pil + kartu dropdown di atas panggung simulasi (Info Klien, Kamera, Transkrip).
 // keepMounted: isi tetap terpasang saat ditutup (hanya disembunyikan), mis. agar kamera tidak dimatikan.
 export default function ToolbarDropdown({ icon, label, title, open, onToggle, align = 'left', width = 'w-[280px]', indicator, keepMounted = false, children }) {
@@ -29,14 +31,7 @@ export default function ToolbarDropdown({ icon, label, title, open, onToggle, al
               <span className="material-symbols-outlined text-accent text-base">{icon}</span>
               <span className="text-xs font-bold">{title || label}</span>
             </div>
-            <button
-              type="button"
-              onClick={onToggle}
-              className="w-6 h-6 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer transition"
-              aria-label={`Tutup ${label}`}
-            >
-              <span className="material-symbols-outlined text-[16px]">close</span>
-            </button>
+            <CloseButton size="sm" label={`Tutup ${label}`} onClick={onToggle} />
           </div>
           {children}
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../ui/Button'
+import CloseButton from '../ui/CloseButton'
 
 const COPIED_MS = 2000
 
@@ -46,14 +47,7 @@ export default function OneTimeLinkCard({ link, onDismiss }) {
             dimuat ulang. Berlaku sampai {new Date(link.expiresAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={`Tutup tautan untuk ${link.name}`}
-          className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-slate-700 hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer transition"
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
-        </button>
+        <CloseButton tone="amber" label={`Tutup tautan untuk ${link.name}`} onClick={onDismiss} />
       </div>
       <div className="flex flex-col sm:flex-row gap-2">
         <input

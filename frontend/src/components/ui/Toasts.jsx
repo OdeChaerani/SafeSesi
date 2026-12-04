@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import CloseButton from './CloseButton'
 
 const EXIT_MS = 180
 const SUCCESS_MS = 5000
@@ -30,14 +31,7 @@ function Toast({ toast, onDismiss }) {
         {isError ? 'error' : 'check_circle'}
       </span>
       <span className="flex-1">{toast.message}</span>
-      <button
-        type="button"
-        onClick={leave}
-        aria-label="Tutup notifikasi"
-        className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer transition"
-      >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
-      </button>
+      <CloseButton label="Tutup notifikasi" onClick={leave} />
     </div>
   )
 }

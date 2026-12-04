@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createUser } from '../../services/admin'
 import Button from '../ui/Button'
 import Collapse from '../ui/Collapse'
+import { controlClass } from '../ui/controlClass'
+import CloseButton from '../ui/CloseButton'
 
 const EXIT_MS = 180
 const FIELDS_WITH_INPUT = ['name', 'email', 'npm', 'asal_institusi', 'nip']
@@ -10,9 +12,6 @@ const ROLES = [
   { value: 'lecturer', label: 'Dosen Praktikum', icon: 'psychology' },
 ]
 const EMPTY = { name: '', email: '', role: 'student', npm: '', isExternal: false, institution: '', nip: '' }
-
-const inputClass =
-  'w-full h-10 px-3.5 bg-slate-50 text-ink text-sm rounded-xl border border-slate-300 placeholder-slate-500 outline-none transition-all duration-200 focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40 disabled:opacity-50 disabled:cursor-not-allowed aria-[invalid=true]:border-rose-500'
 
 /** Peringatan lunak (tidak memblokir): panjang nomor di luar kebiasaan setelah spasi dibuang. */
 function lengthWarning(value, expected, label) {
@@ -23,7 +22,7 @@ function lengthWarning(value, expected, label) {
 function Field({ id, label, value, onChange, help, warning, error, inputRef, ...inputProps }) {
   return (
     <div className="group">
-      <label htmlFor={id} className="block text-xs font-semibold text-ink mb-1.5 transition-colors group-focus-within:text-[#7b5800]">
+      <label htmlFor={id} className="block text-xs font-semibold text-ink mb-1.5 transition-colors group-focus-within:text-primary">
         {label}
       </label>
       <input
@@ -34,7 +33,7 @@ function Field({ id, label, value, onChange, help, warning, error, inputRef, ...
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={`${id}-info`}
-        className={`${inputClass} ${error ? 'ss-shake' : ''}`}
+        className={controlClass('md', `w-full ${error ? 'ss-shake' : ''}`)}
         {...inputProps}
       />
       <div id={`${id}-info`} className="mt-1 space-y-0.5 text-[11px]">
@@ -157,14 +156,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
               Akun menunggu aktivasi. Tautan aktivasi sekali pakai ditampilkan setelah akun dibuat.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={requestClose}
-            aria-label="Tutup panel"
-            className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer transition"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
-          </button>
+          <CloseButton label="Tutup panel" onClick={requestClose} />
         </header>
 
         <form id="user-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-3">
@@ -204,7 +196,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
                   key={option.value}
                   className={`flex items-center gap-2 min-h-11 px-3 rounded-xl border cursor-pointer text-xs transition focus-within:ring-2 focus-within:ring-brand ${
                     role === option.value
-                      ? 'border-brand bg-[#f0f3ff] text-brand font-bold'
+                      ? 'border-brand bg-surface-container-low text-brand font-bold'
                       : 'border-slate-300 text-slate-700 hover:bg-slate-50'
                   }`}
                 >

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import AuthBackground from '../components/auth/AuthBackground'
-import AuthHero from '../components/auth/AuthHero'
-import LoginForm from '../components/auth/LoginForm'
-import { login } from '../services/auth'
+import AuthBackground from '../../components/auth/AuthBackground'
+import AuthHero from '../../components/auth/AuthHero'
+import LoginForm from '../../components/auth/LoginForm'
+import { login } from '../../services/auth'
 
 export default function LoginPage({ onLoginSuccess }) {
   const [isLoading, setIsLoading] = useState(false)

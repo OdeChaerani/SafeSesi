@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useRequest } from '../../hooks/useRequest'
 import { assignScenario, changeAssignment, listAssignableScenarios } from '../../services/lecturer'
 import { fromDueInput, toDueInput } from '../../utils/dueInput'
@@ -6,9 +6,10 @@ import { avatarThumb } from '../simulation/avatarModels'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
+import Input from '../ui/Input'
+import SearchInput from '../ui/SearchInput'
+import Modal from '../ui/Modal'
 
-const inputClass =
-  'w-full h-10 px-3.5 bg-slate-50 text-ink text-sm rounded-xl border border-slate-300 outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 const SOURCES = [
   { id: 'milik', label: 'Buatan saya', hint: 'Skenario yang kamu buat sendiri.', match: (s) => s.owned },
   { id: 'katalog', label: 'Katalog umum', hint: 'Skenario umum di luar buatanmu. Mahasiswa juga bisa memakainya untuk latihan mandiri.', match: (s) => !s.owned },
@@ -74,7 +75,7 @@ function ScenarioPicker({ classId, selected, onSelect, preselect }) {
             </button>
           ))}
         </div>
-        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={100} placeholder="Cari judul atau nama klien" aria-label="Cari skenario" className={`${inputClass} flex-1 min-w-40`} />
+        <SearchInput size="md" className="flex-1 min-w-40" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" />
         {source === 'milik' && (
           <Button to={`/dosen/skenario/baru?kelas=${classId}`} variant="outline" size="sm" icon="add" className="min-h-10">Buat skenario baru</Button>
         )}
@@ -114,16 +115,11 @@ function ScenarioPicker({ classId, selected, onSelect, preselect }) {
  * Dipasang hanya selama terbuka.
  */
 export default function AssignmentDialog({ classId, assignment, preselect, onClose, onSaved }) {
-  const dialogRef = useRef(null)
   const [selected, setSelected] = useState(null)
   const [due, setDue] = useState(() => toDueInput(assignment?.due_at))
   const [lock, setLock] = useState(Boolean(assignment?.lock_after_due))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!dialogRef.current.open) dialogRef.current.showModal()
-  }, [])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -143,12 +139,7 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="assignment-title"
-      onClose={onClose}
-      className="m-auto w-[min(44rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)] rounded-2xl p-0 shadow-xl backdrop:bg-black/40"
-    >
+    <Modal labelledBy="assignment-title" onClose={onClose} className="w-[min(44rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)]">
       <form onSubmit={submit} noValidate>
         <div className="flex items-center gap-3 bg-brand text-white px-5 py-4">
           <span className="material-symbols-outlined !text-[26px] text-accent" aria-hidden="true">{assignment ? 'event' : 'assignment_add'}</span>
@@ -169,7 +160,7 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
         <div className="flex flex-col gap-2 rounded-2xl bg-brand-faint p-3">
         <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
           Tenggat (WIB), boleh kosong
-          <input type="datetime-local" className={inputClass} value={due} onChange={(e) => { setDue(e.target.value); if (!e.target.value) setLock(false) }} />
+          <Input size="md" className="w-full" type="datetime-local" value={due} onChange={(e) => { setDue(e.target.value); if (!e.target.value) setLock(false) }} />
         </label>
         <label className="flex items-start gap-2 text-xs font-semibold text-ink">
           <input type="checkbox" className="accent-brand w-4 h-4 shrink-0" checked={lock} disabled={!due} onChange={(e) => setLock(e.target.checked)} />
@@ -184,6 +175,6 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
         </div>
         </div>
       </form>
-    </dialog>
+    </Modal>
   )
 }

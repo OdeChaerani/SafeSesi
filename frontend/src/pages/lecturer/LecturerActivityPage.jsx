@@ -1,16 +1,18 @@
 import { useCallback } from 'react'
+import Table from '../../components/ui/Table'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
-import DashboardLayout from '../components/layout/DashboardLayout'
-import { EvaluationBadge, ReviewLink, ReviewStatus } from '../components/lecturer/ReviewList'
-import BackLink from '../components/ui/BackLink'
-import { useRequest } from '../hooks/useRequest'
-import { getLecturerClass, listActivitySessions } from '../services/lecturer'
-import { formatDateTime } from '../utils/format'
-import { activityRows, completedStudents, filterActivityRows, formatMeasure, PROGRESS_LABELS } from '../utils/lecturer'
+import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import { EvaluationBadge, ReviewLink, ReviewStatus } from '../../components/lecturer/ReviewList'
+import BackLink from '../../components/ui/BackLink'
+import { useRequest } from '../../hooks/useRequest'
+import { getLecturerClass, listActivitySessions } from '../../services/lecturer'
+import { formatDateTime } from '../../utils/format'
+import { activityRows, completedStudents, filterActivityRows, formatMeasure, PROGRESS_LABELS } from '../../utils/lecturer'
+import SearchInput from '../../components/ui/SearchInput'
+import Select from '../../components/ui/Select'
+import PageHeader from '../../components/ui/PageHeader'
+import Panel from '../../components/ui/Panel'
 
-const controlClass =
-  'h-9 px-3 bg-slate-50 text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 const HEADERS = ['Mahasiswa', 'Status', 'Selesai', 'Evaluasi', 'R:Q', '%CR', 'Tinjauan']
 
 function Row({ row, title }) {
@@ -40,7 +42,7 @@ function Row({ row, title }) {
 }
 
 // Mahasiswa pada satu latihan kelas. Sesi yang sedang berjalan hanya tampil sebagai status.
-export default function LecturerActivityPage({ user, onLogout }) {
+export default function LecturerActivityPage() {
   const { classId, scenarioId } = useParams()
   // Pencarian dan filter disimpan di URL.
   const [params, setParams] = useSearchParams()
@@ -61,7 +63,7 @@ export default function LecturerActivityPage({ user, onLogout }) {
 
   const body = () => {
     if (data === undefined) {
-      if (!error) return <p role="status" className="text-sm text-brand-on">Memuat latihan...</p>
+      if (!error) return <LoadingText>Memuat latihan...</LoadingText>
       if (error.status === 403 || error.status === 404) {
         return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang kamu ampu.</EmptyState>
       }
@@ -74,56 +76,42 @@ export default function LecturerActivityPage({ user, onLogout }) {
     const shown = filterActivityRows(rows, search, filter)
     return (
       <>
-        <div className="text-white">
-          <h1 className="text-xl font-bold font-display">{scenario.title}</h1>
-          <p className="text-xs text-brand-on">
-            {klass.class_info.name} · {scenario.due_at ? `Tenggat ${formatDateTime(scenario.due_at)}${scenario.lock_after_due ? ' (dikunci)' : ''}` : 'Tanpa tenggat'} ·{' '}
-            {completedStudents(klass.students, scenario.id)} dari {klass.students.length} mahasiswa selesai
-          </p>
-        </div>
+        <PageHeader title={scenario.title}>
+          {klass.class_info.name} · {scenario.due_at ? `Tenggat ${formatDateTime(scenario.due_at)}${scenario.lock_after_due ? ' (dikunci)' : ''}` : 'Tanpa tenggat'} ·{' '}
+          {completedStudents(klass.students, scenario.id)} dari {klass.students.length} mahasiswa selesai
+        </PageHeader>
 
-        <div className="bg-white rounded-2xl shadow-xs border border-slate-100">
+        <Panel round="2xl" >
           <div role="search" className="flex flex-col md:flex-row gap-2 p-3 border-b border-slate-100">
-            <input type="search" value={search} onChange={(e) => update('cari', e.target.value)} maxLength={100} placeholder="Cari nama atau NPM" aria-label="Cari mahasiswa" className={`${controlClass} flex-1`} />
-            <select value={filter} onChange={(e) => update('filter', e.target.value)} aria-label="Filter mahasiswa" className={controlClass}>
+            <SearchInput className="flex-1" value={search} onChange={(v) => update('cari', v)} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
+            <Select value={filter} onChange={(e) => update('filter', e.target.value)} aria-label="Filter mahasiswa">
               <option value="">Semua mahasiswa</option>
               <option value="pending">Perlu tinjauan</option>
               <option value="incomplete">Evaluasi belum selesai</option>
               <option value="completed">Selesai</option>
               <option value="in_progress">Sedang berjalan</option>
               <option value="not_started">Belum dimulai</option>
-            </select>
+            </Select>
           </div>
           <p aria-live="polite" className="sr-only">{shown.length} baris ditampilkan</p>
           {shown.length === 0 ? (
             <p className="p-6 text-sm text-slate-600">{rows.length === 0 ? 'Belum ada mahasiswa di kelas ini.' : 'Tidak ada yang cocok dengan pencarian atau filter.'}</p>
           ) : (
             <div className="overflow-auto rounded-b-2xl">
-              <table className="w-full min-w-[800px] text-left text-xs">
-                <caption className="sr-only">Mahasiswa pada latihan {scenario.title}</caption>
-                <thead>
-                  <tr className="bg-brand-soft text-brand">
-                    {HEADERS.map((h) => <th key={h} scope="col" className="px-3 h-9 font-bold">{h}</th>)}
-                    <th scope="col" className="px-3 h-9"><span className="sr-only">Aksi</span></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {shown.map((row) => <Row key={row.key} row={row} title={scenario.title} />)}
-                </tbody>
-              </table>
+              <Table caption={`Mahasiswa pada latihan ${scenario.title}`} headers={HEADERS} actions cell="px-3" className="min-w-[800px]">
+                {shown.map((row) => <Row key={row.key} row={row} title={scenario.title} />)}
+              </Table>
             </div>
           )}
-        </div>
+        </Panel>
       </>
     )
   }
 
   return (
-    <DashboardLayout user={user} onLogout={onLogout}>
-      <div className="flex flex-col gap-3 w-full -my-2">
-        <BackLink to={`/dosen/kelas/${classId}`}>Daftar latihan</BackLink>
-        {body()}
-      </div>
-    </DashboardLayout>
+    <div className="flex flex-col gap-3 w-full -my-2">
+      <BackLink to={`/dosen/kelas/${classId}`}>Daftar latihan</BackLink>
+      {body()}
+    </div>
   )
 }

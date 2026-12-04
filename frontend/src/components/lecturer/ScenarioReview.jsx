@@ -2,6 +2,7 @@ import { avatarThumb } from '../simulation/avatarModels'
 import Avatar from '../ui/Avatar'
 import Button from '../ui/Button'
 import { FACT_FIELDS, STEPS } from '../../utils/scenarioForm'
+import Panel from '../ui/Panel'
 
 // Tata letak ditulis per isian; isian baru di scenarioForm.js perlu ditambahkan juga di sini.
 const FIELDS = Object.fromEntries(STEPS.flatMap((s) => s.sections).flatMap((x) => x.fields).map((f) => [f.name, f]))
@@ -50,7 +51,7 @@ function Points({ name, values, tone = 'bg-brand-faint' }) {
 function Card({ step, onEdit, children }) {
   const { label, icon } = STEPS[step]
   return (
-    <section aria-label={label} className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 md:p-5 flex flex-col gap-4">
+    <Panel as="section" round="2xl" aria-label={label} className="p-4 md:p-5 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
         <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
           <span className="material-symbols-outlined text-[20px] text-brand" aria-hidden="true">{icon}</span>
@@ -59,7 +60,7 @@ function Card({ step, onEdit, children }) {
         <Button variant="ghost" size="sm" icon="edit" onClick={() => onEdit(step)} aria-label={`Ubah ${label}`}>Ubah</Button>
       </div>
       {children}
-    </section>
+    </Panel>
   )
 }
 

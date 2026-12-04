@@ -3,6 +3,7 @@ import { useRequest } from '../../hooks/useRequest'
 import { getBriefingTopics } from '../../services/sessions'
 import { ErrorState } from '../dashboard/SectionState'
 import Button from '../ui/Button'
+import Panel from '../ui/Panel'
 
 const FEEDBACK_LABEL = {
   none: 'Minta evaluasi sesi itu',
@@ -49,7 +50,7 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
   }
 
   return (
-    <section aria-labelledby="catatan-sebelumnya" className="bg-white rounded-xl p-4 shadow-xs border border-slate-100 flex flex-col gap-2.5">
+    <Panel as="section" aria-labelledby="catatan-sebelumnya" className="p-4 flex flex-col gap-2.5">
       <h2 id="catatan-sebelumnya" className="text-xs font-bold text-ink">Catatan dari {sessionLabel}</h2>
       {content}
       <div className="flex flex-wrap gap-2 pt-1">
@@ -62,6 +63,6 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
           Transkrip (segera hadir)
         </Button>
       </div>
-    </section>
+    </Panel>
   )
 }

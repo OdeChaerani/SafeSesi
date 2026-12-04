@@ -1,16 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import SimulationHeader from '../components/simulation/SimulationHeader'
-import VirtualClientStage from '../components/simulation/VirtualClientStage'
-import { ErrorState } from '../components/dashboard/SectionState'
-import Button from '../components/ui/Button'
-import Toasts from '../components/ui/Toasts'
-import { useRequest } from '../hooks/useRequest'
-import { useToasts } from '../hooks/useToasts'
-import useClientVoice from '../hooks/useClientVoice'
-import { flushFaceObservations } from '../hooks/useFaceObservation'
-import { endSession, getSession, sendTurn } from '../services/sessions'
-import { getClientAudio } from '../services/speech'
+import SimulationHeader from '../../components/simulation/SimulationHeader'
+import VirtualClientStage from '../../components/simulation/VirtualClientStage'
+import { ErrorState } from '../../components/dashboard/SectionState'
+import Button from '../../components/ui/Button'
+import Toasts from '../../components/ui/Toasts'
+import { useRequest } from '../../hooks/useRequest'
+import { useToasts } from '../../hooks/useToasts'
+import useClientVoice from '../../hooks/useClientVoice'
+import { flushFaceObservations } from '../../hooks/useFaceObservation'
+import { endSession, getSession, sendTurn } from '../../services/sessions'
+import { getClientAudio } from '../../services/speech'
+import Panel from '../../components/ui/Panel'
+import CloseButton from '../../components/ui/CloseButton'
 
 const formatTimestamp = (totalSecs) => {
   const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0')
@@ -29,7 +31,7 @@ const toMessages = (session, counselorName) =>
   }))
 
 const Screen = ({ children }) => (
-  <div className="w-full min-h-screen flex flex-col items-center justify-center gap-3 bg-[#f4efe7] p-4">{children}</div>
+  <div className="w-full min-h-screen flex flex-col items-center justify-center gap-3 bg-room p-4">{children}</div>
 )
 
 export default function SimulationPage({ user }) {
@@ -68,14 +70,14 @@ function SimulationSession({ sessionId, user }) {
     const isClass = Boolean(session.data.class_id)
     return (
       <Screen>
-        <div className="bg-white p-6 md:p-8 rounded-2xl shadow-xs border border-slate-100 flex flex-col items-center text-center gap-3 max-w-md">
+        <Panel round="2xl" className="p-6 md:p-8 flex flex-col items-center text-center gap-3 max-w-md">
           <div className="w-12 h-12 rounded-xl bg-brand-soft text-brand flex items-center justify-center">
             <span className="material-symbols-outlined text-[28px]" aria-hidden="true">task_alt</span>
           </div>
           <h1 className="text-lg md:text-xl text-ink font-bold">
             {endedHere ? 'Sesi telah diakhiri' : 'Sesi ini sudah selesai'}
           </h1>
-          <p className="text-xs md:text-sm text-[#64748b]">
+          <p className="text-xs md:text-sm text-slate-500">
             Kamu bisa melihat hasil evaluasi sesi ini atau kembali ke {isClass ? 'beranda' : 'katalog latihan'}.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mt-2">
@@ -86,7 +88,7 @@ function SimulationSession({ sessionId, user }) {
               Lihat Hasil Evaluasi
             </Button>
           </div>
-        </div>
+        </Panel>
       </Screen>
     )
   }
@@ -293,7 +295,7 @@ function SimulationRoom({ session, user, onEnded }) {
   }
 
   return (
-    <div className="w-full h-screen flex flex-col bg-[#f4efe7] text-ink overflow-hidden select-none">
+    <div className="w-full h-screen flex flex-col bg-room text-ink overflow-hidden select-none">
       {/* 1. Header Bar: Navbar Putih dengan Timer di samping tombol Akhiri Sesi */}
       <SimulationHeader
         scenarioTitle={scenario.title}
@@ -304,7 +306,7 @@ function SimulationRoom({ session, user, onEnded }) {
       />
 
       {/* 2. Workspace Area (tema terang) */}
-      <div className="flex-1 flex flex-col md:flex-row relative w-full h-[calc(100vh-56px)] overflow-hidden bg-[#f4efe7]">
+      <div className="flex-1 flex flex-col md:flex-row relative w-full h-[calc(100vh-56px)] overflow-hidden bg-room">
         {/* Central Stage */}
         <VirtualClientStage
           client={clientInfo}
@@ -321,9 +323,7 @@ function SimulationRoom({ session, user, onEnded }) {
           <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-white text-ink text-xs px-3 py-2 rounded-xl shadow-xl border border-amber-200" role="alert">
             <span className="material-symbols-outlined text-[16px] text-amber-600">volume_off</span>
             <span>{voiceError}</span>
-            <button type="button" onClick={() => setVoiceError(null)} className="text-slate-400 hover:text-slate-600" aria-label="Tutup">
-              <span className="material-symbols-outlined text-[16px]">close</span>
-            </button>
+            <CloseButton size="sm" onClick={() => setVoiceError(null)} />
           </div>
         )}
       </div>

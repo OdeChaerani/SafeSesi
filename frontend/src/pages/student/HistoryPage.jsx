@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { EmptyState, ErrorState } from '../components/dashboard/SectionState'
-import { ScenarioRow, SessionListSkeleton } from '../components/history/SessionRow'
-import Button from '../components/ui/Button'
-import { useRequest } from '../hooks/useRequest'
-import { listSessions } from '../services/sessions'
-import { groupByContext } from '../utils/sessionNumbers'
+import { EmptyState, ErrorState } from '../../components/dashboard/SectionState'
+import { ScenarioRow, SessionListSkeleton } from '../../components/history/SessionRow'
+import Button from '../../components/ui/Button'
+import { useRequest } from '../../hooks/useRequest'
+import { listSessions } from '../../services/sessions'
+import { groupByContext } from '../../utils/sessionNumbers'
+import SearchInput from '../../components/ui/SearchInput'
+import PageHeader from '../../components/ui/PageHeader'
+import Panel from '../../components/ui/Panel'
 
 const PAGE_SIZE = 10
 const KINDS = [
@@ -13,9 +16,6 @@ const KINDS = [
   { value: 'independent', label: 'Mandiri' },
   { value: 'class', label: 'Kelas' },
 ]
-const controlClass =
-  'h-9 bg-slate-50 text-ink text-xs rounded-lg border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
-
 // shortcut: API membatasi 100 sesi dan belum punya offset; saringan dan halaman diproses di browser.
 const loadSessions = () => listSessions({ limit: 100 })
 
@@ -79,9 +79,9 @@ export default function HistoryPage() {
     )
   } else {
     content = (
-      <ul
+      <Panel as="ul"
         key={`${kind}-${currentPage}`}
-        className="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden divide-y divide-slate-100"
+        className="overflow-hidden divide-y divide-slate-100"
       >
         {visible.map((group, index) => (
           <ScenarioRow
@@ -92,18 +92,15 @@ export default function HistoryPage() {
             onOpen={(id) => navigate(`/evaluasi/${id}`)}
           />
         ))}
-      </ul>
+      </Panel>
     )
   }
 
   return (
     <div className="flex flex-col gap-3 w-full">
-      <header className="text-white">
-        <h1 className="text-lg md:text-xl font-bold tracking-tight">Riwayat</h1>
-        <p className="text-xs text-brand-on-muted">Sesi latihanmu, terbaru di atas.</p>
-      </header>
+      <PageHeader title="Riwayat">Sesi latihanmu, terbaru di atas.</PageHeader>
 
-      <div role="search" className="flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-3 rounded-xl border border-slate-100 shadow-xs">
+      <Panel role="search" className="flex flex-col sm:flex-row sm:items-center gap-2 p-3">
         <fieldset className="flex gap-1 p-1 rounded-lg bg-slate-100">
           <legend className="sr-only">Jenis latihan</legend>
           {KINDS.map(({ value, label }) => (
@@ -118,23 +115,11 @@ export default function HistoryPage() {
             </label>
           ))}
         </fieldset>
-        <div className="relative flex-1 sm:max-w-sm">
-          <label htmlFor="cari-riwayat" className="sr-only">Cari riwayat</label>
-          <span className="material-symbols-outlined absolute left-2.5 top-2 text-[18px] text-slate-500" aria-hidden="true">search</span>
-          <input
-            id="cari-riwayat"
-            type="search"
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-            maxLength={100}
-            placeholder="Cari judul atau nama klien"
-            className={`${controlClass} w-full pl-9 pr-3`}
-          />
-        </div>
+        <SearchInput className="flex-1 sm:max-w-sm" value={search} onChange={onSearch} placeholder="Cari judul atau nama klien" label="Cari riwayat" />
         <p aria-live="polite" className="sm:ml-auto min-h-4 text-[11px] text-slate-600">
           {data ? `${matches.length} skenario · ${sessionCount} sesi` : ''}
         </p>
-      </div>
+      </Panel>
 
       {isTruncated && (
         <p className="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3 py-2 text-xs">

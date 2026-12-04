@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import OneTimeLinkCard from '../components/admin/OneTimeLinkCard'
-import UserFormPanel from '../components/admin/UserFormPanel'
-import UserTable from '../components/admin/UserTable'
-import DashboardLayout from '../components/layout/DashboardLayout'
-import Button from '../components/ui/Button'
-import Toasts from '../components/ui/Toasts'
-import { useToasts } from '../hooks/useToasts'
-import { listUsers, resendActivation, resetPassword } from '../services/admin'
+import OneTimeLinkCard from '../../components/admin/OneTimeLinkCard'
+import UserFormPanel from '../../components/admin/UserFormPanel'
+import UserTable from '../../components/admin/UserTable'
+import Button from '../../components/ui/Button'
+import Toasts from '../../components/ui/Toasts'
+import { useToasts } from '../../hooks/useToasts'
+import { listUsers, resendActivation, resetPassword } from '../../services/admin'
+import SearchInput from '../../components/ui/SearchInput'
+import Select from '../../components/ui/Select'
+import PageHeader from '../../components/ui/PageHeader'
+import Panel from '../../components/ui/Panel'
 
 const PAGE_SIZE = 20
 const SEARCH_DELAY_MS = 300
 const HIGHLIGHT_MS = 3000
-
-const controlClass =
-  'h-9 px-3 bg-slate-50 text-ink text-xs rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40'
 
 function Notice({ icon, title, children, action }) {
   return (
@@ -28,7 +28,7 @@ function Notice({ icon, title, children, action }) {
   )
 }
 
-export default function AdminUsersPage({ user, onLogout }) {
+export default function AdminUsersPage({ user }) {
   const [searchText, setSearchText] = useState('')
   const [filters, setFilters] = useState({ q: '', role: '', status: '', page: 1 })
   const [reloadCount, setReloadCount] = useState(0)
@@ -208,49 +208,38 @@ export default function AdminUsersPage({ user, onLogout }) {
   }
 
   return (
-    <DashboardLayout user={user} onLogout={onLogout}>
+    <>
       <div className="flex flex-col gap-3 w-full -my-2">
-        <div className="flex flex-wrap items-end justify-between gap-3 text-white">
-          <div>
-            <h1 className="text-xl font-bold font-display">Pengguna</h1>
-            <p className="text-xs text-brand-on">Kelola akun mahasiswa dan dosen pengampu praktikum konseling.</p>
-          </div>
-          <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10 focus-visible:!ring-white focus-visible:!ring-offset-brand">
-            Tambah
-          </Button>
-        </div>
+        <PageHeader
+          title="Pengguna"
+          action={
+            <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10 focus-visible:!ring-white focus-visible:!ring-offset-brand">
+              Tambah
+            </Button>
+          }
+        >
+          Kelola akun mahasiswa dan dosen pengampu praktikum konseling.
+        </PageHeader>
 
         {links.map((link) => (
           <OneTimeLinkCard key={link.id} link={link} onDismiss={() => setLinks((prev) => prev.filter((item) => item.id !== link.id))} />
         ))}
 
-        <div className="bg-white rounded-2xl shadow-xs border border-slate-100">
+        <Panel round="2xl" >
           <div role="search" className="flex flex-col md:flex-row gap-2 p-3">
-            <div className="relative flex-1">
-              <span className="material-symbols-outlined absolute left-3 top-2 text-[20px] text-slate-500" aria-hidden="true">search</span>
-              <input
-                type="search"
-                value={searchText}
-                onChange={(e) => onSearch(e.target.value)}
-                maxLength={100}
-                placeholder="Cari nama, email, NPM, atau NIP"
-                aria-label="Cari pengguna"
-                className={`${controlClass} w-full !pl-10 !pr-10`}
-              />
-              {isPending && <span className="ss-spinner absolute right-3 top-2.5 text-brand" aria-hidden="true" />}
-            </div>
-            <select value={filters.role} onChange={(e) => setFilter('role', e.target.value)} aria-label="Saring menurut role" className={controlClass}>
+            <SearchInput className="flex-1" value={searchText} onChange={onSearch} pending={isPending} placeholder="Cari nama, email, NPM, atau NIP" label="Cari pengguna" />
+            <Select value={filters.role} onChange={(e) => setFilter('role', e.target.value)} aria-label="Saring menurut role">
               <option value="">Semua role</option>
               <option value="student">Mahasiswa</option>
               <option value="lecturer">Dosen Praktikum</option>
               <option value="admin">Administrator</option>
-            </select>
-            <select value={filters.status} onChange={(e) => setFilter('status', e.target.value)} aria-label="Saring menurut status" className={controlClass}>
+            </Select>
+            <Select value={filters.status} onChange={(e) => setFilter('status', e.target.value)} aria-label="Saring menurut status">
               <option value="">Semua status</option>
               <option value="aktif">Aktif</option>
               <option value="menunggu">Menunggu</option>
               <option value="kedaluwarsa">Kedaluwarsa</option>
-            </select>
+            </Select>
           </div>
 
           <p aria-live="polite" className="sr-only">
@@ -295,11 +284,11 @@ export default function AdminUsersPage({ user, onLogout }) {
               </div>
             </nav>
           )}
-        </div>
+        </Panel>
       </div>
 
       {isPanelOpen && <UserFormPanel onClose={closePanel} onCreated={handleCreated} />}
       <Toasts toasts={toasts} onDismiss={dismissToast} />
-    </DashboardLayout>
+    </>
   )
 }

@@ -3,6 +3,8 @@ import Avatar from '../ui/Avatar'
 import Button from '../ui/Button'
 import ListRow from '../ui/ListRow'
 
+export const SESSION_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_10rem_5rem] md:gap-3'
+
 const BADGES = {
   amber: ['bg-amber-50 text-amber-800 border-amber-200/80', 'bg-accent'],
   purple: ['bg-purple-50 text-purple-900 border-purple-200/80', 'bg-brand'],
@@ -25,7 +27,7 @@ export function StatusBadge({ status, evaluationStatus }) {
 function ToneBadge({ tone, label }) {
   const [badge, dot] = BADGES[tone]
   return (
-    <span className={`border text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${badge}`}>
+    <span className={`border text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 w-fit ${badge}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
       {label}
     </span>
@@ -85,47 +87,40 @@ export function ScenarioRow({ sessions, exact, onOpen, delay = 0 }) {
   )
 }
 
-/** Satu sesi pada daftar riwayat terbaru. */
+/** Satu sesi pada daftar riwayat terbaru: satu kolom di HP, berkolom di layar lebar (SESSION_COLUMNS). */
 export function SessionRow({ item, onOpen, delay = 0 }) {
-  const details = [
-    formatDateTime(item.started_at),
-    item.status === 'completed' && item.duration_seconds != null && `Durasi ${formatDuration(item.duration_seconds)}`,
-    item.kind === 'class' && (item.class_name || 'Latihan kelas'),
-  ].filter(Boolean)
+  const duration = item.status === 'completed' && item.duration_seconds != null && `Durasi ${formatDuration(item.duration_seconds)}`
 
   return (
-    <ListRow
-      delay={delay}
-      leading={
-        <div className="w-8 h-8 rounded-full bg-brand-soft flex items-center justify-center shrink-0 text-brand">
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
-        </div>
-      }
-      title={item.scenario_title}
-      meta={
-        <>
-          <span className="flex items-center gap-1 font-medium">
-            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">account_circle</span>
-            {item.client_name}
-          </span>
-          {details.map((detail) => (
-            <span key={detail}>· {detail}</span>
-          ))}
-        </>
-      }
+    <li
+      style={{ animationDelay: `${delay}ms` }}
+      className={`ss-fade-up flex flex-col items-start gap-2 md:grid md:items-center ${SESSION_COLUMNS} rounded-2xl px-4 py-3 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_20px_-8px_rgba(30,26,52,0.25)]`}
     >
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="w-11 h-11 shrink-0 rounded-full bg-cream flex items-center justify-center text-brand">
+          <span className="material-symbols-outlined !text-[20px]" aria-hidden="true">forum</span>
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-ink break-words">{item.scenario_title}</p>
+          <p className="text-xs text-slate-600">{item.client_name}</p>
+        </div>
+      </div>
+      <p className="text-xs text-ink">
+        {formatDateTime(item.started_at)}
+        {duration && <span className="block text-slate-600">{duration}</span>}
+      </p>
+      <p className="text-xs text-ink break-words">{item.kind === 'class' ? item.class_name || 'Latihan kelas' : 'Mandiri'}</p>
       <StatusBadge status={item.status} evaluationStatus={item.evaluation_status} />
       <Button
         variant="outline"
         size="sm"
-        icon="arrow_forward"
         aria-label={`Detail ${item.scenario_title}, ${formatDateTime(item.started_at)}`}
         onClick={() => onOpen(item.id)}
-        className="min-h-8"
+        className="min-h-8 md:justify-self-end"
       >
         Detail
       </Button>
-    </ListRow>
+    </li>
   )
 }
 

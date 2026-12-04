@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { removeReview, saveReview } from '../../services/lecturer'
 import { formatDateTime } from '../../utils/format'
 import Button from '../ui/Button'
+import Panel from '../ui/Panel'
 
 const NOTE_MAX = 2000
 
@@ -24,12 +25,12 @@ function Note({ review }) {
 export function StudentNotes({ reviews }) {
   if (!reviews.length) return null
   return (
-    <section className="bg-white rounded-xl border border-slate-100 shadow-xs p-4 flex flex-col gap-2">
+    <Panel as="section" className="p-4 flex flex-col gap-2">
       <h2 className="text-sm font-bold text-ink">Catatan dosen</h2>
       <ul className="flex flex-col gap-2">
         {reviews.map((r) => <Note key={r.reviewer_id} review={r} />)}
       </ul>
-    </section>
+    </Panel>
   )
 }
 
@@ -56,7 +57,7 @@ export default function ReviewPanel({ sessionId, reviews, onChanged }) {
   }
 
   return (
-    <section className="bg-white rounded-xl border border-slate-100 shadow-xs p-4 flex flex-col gap-2">
+    <Panel as="section" className="p-4 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-ink">Tinjauan dosen</h2>
         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${mine ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
@@ -100,6 +101,6 @@ export default function ReviewPanel({ sessionId, reviews, onChanged }) {
           </ul>
         </>
       )}
-    </section>
+    </Panel>
   )
 }

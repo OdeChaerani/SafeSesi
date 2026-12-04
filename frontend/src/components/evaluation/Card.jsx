@@ -1,7 +1,9 @@
+import Panel from '../ui/Panel'
+
 /** Kartu dan keadaan kosong yang dipakai semua tab halaman hasil evaluasi. */
 export default function Card({ title, subtitle, icon, action, children, className = '' }) {
   return (
-    <section className={`ss-fade-up bg-white p-4 rounded-xl shadow-xs border border-slate-100 flex flex-col gap-3 ${className}`}>
+    <Panel as="section" className={`ss-fade-up p-4 flex flex-col gap-3 ${className}`}>
       {title && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -17,7 +19,7 @@ export default function Card({ title, subtitle, icon, action, children, classNam
         </div>
       )}
       {children}
-    </section>
+    </Panel>
   )
 }
 
@@ -28,7 +30,7 @@ export function EmptyNote({ icon, title, children }) {
         <span className="material-symbols-outlined text-[24px]">{icon}</span>
       </div>
       <h3 className="text-sm font-bold text-ink">{title}</h3>
-      <p className="text-xs text-[#64748b] max-w-sm">{children}</p>
+      <p className="text-xs text-slate-500 max-w-sm">{children}</p>
     </div>
   )
 }

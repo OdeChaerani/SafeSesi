@@ -1,18 +1,20 @@
+import Tabs from '../../components/ui/Tabs'
+import Table from '../../components/ui/Table'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import DashboardLayout from '../components/layout/DashboardLayout'
-import ClassFormModal from '../components/admin/ClassFormModal'
-import MemberPicker from '../components/admin/MemberPicker'
-import Button from '../components/ui/Button'
-import Toasts from '../components/ui/Toasts'
-import { useToasts } from '../hooks/useToasts'
+import ClassFormModal from '../../components/admin/ClassFormModal'
+import MemberPicker from '../../components/admin/MemberPicker'
+import Button from '../../components/ui/Button'
+import Toasts from '../../components/ui/Toasts'
+import { useToasts } from '../../hooks/useToasts'
 import {
   activateClass,
   deactivateClass,
   listClasses,
   listClassMembers,
   removeClassMember,
-} from '../services/admin'
+} from '../../services/admin'
+import Panel from '../../components/ui/Panel'
 
 const TABS = [
   { id: 'anggota', label: 'Anggota' },
@@ -62,7 +64,7 @@ function ClassDetail({ cls, onChanged, addToast }) {
   const memberIds = new Set((members ?? []).map((m) => m.user_id))
 
   return (
-    <section className="bg-white rounded-2xl shadow-xs border border-slate-100" aria-label={`Kelas ${cls.name}`}>
+    <Panel as="section" round="2xl"  aria-label={`Kelas ${cls.name}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 p-3">
         <div>
           <h2 className="text-base font-bold text-ink">{cls.name}</h2>
@@ -79,20 +81,7 @@ function ClassDetail({ cls, onChanged, addToast }) {
       </div>
 
       {cls.active ? (
-        <div role="tablist" aria-label="Isi kelas" className="flex gap-1 px-3 border-b border-slate-200">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-3 py-2 text-xs font-bold cursor-pointer border-b-2 -mb-px transition ${tab === t.id ? 'border-brand text-brand' : 'border-transparent text-slate-500 hover:text-brand'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Tabs items={TABS} value={tab} onChange={setTab} label="Isi kelas" className="px-3 border-b border-slate-200" />
       ) : (
         <p className="p-3 border-t border-slate-100 text-xs text-slate-600">Kelas nonaktif. Aktifkan lagi untuk mengubah anggotanya.</p>
       )}
@@ -111,37 +100,20 @@ function ClassDetail({ cls, onChanged, addToast }) {
                 <div key={role}>
                   <h3 className="px-3 pt-3 pb-2 text-xs font-bold text-ink">{role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} ({group.length})</h3>
                   <div className="overflow-auto">
-                    <table className="w-full min-w-[560px] table-fixed text-left text-xs">
-                      <caption className="sr-only">{role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} kelas ini</caption>
-                      <colgroup>
-                        <col className="w-[34%]" />
-                        <col className="w-[22%]" />
-                        <col className="w-[36%]" />
-                        <col className="w-[8%]" />
-                      </colgroup>
-                      <thead>
-                        <tr className="bg-brand-soft text-brand">
-                          {['Nama', role === 'lecturer' ? 'NIP' : 'NPM', 'Email'].map((h) => (
-                            <th key={h} scope="col" className="px-3 h-9 font-bold">{h}</th>
-                          ))}
-                          <th scope="col" className="px-3 h-9"><span className="sr-only">Aksi</span></th>
+                    <Table caption={`${role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} kelas ini`} headers={['Nama', role === 'lecturer' ? 'NIP' : 'NPM', 'Email']} actions cell="px-3" cols={['w-[34%]', 'w-[22%]', 'w-[36%]', 'w-[8%]']} className="min-w-[560px] table-fixed">
+                      {group.map((m) => (
+                        <tr key={m.user_id} className="hover:bg-slate-50">
+                          <td className="px-3 py-2 font-semibold text-ink">{m.name}</td>
+                          <td className="px-3 py-2 text-slate-700">{(role === 'lecturer' ? m.nip : m.npm) || '-'}</td>
+                          <td className="px-3 py-2 text-slate-700 break-all">{m.email}</td>
+                          <td className="px-3 py-1 text-right">
+                            {cls.active && (
+                              <Button variant="ghost" size="sm" icon="person_remove" aria-label={`Keluarkan ${m.name}`} title="Keluarkan dari kelas" onClick={() => remove(m)} className="w-8 h-8 !px-0" />
+                            )}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {group.map((m) => (
-                          <tr key={m.user_id} className="hover:bg-slate-50">
-                            <td className="px-3 py-2 font-semibold text-ink">{m.name}</td>
-                            <td className="px-3 py-2 text-slate-700">{(role === 'lecturer' ? m.nip : m.npm) || '-'}</td>
-                            <td className="px-3 py-2 text-slate-700 break-all">{m.email}</td>
-                            <td className="px-3 py-1 text-right">
-                              {cls.active && (
-                                <Button variant="ghost" size="sm" icon="person_remove" aria-label={`Keluarkan ${m.name}`} title="Keluarkan dari kelas" onClick={() => remove(m)} className="w-8 h-8 !px-0" />
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                      ))}
+                    </Table>
                   </div>
                 </div>
               )
@@ -166,11 +138,11 @@ function ClassDetail({ cls, onChanged, addToast }) {
           }}
         />
       )}
-    </section>
+    </Panel>
   )
 }
 
-export default function AdminClassDetailPage({ user, onLogout }) {
+export default function AdminClassDetailPage() {
   const { classId } = useParams()
   const [cls, setCls] = useState(undefined) // undefined = memuat, null = tidak ada
   const { toasts, addToast, dismissToast } = useToasts()
@@ -186,7 +158,7 @@ export default function AdminClassDetailPage({ user, onLogout }) {
   }, [reload])
 
   return (
-    <DashboardLayout user={user} onLogout={onLogout}>
+    <>
       <div className="flex flex-col gap-3 w-full -my-2">
         <Link to="/admin/kelas" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-on hover:text-white w-fit">
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
@@ -197,6 +169,6 @@ export default function AdminClassDetailPage({ user, onLogout }) {
         {cls && <ClassDetail key={cls.id} cls={cls} onChanged={reload} addToast={addToast} />}
       </div>
       <Toasts toasts={toasts} onDismiss={dismissToast} />
-    </DashboardLayout>
+    </>
   )
 }

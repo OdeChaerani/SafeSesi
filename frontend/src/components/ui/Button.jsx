@@ -32,9 +32,9 @@ export default function Button({
   }
 
   const sizes = {
-    sm: 'text-xs px-3 py-1.5 rounded-lg gap-1',
-    md: 'text-xs md:text-sm px-4 py-2.5 rounded-xl gap-1.5',
-    lg: 'text-sm md:text-base px-5 py-3 rounded-xl gap-2',
+    sm: 'text-xs px-3.5 py-1.5 rounded-full gap-1',
+    md: 'text-xs md:text-sm px-5 py-2.5 rounded-full gap-1.5',
+    lg: 'text-sm md:text-base px-6 py-3 rounded-full gap-2',
   }
 
   const iconSizes = {
