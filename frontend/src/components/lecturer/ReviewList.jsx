@@ -4,8 +4,9 @@ import { StatusBadge } from '../history/SessionRow'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
-import ListRow from '../ui/ListRow'
 import Panel from '../ui/Panel'
+
+const REVIEW_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_10rem_5.5rem] md:gap-3'
 
 export function EvaluationBadge({ status }) {
   const label = EVALUATION_LABELS[status]
@@ -33,28 +34,42 @@ export function ReviewLink({ sessionId, label }) {
 /** Sesi yang perlu tinjauan (Beranda), bergaya daftar riwayat mahasiswa. */
 export default function ReviewList({ items }) {
   return (
-    <Panel as="ul" round="2xl" className="overflow-hidden divide-y divide-slate-100">
-      {items.map((s, index) => (
-        <ListRow
-          key={s.id}
-          delay={index * 40}
-          leading={<Avatar name={s.student_name} />}
-          title={s.student_name}
-          meta={[
-            s.scenario_title,
-            s.class_name,
-            s.ended_at && formatDateTime(s.ended_at),
-            s.duration_seconds != null && `Durasi ${formatDuration(s.duration_seconds)}`,
-          ]
-            .filter(Boolean)
-            .map((detail, i) => (
-              <span key={i}>{i > 0 && '· '}{detail}</span>
-            ))}
-        >
-          <StatusBadge status="completed" evaluationStatus={s.evaluation_status} />
-          <ReviewLink sessionId={s.id} label={`${s.student_name}, ${s.scenario_title}`} />
-        </ListRow>
-      ))}
+    <Panel round="2xl">
+      {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
+      <div aria-hidden="true" className={`hidden md:grid ${REVIEW_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
+        <span>Mahasiswa</span>
+        <span>Waktu</span>
+        <span>Kelas</span>
+        <span>Status</span>
+      </div>
+      <ul className="flex flex-col gap-1 p-1">
+        {items.map((s, index) => (
+          <li
+            key={s.id}
+            style={{ animationDelay: `${index * 40}ms` }}
+            className={`ss-fade-up flex flex-col items-start gap-2 md:grid md:items-center ${REVIEW_COLUMNS} rounded-2xl px-4 py-3 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_20px_-8px_rgba(30,26,52,0.25)]`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Avatar name={s.student_name} className="w-11 h-11 text-sm" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-ink break-words">{s.student_name}</p>
+                <p className="text-xs text-slate-600">{s.scenario_title}</p>
+              </div>
+            </div>
+            <p className="text-xs text-ink">
+              {s.ended_at ? formatDateTime(s.ended_at) : '-'}
+              {s.duration_seconds != null && (
+                <span className="block text-slate-600">Durasi {formatDuration(s.duration_seconds)}</span>
+              )}
+            </p>
+            <p className="text-xs text-ink break-words">{s.class_name || '-'}</p>
+            <StatusBadge status="completed" evaluationStatus={s.evaluation_status} />
+            <div className="md:justify-self-end">
+              <ReviewLink sessionId={s.id} label={`${s.student_name}, ${s.scenario_title}`} />
+            </div>
+          </li>
+        ))}
+      </ul>
     </Panel>
   )
 }
