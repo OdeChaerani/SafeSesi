@@ -134,8 +134,8 @@ body {
 
 .ss-toast-in { animation: ss-toast-in 0.2s ease-out backwards; }
 .ss-toast-out { animation: ss-toast-out 0.18s ease-in forwards; }
-@keyframes ss-toast-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes ss-toast-out { to { opacity: 0; transform: translateX(16px); } }
+@keyframes ss-toast-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes ss-toast-out { to { opacity: 0; transform: translateY(-8px); } }
 
 /* Modal di tengah (mis. cek perangkat); preflight Tailwind menghapus margin bawaan dialog. */
 .ss-modal {

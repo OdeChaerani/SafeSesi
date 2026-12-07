@@ -1,16 +1,10 @@
-import { useCallback, useRef, useState } from 'react'
+import { createContext, useContext } from 'react'
 
-/** Daftar notifikasi untuk <Toasts>. type: 'success' | 'error'. */
+export const ToastContext = createContext(null)
+
+/** Memunculkan notifikasi lewat ToastProvider: addToast(type, message), type 'success' | 'error'. */
 export function useToasts() {
-  const [toasts, setToasts] = useState([])
-  const nextId = useRef(0)
-
-  const addToast = useCallback((type, message) => {
-    const id = ++nextId.current
-    setToasts((prev) => [...prev, { id, type, message }])
-  }, [])
-
-  const dismissToast = useCallback((id) => setToasts((prev) => prev.filter((toast) => toast.id !== id)), [])
-
-  return { toasts, addToast, dismissToast }
+  const ctx = useContext(ToastContext)
+  if (!ctx) throw new Error('useToasts harus dipakai di dalam <ToastProvider>.')
+  return ctx
 }

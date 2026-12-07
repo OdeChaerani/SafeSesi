@@ -23,6 +23,30 @@ const ADMIN_NAV_ITEMS = [
   { id: 'kelas', label: 'Kelas', icon: 'school', path: '/admin/kelas' },
 ]
 
+const GUIDE_ITEM = { id: 'panduan-miti', label: 'Panduan MITI', icon: 'auto_stories', path: '/panduan-miti' }
+
+function NavButton({ item, isActive, isOpen, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={isOpen ? undefined : item.label}
+      aria-current={isActive ? 'page' : undefined}
+      className={`flex items-center gap-3 rounded-full text-left text-sm cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+        isOpen ? 'pr-3' : 'justify-center'
+      } ${isActive ? 'font-bold text-brand' : 'text-slate-600 hover:text-brand'} ${isActive && isOpen ? '!text-white bg-brand' : isOpen ? 'hover:bg-white' : ''}`}
+    >
+      <span aria-hidden="true" className={`h-12 w-12 shrink-0 flex items-center justify-center rounded-full ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : ''}`}>
+        {/* Ikon dibungkus: kelas ikon memaksa inline-block sehingga tidak bisa jadi flex penengah. */}
+        <span className="material-symbols-outlined !text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}>
+          {item.icon}
+        </span>
+      </span>
+      {isOpen ? <span className="truncate">{item.label}</span> : <span className="sr-only">{item.label}</span>}
+    </button>
+  )
+}
+
 export default function Sidebar({
   isOpen = false,
   onToggle,
@@ -38,6 +62,14 @@ export default function Sidebar({
   } else if (user?.role === 'admin') {
     navItems = ADMIN_NAV_ITEMS
   }
+
+  const showGuide = user?.role === 'student' || user?.role === 'lecturer'
+  const isItemActive = (item) =>
+    item.path === '/beranda'
+      ? location.pathname === '/' || location.pathname === '/beranda'
+      : item.path === '/dosen'
+        ? location.pathname === '/dosen'
+        : location.pathname.startsWith(item.path)
 
   // Ciut: rel ikon (di HP tersembunyi). Lebar: ikon beserta labelnya.
   const label = (text) => (isOpen ? <span className="truncate">{text}</span> : <span className="sr-only">{text}</span>)
@@ -62,37 +94,30 @@ export default function Sidebar({
         </button>
       </div>
 
-      <nav aria-label="Menu utama" className={`mb-auto flex flex-col gap-1 bg-slate-50 p-2 ${isOpen ? 'rounded-3xl' : 'w-16 rounded-full'}`}>
-        {navItems.map((item) => {
-          const isActive =
-            item.path === '/beranda'
-              ? location.pathname === '/' || location.pathname === '/beranda'
-              : item.path === '/dosen'
-                ? location.pathname === '/dosen'
-                : location.pathname.startsWith(item.path)
-
-          return (
-            <button
+      <div className={`mb-auto flex flex-col gap-2.5 ${isOpen ? 'w-full' : 'items-center'}`}>
+        <nav aria-label="Menu utama" className={`flex flex-col gap-1 bg-slate-50 p-2 ${isOpen ? 'rounded-3xl' : 'w-16 rounded-full'}`}>
+          {navItems.map((item) => (
+            <NavButton
               key={item.id}
-              type="button"
+              item={item}
+              isActive={isItemActive(item)}
+              isOpen={isOpen}
               onClick={() => navigate(item.path)}
-              title={isOpen ? undefined : item.label}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex items-center gap-3 rounded-full text-left text-sm cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                isOpen ? 'pr-3' : 'justify-center'
-              } ${isActive ? 'font-bold text-brand' : 'text-slate-600 hover:text-brand'} ${isActive && isOpen ? '!text-white bg-brand' : isOpen ? 'hover:bg-white' : ''}`}
-            >
-              <span aria-hidden="true" className={`h-12 w-12 shrink-0 flex items-center justify-center rounded-full ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : ''}`}>
-                {/* Ikon dibungkus: kelas ikon memaksa inline-block sehingga tidak bisa jadi flex penengah. */}
-                <span className="material-symbols-outlined !text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}>
-                  {item.icon}
-                </span>
-              </span>
-              {label(item.label)}
-            </button>
-          )
-        })}
-      </nav>
+            />
+          ))}
+        </nav>
+
+        {showGuide && (
+          <nav aria-label="Menu panduan" data-tour="nav-panduan-miti" className={`flex flex-col gap-1 bg-slate-50 p-2 ${isOpen ? 'rounded-3xl' : 'w-16 rounded-full'}`}>
+            <NavButton
+              item={GUIDE_ITEM}
+              isActive={isItemActive(GUIDE_ITEM)}
+              isOpen={isOpen}
+              onClick={() => navigate(GUIDE_ITEM.path)}
+            />
+          </nav>
+        )}
+      </div>
 
       {onLogout && (
         <button

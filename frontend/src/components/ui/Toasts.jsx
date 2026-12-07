@@ -23,14 +23,20 @@ function Toast({ toast, onDismiss }) {
   return (
     <div
       role={isError ? 'alert' : undefined}
-      className={`pointer-events-auto flex items-center gap-2 pl-3.5 pr-1 py-1 rounded-xl border bg-white shadow-lg text-xs md:text-sm ${
+      className={`pointer-events-auto flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-2xl border border-slate-200 bg-white shadow-lg ${
         isLeaving ? 'ss-toast-out' : 'ss-toast-in'
-      } ${isError ? 'border-rose-200 text-rose-800' : 'border-emerald-200 text-emerald-800'}`}
+      }`}
     >
-      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-        {isError ? 'error' : 'check_circle'}
+      <span
+        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+          isError ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
+        }`}
+      >
+        <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
+          {isError ? 'error' : 'check_circle'}
+        </span>
       </span>
-      <span className="flex-1">{toast.message}</span>
+      <span className="flex-1 min-w-0 text-xs md:text-sm text-slate-800">{toast.message}</span>
       <CloseButton label="Tutup notifikasi" onClick={leave} />
     </div>
   )
@@ -41,7 +47,8 @@ export default function Toasts({ toasts, onDismiss }) {
   return (
     <div
       aria-live="polite"
-      className="fixed z-[60] bottom-4 right-4 left-4 sm:left-auto sm:w-96 flex flex-col gap-2 pointer-events-none"
+      // ss-app: agar override mode gelap berlaku, karena wadah ini di luar tata letak halaman.
+      className="ss-app fixed z-[60] top-[4.5rem] left-1/2 -translate-x-1/2 w-[min(28rem,calc(100vw-2rem))] flex flex-col items-center gap-2 pointer-events-none"
     >
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onDismiss={onDismiss} />
