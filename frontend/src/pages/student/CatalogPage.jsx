@@ -70,22 +70,26 @@ export default function CatalogPage() {
   return (
     <div className="flex flex-col gap-3 w-full">
       {/* Sumber: BRD (akses sesi mandiri; hasil otomatis tidak menentukan nilai akhir) dan aturan akses di api/deps.py. */}
-      <PageHeader
-        title="Latihan Mandiri"
-        action={<Badge variant="danger" size="md" icon="error">Hasil latihan mandiri bersifat privat dan bukan nilai akhir</Badge>}
-      >
-        Pilih skenario percakapan dengan klien virtual.
-      </PageHeader>
+      <div data-tour="katalog-header">
+        <PageHeader
+          title="Latihan Mandiri"
+          action={<Badge variant="danger" size="md" icon="error">Hasil latihan mandiri bersifat privat dan bukan nilai akhir</Badge>}
+        >
+          Pilih skenario percakapan dengan klien virtual.
+        </PageHeader>
+      </div>
 
-      <CatalogFilters
-        search={searchText}
-        onSearch={onSearch}
-        status={status}
-        onStatus={setStatus}
-        counts={data}
-        shown={data?.items.length}
-        isPending={isPending && (data !== undefined || !error)}
-      />
+      <div data-tour="katalog-filter">
+        <CatalogFilters
+          search={searchText}
+          onSearch={onSearch}
+          status={status}
+          onStatus={setStatus}
+          counts={data}
+          shown={data?.items.length}
+          isPending={isPending && (data !== undefined || !error)}
+        />
+      </div>
 
       {error && (
         <ErrorState
@@ -94,7 +98,7 @@ export default function CatalogPage() {
         />
       )}
 
-      {content}
+      <div data-tour="katalog-daftar">{content}</div>
     </div>
   )
 }

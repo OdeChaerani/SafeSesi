@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
-import Toasts from '../../components/ui/Toasts'
 import { useToasts } from '../../hooks/useToasts'
 import { listClasses } from '../../services/admin'
 import InfoCard from '../../components/ui/InfoCard'
@@ -19,7 +18,7 @@ export default function AdminClassesPage() {
   const [status, setStatus] = useState('') // '' = semua, 'aktif', 'nonaktif'
   const [classes, setClasses] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const { toasts, addToast, dismissToast } = useToasts()
+  const { addToast } = useToasts()
 
   const reload = useCallback(() => {
     listClasses(true).then(setClasses).catch((err) => addToast('error', err.message))
@@ -39,26 +38,28 @@ export default function AdminClassesPage() {
   return (
     <>
       <div className="flex flex-col gap-3 w-full -my-2">
-        <PageHeader
-          title="Kelas"
-          action={
-            <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10">
-              Tambah kelas
-            </Button>
-          }
-        >
-          Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.
-        </PageHeader>
+        <div data-tour="admin-kelas-header">
+          <PageHeader
+            title="Kelas"
+            action={
+              <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10">
+                Tambah kelas
+              </Button>
+            }
+          >
+            Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.
+          </PageHeader>
+        </div>
 
         {classes?.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div data-tour="admin-kelas-ringkasan" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <InfoCard icon="school" label="Kelas aktif">{classes.filter((c) => c.active).length}</InfoCard>
             <InfoCard icon="block" tone="pink" label="Kelas nonaktif">{classes.filter((c) => !c.active).length}</InfoCard>
             <InfoCard icon="calendar_month" tone="cream" label="Tahun akademik">{new Set(classes.map((c) => c.academic_year)).size}</InfoCard>
           </div>
         )}
 
-        <div role="search" className="flex flex-col md:flex-row gap-2">
+        <div data-tour="admin-kelas-filter" role="search" className="flex flex-col md:flex-row gap-2">
             <SearchInput className="flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas atau tahun akademik" label="Cari kelas" />
             <Select className="!h-11 !rounded-full" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter menurut status">
               <option value="">Semua status</option>
@@ -67,7 +68,7 @@ export default function AdminClassesPage() {
             </Select>
         </div>
 
-        <Panel round="2xl" className="overflow-hidden">
+        <Panel round="2xl" data-tour="admin-kelas-tabel" className="overflow-hidden">
           <p aria-live="polite" className="sr-only">{classes ? `${shown.length} kelas ditemukan` : ''}</p>
           {classes === null ? (
             <p className="p-6 text-sm text-slate-600">Memuat kelas...</p>
@@ -130,7 +131,6 @@ export default function AdminClassesPage() {
           }}
         />
       )}
-      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </>
   )
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from './Navbar'
 import Sidebar from './Sidebar'
+import FeatureGuide from '../tour/FeatureGuide'
 
 /** Kerangka halaman (navbar, menu samping). Dipakai sebagai layout route: isi halaman masuk lewat <Outlet />. */
 export default function DashboardLayout({
@@ -47,6 +48,7 @@ export default function DashboardLayout({
           </div>
         </div>
       </main>
+      {user && <FeatureGuide userId={user.id} userRole={user.role} />}
     </div>
   )
 }

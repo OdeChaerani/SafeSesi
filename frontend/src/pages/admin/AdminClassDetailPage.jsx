@@ -6,7 +6,6 @@ import { useParams } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import MemberPicker from '../../components/admin/MemberPicker'
 import Button from '../../components/ui/Button'
-import Toasts from '../../components/ui/Toasts'
 import { useToasts } from '../../hooks/useToasts'
 import {
   activateClass,
@@ -67,7 +66,7 @@ function ClassDetail({ cls, onChanged, addToast }) {
 
   return (
     <section aria-label={`Kelas ${cls.name}`} className="flex flex-col gap-3">
-      <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+      <Panel as="header" round="2xl" data-tour="admin-detail-header" className="ss-fade-up overflow-hidden">
         <HeroBand
           media={
             <span className="w-16 h-16 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
@@ -91,12 +90,14 @@ function ClassDetail({ cls, onChanged, addToast }) {
       </Panel>
 
       {cls.active ? (
-        <Tabs items={TABS} value={tab} onChange={setTab} label="Isi kelas" className="bg-white rounded-full border border-slate-200 w-fit max-w-full" />
+        <div data-tour="admin-detail-tabs" className="w-fit max-w-full">
+          <Tabs items={TABS} value={tab} onChange={setTab} label="Isi kelas" className="bg-white rounded-full border border-slate-200 w-fit max-w-full" />
+        </div>
       ) : (
         <p className="rounded-2xl bg-cream p-3 text-xs text-ink">Kelas nonaktif. Aktifkan lagi untuk mengubah anggotanya.</p>
       )}
 
-      <Panel round="2xl" className="overflow-hidden">
+      <Panel round="2xl" data-tour="admin-detail-isi" className="overflow-hidden">
       {(tab === 'anggota' || !cls.active) && (
         <div role="tabpanel">
           {members === null ? (
@@ -157,7 +158,7 @@ function ClassDetail({ cls, onChanged, addToast }) {
 export default function AdminClassDetailPage() {
   const { classId } = useParams()
   const [cls, setCls] = useState(undefined) // undefined = memuat, null = tidak ada
-  const { toasts, addToast, dismissToast } = useToasts()
+  const { addToast } = useToasts()
 
   const reload = useCallback(() => {
     listClasses(true)
@@ -177,7 +178,6 @@ export default function AdminClassDetailPage() {
         {cls === null && <p className="bg-white rounded-2xl p-6 text-sm text-slate-600">Kelas tidak ditemukan.</p>}
         {cls && <ClassDetail key={cls.id} cls={cls} onChanged={reload} addToast={addToast} />}
       </div>
-      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </>
   )
 }

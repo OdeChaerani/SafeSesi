@@ -10,7 +10,6 @@ import SessionSteps from '../../components/briefing/SessionSteps'
 import { ErrorState } from '../../components/dashboard/SectionState'
 import Button from '../../components/ui/Button'
 import Collapse from '../../components/ui/Collapse'
-import Toasts from '../../components/ui/Toasts'
 import useBack from '../../hooks/useBack'
 import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
@@ -66,7 +65,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
   // Aksi yang menunggu cek perangkat: null, { type: 'start' }, atau { type: 'resume', sessionId }.
   const [pending, setPending] = useState(null)
   const startingRef = useRef(false)
-  const { toasts, addToast, dismissToast } = useToasts()
+  const { addToast } = useToasts()
 
   const loadBriefing = useCallback(async () => {
     try {
@@ -162,7 +161,9 @@ function Briefing({ scenarioId, classId, resumeId }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         <div className="lg:col-span-8 flex flex-col">
-          <ClientProfileCard scenario={scenario} />
+          <div data-tour="briefing-profil">
+            <ClientProfileCard scenario={scenario} />
+          </div>
           <Collapse open={mode === 'continue'}>
             <div className="pt-3">
               {parentId && (
@@ -174,13 +175,13 @@ function Briefing({ scenarioId, classId, resumeId }) {
               )}
             </div>
           </Collapse>
-          <div className="mt-3">
+          <div data-tour="briefing-alur" className="mt-3">
             <SessionSteps />
           </div>
         </div>
 
         <div className="lg:col-span-4">
-          <div className="flex flex-col gap-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
+          <div data-tour="briefing-aksi" className="flex flex-col gap-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
             {resumeId ? (
               <ResumeSessionCard
                 history={history}
@@ -231,7 +232,6 @@ function Briefing({ scenarioId, classId, resumeId }) {
           onClose={() => setPending(null)}
         />
       )}
-      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   )
 }

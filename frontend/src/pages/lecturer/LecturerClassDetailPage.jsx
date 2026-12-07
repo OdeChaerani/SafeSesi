@@ -8,7 +8,9 @@ import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import InfoCard from '../../components/ui/InfoCard'
 import ScenarioCardBase from '../../components/ui/ScenarioCardBase'
+import { useConfirm } from '../../hooks/useConfirm'
 import { useRequest } from '../../hooks/useRequest'
+import { useToasts } from '../../hooks/useToasts'
 import { getLecturerClass, removeAssignment } from '../../services/lecturer'
 import { completedStudents } from '../../utils/lecturer'
 import { sortByDue } from '../../utils/dueDate'
@@ -25,11 +27,12 @@ const TABS = [
 
 // Tab Latihan: satu kartu per penugasan.
 function ExercisesTab({ classId, scenarios, students, onChanged }) {
+  const confirm = useConfirm()
+  const { addToast } = useToasts()
   const [params, setParams] = useSearchParams()
   // ?tambah=ID dipakai saat kembali dari form "Buat skenario baru".
   const preselect = params.get('tambah')
   const [dialog, setDialog] = useState(() => (preselect ? {} : null))
-  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState('dekat')
   const needle = search.trim().toLowerCase()
@@ -39,18 +42,29 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
     if (preselect) setParams({}, { replace: true })
   }
   const remove = async (sc) => {
-    if (!window.confirm(`Hapus "${sc.title}" dari kelas ini? Skenarionya tidak ikut terhapus.`)) return
-    setError('')
+    if (!(await confirm({ title: 'Hapus dari kelas?', message: `"${sc.title}" akan dihapus dari kelas ini. Skenarionya tidak ikut terhapus.`, confirmLabel: 'Hapus', danger: true }))) return
     try {
       await removeAssignment(classId, sc.id)
+      addToast('success', `"${sc.title}" dihapus dari kelas.`)
       onChanged()
     } catch (err) {
-      setError(err.message)
+      addToast('error', err.message)
     }
   }
   const addButton = <Button icon="add" size="sm" className="min-h-9" onClick={() => setDialog({})}>Tambah latihan</Button>
   const modal = dialog && (
-    <AssignmentDialog classId={classId} assignment={dialog.assignment} preselect={preselect} onClose={close} onSaved={() => { close(); onChanged() }} />
+    <AssignmentDialog
+      classId={classId}
+      assignment={dialog.assignment}
+      preselect={preselect}
+      onClose={close}
+      onSaved={() => {
+        const isEdit = Boolean(dialog.assignment)
+        close()
+        addToast('success', isEdit ? 'Tenggat latihan diperbarui.' : 'Latihan ditambahkan ke kelas.')
+        onChanged()
+      }}
+    />
   )
   if (scenarios.length === 0) {
     return (
@@ -69,7 +83,6 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
       </div>
       <p aria-live="polite" className="sr-only">{shown.length} latihan ditampilkan</p>
       {shown.length === 0 && <p className="text-sm text-onpage-muted">Tidak ada latihan yang cocok.</p>}
-      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-800">{error}</p>}
       {modal}
     <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {shown.map((sc, index) => (
@@ -161,7 +174,7 @@ export default function LecturerClassDetailPage() {
     const info = data.class_info
     return (
       <>
-        <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+        <Panel as="header" round="2xl" data-tour="dosen-detail-header" className="ss-fade-up overflow-hidden">
           <HeroBand
             media={
               <span className="w-16 h-16 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
@@ -174,24 +187,28 @@ export default function LecturerClassDetailPage() {
             <p className="text-xs text-slate-700">Atur latihan, tenggat, dan lihat kemajuan mahasiswa.</p>
           </HeroBand>
         </Panel>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div data-tour="dosen-detail-ringkasan" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <InfoCard icon="group" label="Mahasiswa">{info.student_count}</InfoCard>
           <InfoCard icon="assignment" tone="cream" label="Latihan">{info.scenario_count}</InfoCard>
           <InfoCard icon="task_alt" label="Pengerjaan selesai">{info.completed_pairs} <span className="text-xs font-semibold text-slate-500">/ {info.total_pairs}</span></InfoCard>
           <InfoCard icon="rate_review" tone="pink" label="Perlu tinjauan">{info.pending_review_count}</InfoCard>
         </div>
-        <Tabs
-          items={TABS}
-          value={tab}
-          onChange={(id) => setParams(id === 'latihan' ? {} : { tab: id }, { replace: true })}
-          label="Isi kelas"
-          className="bg-white rounded-full border border-slate-200 w-fit"
-        />
+        <div data-tour="dosen-detail-tabs" className="w-fit">
+          <Tabs
+            items={TABS}
+            value={tab}
+            onChange={(id) => setParams(id === 'latihan' ? {} : { tab: id }, { replace: true })}
+            label="Isi kelas"
+            className="bg-white rounded-full border border-slate-200 w-fit"
+          />
+        </div>
+        <div data-tour="dosen-detail-isi" className="flex flex-col gap-3">
         {tab === 'latihan' ? (
           <ExercisesTab classId={info.id} scenarios={data.scenarios} students={data.students} onChanged={reload} />
         ) : (
           <StudentsTab scenarios={data.scenarios} students={data.students} />
         )}
+        </div>
       </>
     )
   }

@@ -25,7 +25,7 @@ export default function LecturerClassesPage() {
         <EmptyState icon="school" title="Belum ada kelas">Admin belum memasukkan akun ini ke kelas mana pun.</EmptyState>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div data-tour="dosen-kelas-ringkasan" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <InfoCard icon="school" label="Kelas diampu">{data.length}</InfoCard>
             <InfoCard icon="assignment" tone="cream" label="Latihan ditugaskan">{sum('scenario_count')}</InfoCard>
             <InfoCard icon="task_alt" label="Pengerjaan selesai">{sum('completed_pairs')} <span className="text-xs font-semibold text-slate-500">/ {sum('total_pairs')}</span></InfoCard>
@@ -36,7 +36,7 @@ export default function LecturerClassesPage() {
               <DueSortSelect value={order} onChange={setOrder} label="Urutkan kelas" />
             </div>
           )}
-          <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <ul data-tour="dosen-kelas-daftar" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {sortByDue(data, order, 'next_due_at').map((c, i) => <LecturerClassCard key={c.id} klass={c} index={i} />)}
           </ul>
         </>

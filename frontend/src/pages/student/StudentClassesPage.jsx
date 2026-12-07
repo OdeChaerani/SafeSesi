@@ -71,7 +71,7 @@ export default function StudentClassesPage() {
         </EmptyState>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div data-tour="kelas-ringkasan" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <InfoCard icon="school" label="Kelas aktif">{data.length}</InfoCard>
             <InfoCard icon="task_alt" tone="cream" label="Latihan selesai">
               {totalDone} <span className="text-xs font-semibold text-slate-500">/ {totalScenarios}</span>
@@ -88,7 +88,7 @@ export default function StudentClassesPage() {
             </InfoCard>
           </div>
 
-          <div role="search" className="flex flex-col md:flex-row gap-2">
+          <div data-tour="kelas-filter" role="search" className="flex flex-col md:flex-row gap-2">
             <SearchInput className="md:flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas, dosen, atau tahun akademik" label="Cari kelas" />
             <Select className="!h-11 !rounded-full" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik">
               <option value="">Semua tahun akademik</option>
@@ -110,7 +110,7 @@ export default function StudentClassesPage() {
               Coba kata kunci lain atau ubah filter tahun akademik.
             </EmptyState>
           ) : (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <ul data-tour="kelas-daftar" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {shown.map((klass, index) => (
                 <ClassCard key={klass.id} klass={klass} index={index} />
               ))}

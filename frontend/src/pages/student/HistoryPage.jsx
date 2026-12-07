@@ -111,25 +111,27 @@ export default function HistoryPage() {
     <div className="flex flex-col gap-3 w-full">
       <PageHeader title="Riwayat">Semua sesi latihan, terbaru di atas.</PageHeader>
 
-      <StatCards
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3.5"
-        stats={[
-          { id: 'tercatat', title: 'Sesi tercatat', icon: 'history', subtitle: 'Semua sesi latihan', source: sessions, value: data?.total_sessions },
-          { id: 'selesai', title: 'Sesi selesai', icon: 'check_circle', subtitle: 'Sesi yang sudah diakhiri', source: sessions, value: data?.completed_sessions },
-          {
-            id: 'dievaluasi',
-            title: 'Sudah dievaluasi',
-            icon: 'insights',
-            // API belum menghitung ini: dihitung dari baris yang dimuat (paling banyak 100 sesi terbaru).
-            subtitle: isTruncated ? `Dari ${data.items.length} sesi terbaru` : 'Sesi yang punya hasil evaluasi',
-            source: sessions,
-            value: data?.items.filter((item) => item.evaluation_status === 'completed').length,
-          },
-          practiceTimeStat(sessions),
-        ]}
-      />
+      <div data-tour="riwayat-statistik">
+        <StatCards
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3.5"
+          stats={[
+            { id: 'tercatat', title: 'Sesi tercatat', icon: 'history', subtitle: 'Semua sesi latihan', source: sessions, value: data?.total_sessions },
+            { id: 'selesai', title: 'Sesi selesai', icon: 'check_circle', subtitle: 'Sesi yang sudah diakhiri', source: sessions, value: data?.completed_sessions },
+            {
+              id: 'dievaluasi',
+              title: 'Sudah dievaluasi',
+              icon: 'insights',
+              // API belum menghitung ini: dihitung dari baris yang dimuat (paling banyak 100 sesi terbaru).
+              subtitle: isTruncated ? `Dari ${data.items.length} sesi terbaru` : 'Sesi yang punya hasil evaluasi',
+              source: sessions,
+              value: data?.items.filter((item) => item.evaluation_status === 'completed').length,
+            },
+            practiceTimeStat(sessions),
+          ]}
+        />
+      </div>
 
-      <div role="search" className="flex flex-col sm:flex-row sm:items-center gap-2">
+      <div data-tour="riwayat-filter" role="search" className="flex flex-col sm:flex-row sm:items-center gap-2">
         <SearchInput className="sm:flex-1" value={search} onChange={onSearch} placeholder="Cari judul atau nama klien" label="Cari riwayat" />
         <Select aria-label="Jenis latihan" className="!h-11 !rounded-full" value={kind} onChange={(e) => onKind(e.target.value)}>
           {KINDS.map(({ value, label }) => (
@@ -148,7 +150,7 @@ export default function HistoryPage() {
         </p>
       )}
 
-      {content}
+      <div data-tour="riwayat-daftar">{content}</div>
 
       {totalPages > 1 && (
         <nav aria-label="Halaman riwayat" className="flex items-center justify-between gap-3">

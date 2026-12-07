@@ -76,7 +76,7 @@ export default function LecturerActivityPage() {
     const shown = filterActivityRows(rows, search, filter)
     return (
       <>
-        <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+        <Panel as="header" round="2xl" data-tour="dosen-aktivitas-header" className="ss-fade-up overflow-hidden">
           <HeroBand
             media={
               <span className="w-16 h-16 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
@@ -92,7 +92,7 @@ export default function LecturerActivityPage() {
           </HeroBand>
         </Panel>
 
-        <Panel round="2xl" >
+        <Panel round="2xl" data-tour="dosen-aktivitas-daftar">
           <div role="search" className="flex flex-col md:flex-row gap-2 p-3 border-b border-slate-100">
             <SearchInput className="flex-1" value={search} onChange={(v) => update('cari', v)} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
             <Select className="!h-11 !rounded-full" value={filter} onChange={(e) => update('filter', e.target.value)} aria-label="Filter mahasiswa">
