@@ -6,7 +6,10 @@ import { avatarThumb } from '../../components/simulation/avatarModels'
 import Avatar from '../../components/ui/Avatar'
 import BackLink from '../../components/ui/BackLink'
 import Button from '../../components/ui/Button'
+import { useConfirm } from '../../hooks/useConfirm'
+import useBack from '../../hooks/useBack'
 import { useRequest } from '../../hooks/useRequest'
+import { useToasts } from '../../hooks/useToasts'
 import { deleteOwnScenario, getOwnScenario, publishOwnScenario, saveOwnScenario } from '../../services/lecturer'
 import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, STEPS, stepProblem, visibleFields } from '../../utils/scenarioForm'
 import Select from '../../components/ui/Select'
@@ -219,6 +222,8 @@ function Preview({ content }) {
 
 function ScenarioForm({ id, initial, classId, onDirtyChange }) {
   const navigate = useNavigate()
+  const confirm = useConfirm()
+  const { addToast } = useToasts()
   const [content, setContent] = useState(() => initial?.content ?? emptyScenario())
   const [meta, setMeta] = useState(initial)
   const [step, setStep] = useState(0)
@@ -270,6 +275,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
       await action()
     } catch (err) {
       setError(err.message)
+      addToast('error', err.message)
     }
     setBusy('')
   }
@@ -286,20 +292,25 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
     return run('save', async () => {
       const saved = await saveOwnScenario(id, cleanContent(content))
       setDirty(false)
+      addToast('success', id ? 'Perubahan skenario disimpan.' : 'Skenario berhasil dibuat.')
       // Dibuat dari "Tambah latihan": kembali ke kelas dengan skenario ini sudah terpilih.
       navigate(classId ? `/dosen/kelas/${classId}?tambah=${saved.id}` : '/dosen/skenario', { replace: true })
     })
   }
 
-  const publish = () => {
-    if (!window.confirm('Tambahkan ke katalog? Semua mahasiswa bisa memakainya untuk latihan mandiri.')) return
-    run('publish', async () => setMeta(await publishOwnScenario(id)))
+  const publish = async () => {
+    if (!(await confirm({ title: 'Tambahkan ke katalog?', message: 'Semua mahasiswa bisa memakainya untuk latihan mandiri.', confirmLabel: 'Tambahkan' }))) return
+    run('publish', async () => {
+      setMeta(await publishOwnScenario(id))
+      addToast('success', 'Skenario ditambahkan ke katalog.')
+    })
   }
-  const remove = () => {
-    if (!window.confirm('Hapus skenario ini? Riwayat sesi yang sudah ada tidak ikut terhapus.')) return
+  const remove = async () => {
+    if (!(await confirm({ title: 'Hapus skenario?', message: 'Riwayat sesi yang sudah ada tidak ikut terhapus.', confirmLabel: 'Hapus', danger: true }))) return
     run('delete', async () => {
       await deleteOwnScenario(id)
       setDirty(false)
+      addToast('success', 'Skenario dihapus.')
       navigate('/dosen/skenario', { replace: true })
     })
   }
@@ -313,10 +324,12 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
         </p>
       )}
 
-      <Stepper content={content} current={step} onGo={go} />
+      <div data-tour="dosen-form-stepper">
+        <Stepper content={content} current={step} onGo={go} />
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-3 items-start">
-        <div className="flex flex-col gap-3">
+        <div data-tour="dosen-form-isian" className="flex flex-col gap-3">
           <div className={`${cardClass} flex items-center gap-3`}>
             <span className="w-11 h-11 shrink-0 rounded-full bg-brand-line text-ink flex items-center justify-center">
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">{current.icon}</span>
@@ -406,7 +419,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
         <Preview content={content} />
       </div>
 
-      <div className="sticky bottom-2 z-10 bg-white rounded-2xl border border-slate-200 shadow-lg p-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div data-tour="dosen-form-aksi" className="sticky bottom-2 z-10 bg-white rounded-2xl border border-slate-200 shadow-lg p-2.5 flex flex-wrap items-center justify-between gap-2">
         <Button variant="outline" icon="arrow_back" disabled={step === 0} onClick={() => go(step - 1)} className="min-h-10">Sebelumnya</Button>
         <p aria-live="polite" className={`order-last md:order-none basis-full md:basis-auto md:flex-1 text-center text-xs ${error ? 'font-semibold text-rose-700' : 'text-slate-600'}`}>
           {error || `Langkah ${step + 1} dari ${STEPS.length}: ${current.label}`}
@@ -433,11 +446,16 @@ export default function LecturerScenarioFormPage() {
   const [params] = useSearchParams()
   const classId = !scenarioId && /^\d+$/.test(params.get('kelas') ?? '') ? params.get('kelas') : null
   const [dirty, setDirty] = useState(false)
+  const confirm = useConfirm()
+  const back = useBack(classId ? `/dosen/kelas/${classId}` : '/dosen/skenario')
   const load = useCallback(() => (scenarioId ? getOwnScenario(scenarioId) : Promise.resolve(null)), [scenarioId])
   const { data, error, reload } = useRequest(load)
   // shortcut: konfirmasi hanya pada tautan kembali dan penutupan tab; klik menu samping belum dicegat.
   const confirmLeave = (e) => {
-    if (dirty && !window.confirm('Perubahan belum disimpan. Tetap keluar?')) e.preventDefault()
+    if (!dirty) return
+    // Dialog bersifat async: batalkan navigasi sekarang, lalu kembali bila disetujui.
+    e.preventDefault()
+    confirm({ title: 'Keluar tanpa menyimpan?', message: 'Perubahan belum disimpan dan akan hilang.', confirmLabel: 'Keluar', danger: true }).then((ok) => ok && back())
   }
 
   return (

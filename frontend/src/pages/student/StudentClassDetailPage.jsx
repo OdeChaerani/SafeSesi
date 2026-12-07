@@ -51,7 +51,7 @@ export default function StudentClassDetailPage() {
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
       {back}
-      <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+      <Panel as="header" round="2xl" data-tour="detail-kelas-header" className="ss-fade-up overflow-hidden">
         <HeroBand
           media={
             <span className="w-16 h-16 shrink-0 rounded-full bg-white text-brand flex items-center justify-center">
@@ -67,7 +67,7 @@ export default function StudentClassDetailPage() {
         </HeroBand>
       </Panel>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div data-tour="detail-kelas-ringkasan" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <InfoCard icon="task_alt" label="Kemajuan">{done} dari {items.length} selesai</InfoCard>
         <InfoCard icon="event" tone="pink" label="Tenggat terdekat">
           {next ? (
@@ -89,7 +89,7 @@ export default function StudentClassDetailPage() {
       {items.length === 0 ? (
         <EmptyState icon="assignment" title="Belum ada latihan">Dosen belum menetapkan latihan untuk kelas ini.</EmptyState>
       ) : (
-        <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <ul data-tour="detail-kelas-daftar" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {sortByDue(items, order).map((item, index) => (
             <ScenarioCard
               key={item.id}

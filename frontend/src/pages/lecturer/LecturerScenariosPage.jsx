@@ -17,7 +17,9 @@ export default function LecturerScenariosPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
-      <PageHeader title="Skenario" action={createButton}>Skenario buatan sendiri untuk latihan kelas.</PageHeader>
+      <div data-tour="dosen-skenario-header">
+        <PageHeader title="Skenario" action={createButton}>Skenario buatan sendiri untuk latihan kelas.</PageHeader>
+      </div>
 
       {data === undefined ? (
         error ? (
@@ -30,7 +32,7 @@ export default function LecturerScenariosPage() {
           Skenario buatan sendiri akan tampil di sini.
         </EmptyState>
       ) : (
-        <>
+        <div data-tour="dosen-skenario-daftar" className="flex flex-col gap-3">
           <SearchInput value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" />
           {shown.length === 0 && <p className="text-sm text-onpage-muted">Tidak ada skenario yang cocok.</p>}
           <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -55,7 +57,7 @@ export default function LecturerScenariosPage() {
               </ScenarioCardBase>
             ))}
           </ul>
-        </>
+        </div>
       )}
     </div>
   )

@@ -4,8 +4,8 @@ import SimulationHeader from '../../components/simulation/SimulationHeader'
 import VirtualClientStage from '../../components/simulation/VirtualClientStage'
 import { ErrorState } from '../../components/dashboard/SectionState'
 import Button from '../../components/ui/Button'
-import Toasts from '../../components/ui/Toasts'
 import { useRequest } from '../../hooks/useRequest'
+import { useConfirm } from '../../hooks/useConfirm'
 import { useToasts } from '../../hooks/useToasts'
 import useClientVoice from '../../hooks/useClientVoice'
 import { flushFaceObservations } from '../../hooks/useFaceObservation'
@@ -130,7 +130,8 @@ function SimulationRoom({ session, user, onEnded }) {
   // Ekspresi wajah avatar untuk ucapan yang sedang/terakhir disampaikan (label kasar dari backend, bukan Client State)
   const [clientExpression, setClientExpression] = useState('neutral')
   const voice = useClientVoice()
-  const { toasts, addToast, dismissToast } = useToasts()
+  const { addToast } = useToasts()
+  const confirm = useConfirm()
 
   // Fungsi pembatal animasi teks klien yang sedang berjalan (efek ketik atau mengikuti suara)
   const typingTimerRef = useRef(null)
@@ -285,7 +286,7 @@ function SimulationRoom({ session, user, onEnded }) {
   }
 
   const handleConfirmExit = async () => {
-    if (!window.confirm('Apakah Anda yakin ingin mengakhiri sesi latihan ini sekarang?')) return
+    if (!(await confirm({ title: 'Akhiri sesi?', message: 'Sesi latihan ini akan diakhiri sekarang.', confirmLabel: 'Akhiri sesi', danger: true }))) return
     setIsEnding(true)
     try {
       await flushFaceObservations().catch(() => {}) // data wajah yang tertunda harus terkirim sebelum sesi ditutup
@@ -333,7 +334,6 @@ function SimulationRoom({ session, user, onEnded }) {
         )}
       </div>
 
-      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   )
 }

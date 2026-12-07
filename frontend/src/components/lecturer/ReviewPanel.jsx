@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useToasts } from '../../hooks/useToasts'
 import { removeReview, saveReview } from '../../services/lecturer'
 import { formatDateTime } from '../../utils/format'
 import Button from '../ui/Button'
@@ -38,19 +39,18 @@ export function StudentNotes({ reviews }) {
 export default function ReviewPanel({ sessionId, reviews, onChanged }) {
   const mine = reviews.find((r) => r.is_mine)
   const others = reviews.filter((r) => !r.is_mine)
+  const { addToast } = useToasts()
   const [note, setNote] = useState(mine?.note ?? '')
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState(null) // { isError, text }
 
   const run = async (action, success) => {
     setBusy(true)
-    setMessage(null)
     try {
       await action()
-      setMessage({ isError: false, text: success })
+      addToast('success', success)
       onChanged()
     } catch (err) {
-      setMessage({ isError: true, text: err.message })
+      addToast('error', err.message)
     } finally {
       setBusy(false)
     }
@@ -76,7 +76,7 @@ export default function ReviewPanel({ sessionId, reviews, onChanged }) {
         className="w-full text-xs text-ink bg-slate-50 border border-slate-300 rounded-xl p-3 outline-none focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" icon="task_alt" className="min-h-9" disabled={busy} onClick={() => run(() => saveReview(sessionId, note), 'Tersimpan.')}>
+        <Button size="sm" icon="task_alt" className="min-h-9" disabled={busy} onClick={() => run(() => saveReview(sessionId, note), 'Tinjauan tersimpan.')}>
           {mine ? 'Simpan catatan' : 'Tandai sudah ditinjau'}
         </Button>
         {mine && (
@@ -85,13 +85,12 @@ export default function ReviewPanel({ sessionId, reviews, onChanged }) {
             variant="outline"
             className="min-h-9"
             disabled={busy}
-            onClick={() => run(() => removeReview(sessionId).then(() => setNote('')), 'Tanda dibatalkan.')}
+            onClick={() => run(() => removeReview(sessionId).then(() => setNote('')), 'Tanda tinjauan dibatalkan.')}
           >
             Batalkan tanda (catatan ikut terhapus)
           </Button>
         )}
         <span className="text-[11px] text-slate-500">{note.length}/{NOTE_MAX}</span>
-        <span role="status" className={`text-xs ${message?.isError ? 'text-rose-700' : 'text-emerald-700'}`}>{message?.text}</span>
       </div>
       {others.length > 0 && (
         <>

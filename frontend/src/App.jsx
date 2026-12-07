@@ -20,7 +20,11 @@ import AdminClassDetailPage from './pages/admin/AdminClassDetailPage'
 import AdminClassesPage from './pages/admin/AdminClassesPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import EvaluationPage from './pages/shared/EvaluationPage'
+import MitiGuidePage from './pages/shared/MitiGuidePage'
 import ProfilePage from './pages/shared/ProfilePage'
+import ConfirmProvider from './components/ui/ConfirmProvider'
+import ToastProvider from './components/ui/ToastProvider'
+import { useToasts } from './hooks/useToasts'
 import { getSavedUser, logout, restoreSession, saveUser } from './services/auth'
 import { getAccessToken, setOnAuthExpired } from './services/api'
 
@@ -46,8 +50,9 @@ function ProtectedRoute({ user, allowedRoles, children }) {
   return children
 }
 
-function App() {
+function AppRoutes() {
   const navigate = useNavigate()
+  const { addToast } = useToasts()
   // Muat data user tersimpan agar UI langsung tahu peran pengguna tanpa flicker
   const [user, setUser] = useState(() => getSavedUser())
   const [isInitializing, setIsInitializing] = useState(!getAccessToken())
@@ -59,6 +64,7 @@ function App() {
       setUser(null)
       // Halaman tautan sekali pakai memang dibuka tanpa login; pindah ke /login akan menghilangkan tokennya.
       if (['/aktivasi', '/reset-password'].some((path) => window.location.pathname.startsWith(path))) return
+      addToast('error', 'Sesi masuk telah berakhir. Silakan masuk lagi.')
       navigate('/login', { replace: true })
     })
 
@@ -81,7 +87,7 @@ function App() {
           setIsInitializing(false)
         })
     }
-  }, [navigate])
+  }, [navigate, addToast])
 
   const handleLoginSuccess = (userData) => {
     saveUser(userData)
@@ -181,7 +187,8 @@ function App() {
         <Route path="/admin/kelas" element={only(['admin'], <AdminClassesPage />)} />
         <Route path="/admin/kelas/:classId" element={only(['admin'], <AdminClassDetailPage />)} />
 
-        {/* Profil: semua role yang sudah masuk */}
+        {/* Panduan MITI & Profil */}
+        <Route path="/panduan-miti" element={only(['student', 'lecturer'], <MitiGuidePage isLecturer={user?.role === 'lecturer'} />)} />
         <Route path="/profil" element={<ProfilePage />} />
       </Route>
 
@@ -195,6 +202,16 @@ function App() {
         }
       />
     </Routes>
+  )
+}
+
+function App() {
+  return (
+    <ToastProvider>
+      <ConfirmProvider>
+        <AppRoutes />
+      </ConfirmProvider>
+    </ToastProvider>
   )
 }
 

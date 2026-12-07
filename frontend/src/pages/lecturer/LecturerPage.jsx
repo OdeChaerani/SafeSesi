@@ -33,10 +33,13 @@ export default function LecturerPage({ user }) {
     <div className="flex flex-col gap-3 w-full -my-2">
       <WelcomeBanner userName={user?.name?.trim()} subtitle="Hasil praktik mahasiswa di kelas yang diampu." />
 
-      <StatCards stats={stats} />
+      <div data-tour="dosen-statistik">
+        <StatCards stats={stats} />
+      </div>
 
       <h2 className="text-lg text-onpage font-bold font-display mt-1">Kelas</h2>
       <p className="-mt-3 text-xs text-onpage-muted">Pilih kelas untuk mengatur latihan dan melihat mahasiswa.</p>
+      <div data-tour="dosen-kelas">
       <Section source={classes} label="Kelas">
         {(items) =>
           items.length === 0 ? (
@@ -48,9 +51,11 @@ export default function LecturerPage({ user }) {
           )
         }
       </Section>
+      </div>
 
       <h2 className="text-lg text-onpage font-bold font-display mt-1">Perlu tinjauan</h2>
       <p className="-mt-3 text-xs text-onpage-muted">Sesi mahasiswa yang selesai dan belum ditandai.</p>
+      <div data-tour="dosen-tinjauan">
       <Section source={pending} label="Sesi">
         {({ items, total }) =>
           items.length === 0 ? (
@@ -67,6 +72,7 @@ export default function LecturerPage({ user }) {
           )
         }
       </Section>
+      </div>
     </div>
   )
 }

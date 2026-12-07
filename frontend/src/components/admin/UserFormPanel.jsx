@@ -4,6 +4,7 @@ import Button from '../ui/Button'
 import Collapse from '../ui/Collapse'
 import { controlClass } from '../ui/controlClass'
 import CloseButton from '../ui/CloseButton'
+import { useConfirm } from '../../hooks/useConfirm'
 
 const EXIT_MS = 180
 const FIELDS_WITH_INPUT = ['name', 'email', 'npm', 'asal_institusi', 'nip']
@@ -51,6 +52,7 @@ function Field({ id, label, value, onChange, help, warning, error, inputRef, ...
 
 /** Panel samping (dialog modal) berisi formulir pembuatan akun. Dipasang hanya selama terbuka. */
 export default function UserFormPanel({ onClose, onCreated }) {
+  const confirm = useConfirm()
   const [form, setForm] = useState(EMPTY)
   const [isLoading, setIsLoading] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
@@ -79,9 +81,10 @@ export default function UserFormPanel({ onClose, onCreated }) {
     }, EXIT_MS)
   }
 
-  const requestClose = () => {
+  const requestClose = async () => {
     if (isLoading || closingRef.current) return
-    if (isDirty && !window.confirm('Isian belum disimpan. Tutup formulir?')) return
+    if (isDirty && !(await confirm({ title: 'Tutup formulir?', message: 'Isian belum disimpan dan akan hilang.', confirmLabel: 'Tutup', danger: true }))) return
+    if (closingRef.current) return
     dismiss(onClose)
   }
 

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getRoleLabel } from '../../services/auth'
 
+// Gaya mengikuti dropdown bersama (ui/Select.jsx).
 const itemClass =
-  'w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-left cursor-pointer text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100'
+  'w-full min-h-9 px-3 flex items-center gap-2.5 rounded-xl text-xs text-left whitespace-nowrap cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent'
 
 /** Tombol nama + role di header dengan dropdown Profil dan Keluar. */
 export default function UserMenu({ user, onLogout }) {
@@ -63,13 +64,16 @@ export default function UserMenu({ user, onLogout }) {
       </button>
 
       {isOpen && (
-        <div id="user-menu" className="absolute right-0 mt-1.5 w-44 py-1 bg-white rounded-xl shadow-lg border border-slate-200">
-          <button type="button" className={itemClass} onClick={select(() => navigate('/profil'))}>
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">badge</span>
+        <div
+          id="user-menu"
+          className="ss-menu absolute right-0 mt-1.5 min-w-40 p-1.5 rounded-2xl border border-slate-200 bg-white shadow-lg origin-top-right"
+        >
+          <button type="button" className={`${itemClass} text-ink hover:bg-brand-soft`} onClick={select(() => navigate('/profil'))}>
+            <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">badge</span>
             Profil
           </button>
-          <button type="button" className={itemClass} onClick={select(onLogout)}>
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <button type="button" className={`${itemClass} text-rose-600 hover:bg-rose-50`} onClick={select(onLogout)}>
+            <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">logout</span>
             Keluar
           </button>
         </div>

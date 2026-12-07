@@ -60,16 +60,24 @@ export default function DashboardPage({ user }) {
         userName={user?.name?.trim().split(/\s+/)[0]}
       />
       <div className="grid grid-cols-1 xl:grid-cols-[23rem_minmax(0,1fr)] gap-4">
-        <StatCards stats={stats} className="grid grid-cols-2 gap-3.5" />
-        <DueSchedule items={pending.data?.items} onOpenBriefing={openBriefing} />
+        <div data-tour="beranda-statistik" className="min-w-0 grid">
+          <StatCards stats={stats} className="grid grid-cols-2 gap-3.5" />
+        </div>
+        <div data-tour="beranda-agenda" className="min-w-0 grid">
+          <DueSchedule items={pending.data?.items} onOpenBriefing={openBriefing} />
+        </div>
       </div>
-      <ClassActivities classes={classes} pending={pending} onOpenBriefing={openBriefing} />
-      <RecentHistory
-        sessions={sessions}
-        onStartFirst={() => navigate('/latihan-mandiri')}
-        onOpen={(id) => navigate(`/evaluasi/${id}`)}
-        onSeeAll={() => navigate('/riwayat')}
-      />
+      <div data-tour="beranda-kelas">
+        <ClassActivities classes={classes} pending={pending} onOpenBriefing={openBriefing} />
+      </div>
+      <div data-tour="beranda-riwayat">
+        <RecentHistory
+          sessions={sessions}
+          onStartFirst={() => navigate('/latihan-mandiri')}
+          onOpen={(id) => navigate(`/evaluasi/${id}`)}
+          onSeeAll={() => navigate('/riwayat')}
+        />
+      </div>
     </>
   )
 }

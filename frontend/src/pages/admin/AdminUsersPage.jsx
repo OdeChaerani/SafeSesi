@@ -3,7 +3,6 @@ import OneTimeLinkCard from '../../components/admin/OneTimeLinkCard'
 import UserFormPanel from '../../components/admin/UserFormPanel'
 import UserTable from '../../components/admin/UserTable'
 import Button from '../../components/ui/Button'
-import Toasts from '../../components/ui/Toasts'
 import { useToasts } from '../../hooks/useToasts'
 import { listUsers, resendActivation, resetPassword } from '../../services/admin'
 import SearchInput from '../../components/ui/SearchInput'
@@ -35,7 +34,7 @@ export default function AdminUsersPage({ user }) {
   const [result, setResult] = useState(null)
   const [isPanelOpen, setIsPanelOpen] = useState(false)
   const [links, setLinks] = useState([])
-  const { toasts, addToast, dismissToast } = useToasts()
+  const { addToast } = useToasts()
   const [busyIds, setBusyIds] = useState([])
   const [highlightId, setHighlightId] = useState(null)
   const searchTimer = useRef(null)
@@ -210,22 +209,24 @@ export default function AdminUsersPage({ user }) {
   return (
     <>
       <div className="flex flex-col gap-3 w-full -my-2">
-        <PageHeader
-          title="Pengguna"
-          action={
-            <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10">
-              Tambah
-            </Button>
-          }
-        >
-          Kelola akun mahasiswa dan dosen pengampu praktikum konseling.
-        </PageHeader>
+        <div data-tour="admin-pengguna-header">
+          <PageHeader
+            title="Pengguna"
+            action={
+              <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10">
+                Tambah
+              </Button>
+            }
+          >
+            Kelola akun mahasiswa dan dosen pengampu praktikum konseling.
+          </PageHeader>
+        </div>
 
         {links.map((link) => (
           <OneTimeLinkCard key={link.id} link={link} onDismiss={() => setLinks((prev) => prev.filter((item) => item.id !== link.id))} />
         ))}
 
-        <div role="search" className="flex flex-col md:flex-row gap-2">
+        <div data-tour="admin-pengguna-filter" role="search" className="flex flex-col md:flex-row gap-2">
             <SearchInput className="flex-1" value={searchText} onChange={onSearch} pending={isPending} placeholder="Cari nama, email, NPM, atau NIP" label="Cari pengguna" />
             <Select className="!h-11 !rounded-full" value={filters.role} onChange={(e) => setFilter('role', e.target.value)} aria-label="Filter menurut role">
               <option value="">Semua role</option>
@@ -241,7 +242,7 @@ export default function AdminUsersPage({ user }) {
             </Select>
         </div>
 
-        <Panel round="2xl" className="overflow-hidden">
+        <Panel round="2xl" data-tour="admin-pengguna-tabel" className="overflow-hidden">
           <p aria-live="polite" className="sr-only">
             {isPending ? 'Memuat daftar pengguna' : data ? `${data.total} pengguna ditemukan` : ''}
           </p>
@@ -288,7 +289,6 @@ export default function AdminUsersPage({ user }) {
       </div>
 
       {isPanelOpen && <UserFormPanel onClose={closePanel} onCreated={handleCreated} />}
-      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </>
   )
 }

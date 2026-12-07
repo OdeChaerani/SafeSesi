@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button'
 import Panel from '../../components/ui/Panel'
 import { controlClass } from '../../components/ui/controlClass'
 import { activate } from '../../services/auth'
+import { markJustActivated } from '../../components/tour/featureTourSteps'
 
 // Halaman yang sama dipakai untuk aktivasi akun baru dan atur ulang kata sandi (endpoint backend-nya sama).
 const COPY = {
@@ -61,6 +62,7 @@ export default function ActivationPage({ mode = 'activate' }) {
     setError('')
     try {
       await activate(token, password)
+      if (mode === 'activate') markJustActivated()
       setIsSuccess(true)
     } catch (err) {
       setError(err.message || copy.failed)

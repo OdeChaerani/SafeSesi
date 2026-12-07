@@ -8,7 +8,6 @@ import Card from '../../components/evaluation/Card'
 import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
 import CopyButton from '../../components/ui/CopyButton'
-import Toasts from '../../components/ui/Toasts'
 import { useToasts } from '../../hooks/useToasts'
 import { getMe, getRoleLabel } from '../../services/auth'
 
@@ -178,7 +177,7 @@ function ClassCards({ me }) {
 export default function ProfilePage() {
   const [me, setMe] = useState(null)
   const [error, setError] = useState('')
-  const { toasts, addToast, dismissToast } = useToasts()
+  const { addToast } = useToasts()
 
   const load = useCallback(
     () =>
@@ -211,7 +210,7 @@ export default function ProfilePage() {
 
       {me && (
         <div className="ss-fade-up flex flex-col gap-3">
-          <Panel as="header" round="2xl" className="overflow-hidden">
+          <Panel as="header" round="2xl" data-tour="profil-header" className="overflow-hidden">
             <HeroBand media={<Avatar name={me.name} className="w-20 h-20 text-2xl ring-4 ring-white shadow-sm" />}>
               <h1 className="text-xl md:text-2xl font-bold font-display text-ink break-words">{me.name}</h1>
               <div className="flex items-center gap-1">
@@ -229,16 +228,15 @@ export default function ProfilePage() {
             </HeroBand>
           </Panel>
 
-          <div className="grid gap-3 lg:grid-cols-2 items-start">
+          <div data-tour="profil-data" className="grid gap-3 lg:grid-cols-2 items-start">
             <AccountCard me={me} onCopyError={copyError} />
             <SecurityCard onChanged={() => addToast('success', 'Kata sandi berhasil diganti. Perangkat lain perlu masuk kembali.')} />
           </div>
 
-          {me.classes && <ClassCards me={me} />}
+          {me.classes && <div data-tour="profil-kelas"><ClassCards me={me} /></div>}
         </div>
       )}
 
-      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   )
 }

@@ -15,6 +15,7 @@ import Card, { EmptyNote } from '../../components/evaluation/Card'
 import VocalTab from '../../components/evaluation/VocalTab'
 import ReviewPanel, { StudentNotes } from '../../components/lecturer/ReviewPanel'
 import { useRequest } from '../../hooks/useRequest'
+import { useToasts } from '../../hooks/useToasts'
 import { formatDateTime } from '../../utils/format'
 import { numberSessions } from '../../utils/sessionNumbers'
 import { buildTurnLabels } from '../../utils/turnLabels'
@@ -66,6 +67,7 @@ function SessionPage({ sessionId, isLecturer }) {
   const detail = useRequest(load)
   const loadReviews = useCallback(() => getReviews(sessionId), [sessionId])
   const reviews = useRequest(loadReviews)
+  const { addToast } = useToasts()
   const [evaluation, setEvaluation] = useState(null)
   const [notFound, setNotFound] = useState(false)
   const [evaluationError, setEvaluationError] = useState(null)
@@ -135,6 +137,7 @@ function SessionPage({ sessionId, isLecturer }) {
       else setEvaluation(started)
     } catch (err) {
       setEvaluationError(err.message)
+      addToast('error', `Evaluasi gagal dijalankan. ${err.message}`)
     } finally {
       setBusy(false)
     }
@@ -217,7 +220,7 @@ function SessionPage({ sessionId, isLecturer }) {
       ))}
 
       {session && (
-        <Panel as="header" round="2xl" className="ss-fade-up overflow-hidden">
+        <Panel as="header" round="2xl" data-tour="evaluasi-header" className="ss-fade-up overflow-hidden">
           <HeroBand
             media={<Avatar name={session.scenario.client_name} src={avatarThumb(session.scenario.client_avatar_file, session.scenario.client_gender)} className="w-20 h-20 text-lg ring-4 ring-white shadow-sm" />}
             action={!isLecturer && (
@@ -302,21 +305,24 @@ function SessionPage({ sessionId, isLecturer }) {
           )}
           {/* Penanda posisi asli bar tab (bar yang menempel tidak bisa dipakai sebagai patokan). */}
           <div ref={tabsStart} className="-mb-3 scroll-mt-[3.75rem]" />
-          <Tabs
-            items={tabs}
-            value={tab}
-            stretch
-            className="sticky top-[3.75rem] z-40 bg-white rounded-full shadow-xs border border-slate-200"
-            onChange={(id) => {
-              setFocusTurn(null)
-              setOrigin(null)
-              goTo(id)
-              // Berpindah tab dari tengah halaman: mulai dari awal isi tab yang baru.
-              if (tabsStart.current.getBoundingClientRect().top < 60) tabsStart.current.scrollIntoView({ behavior: 'instant' })
-            }}
-          />
+          <div data-tour="evaluasi-tabs" className="sticky top-[3.75rem] z-40">
+            <Tabs
+              items={tabs}
+              value={tab}
+              stretch
+              className="bg-white rounded-full shadow-xs border border-slate-200"
+              onChange={(id) => {
+                setFocusTurn(null)
+                setOrigin(null)
+                goTo(id)
+                // Berpindah tab dari tengah halaman: mulai dari awal isi tab yang baru.
+                if (tabsStart.current.getBoundingClientRect().top < 60) tabsStart.current.scrollIntoView({ behavior: 'instant' })
+              }}
+            />
+          </div>
 
 
+          <div data-tour="evaluasi-konten" className="flex flex-col gap-3">
           {visited.has('ringkasan') && (
             <div className={panel('ringkasan')}>
               {ready ? <SummaryTab session={session} evaluation={evaluation} isShort={isShort} /> : pendingPanel()}
@@ -354,6 +360,7 @@ function SessionPage({ sessionId, isLecturer }) {
               />
             </div>
           )}
+          </div>
         </>
       )}
     </div>
