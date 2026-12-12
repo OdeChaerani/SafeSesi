@@ -218,7 +218,7 @@ export default function AdminUsersPage({ user }) {
               </Button>
             }
           >
-            Kelola akun mahasiswa dan dosen pengampu praktikum konseling.
+            Kelola akun mahasiswa dan dosen.
           </PageHeader>
         </div>
 
@@ -231,7 +231,7 @@ export default function AdminUsersPage({ user }) {
             <Select className="!h-11 !rounded-full" value={filters.role} onChange={(e) => setFilter('role', e.target.value)} aria-label="Filter menurut role">
               <option value="">Semua role</option>
               <option value="student">Mahasiswa</option>
-              <option value="lecturer">Dosen Praktikum</option>
+              <option value="lecturer">Dosen</option>
               <option value="admin">Administrator</option>
             </Select>
             <Select className="!h-11 !rounded-full" value={filters.status} onChange={(e) => setFilter('status', e.target.value)} aria-label="Filter menurut status">

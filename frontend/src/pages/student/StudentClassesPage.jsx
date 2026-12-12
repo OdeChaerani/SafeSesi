@@ -53,7 +53,7 @@ export default function StudentClassesPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
-      <PageHeader title="Kelas saya">Kelas praktikum yang diikuti beserta latihan yang ditetapkan dosen.</PageHeader>
+      <PageHeader title="Kelas">Kelas yang diikuti beserta latihan yang ditetapkan dosen.</PageHeader>
 
       {data === undefined ? (
         error ? (

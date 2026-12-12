@@ -121,7 +121,7 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
       {/* Card Footer */}
       <div className="mt-5 pt-3.5 border-t border-slate-100 text-center">
         <p className="text-[11px] text-slate-500 leading-relaxed">
-          Akun dibuatkan oleh Pengelola / Admin Praktikum.
+          Akun dibuatkan oleh Pengelola / Admin.
           <br />
           Lupa kata sandi?
           <button

@@ -56,7 +56,7 @@ export async function activate(token, password) {
   return postJson('/auth/activate', { token, password })
 }
 
-const ROLE_LABELS = { student: 'Mahasiswa', lecturer: 'Dosen Praktikum', admin: 'Administrator' }
+const ROLE_LABELS = { student: 'Mahasiswa', lecturer: 'Dosen', admin: 'Administrator' }
 
 export const getRoleLabel = (role) => ROLE_LABELS[role] || role || 'Pengguna'
 

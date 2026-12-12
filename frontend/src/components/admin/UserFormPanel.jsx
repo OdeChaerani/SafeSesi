@@ -10,7 +10,7 @@ const EXIT_MS = 180
 const FIELDS_WITH_INPUT = ['name', 'email', 'npm', 'asal_institusi', 'nip']
 const ROLES = [
   { value: 'student', label: 'Mahasiswa', icon: 'school' },
-  { value: 'lecturer', label: 'Dosen Praktikum', icon: 'psychology' },
+  { value: 'lecturer', label: 'Dosen', icon: 'psychology' },
 ]
 const EMPTY = { name: '', email: '', role: 'student', npm: '', isExternal: false, institution: '', nip: '' }
 
