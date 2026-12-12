@@ -14,6 +14,7 @@ from api.deps import get_current_user, get_db
 from api.sessions import get_session_transcript, list_my_sessions
 from main import app
 from repositories.sessions import _LATEST_EVALUATION, list_student_sessions
+from repositories.sql import counted_completed
 from schemas.student import SessionHistoryResponse, TranscriptResponse
 from tests.base import BaseTestCase
 
@@ -102,8 +103,9 @@ class TestHistoryQuery(BaseTestCase):
     def test_awaiting_and_failed_are_counted_separately(self):
         self.run_list()
         sql = self.conn.fetchrow.call_args.args[0]
-        self.assertIn("s.status = 'completed' AND ev.status IS NULL", sql)  # belum pernah dievaluasi
-        self.assertIn("s.status = 'completed' AND ev.status = 'failed'", sql)  # perlu dijalankan ulang
+        done = counted_completed("s")  # sesi kosong yang berakhir otomatis tidak ikut dihitung
+        self.assertIn(f"{done} AND ev.status IS NULL", sql)  # belum pernah dievaluasi
+        self.assertIn(f"{done} AND ev.status = 'failed'", sql)  # perlu dijalankan ulang
 
     def test_empty_history(self):
         self.conn.fetch.return_value = []
@@ -113,9 +115,22 @@ class TestHistoryQuery(BaseTestCase):
 
     def test_endpoint_passes_only_the_logged_in_student(self):
         user = self.get_sample_user(user_id=STUDENT, role="student")
-        with patch("api.sessions.list_student_sessions", AsyncMock(return_value={"items": []})) as repo:
+        with patch("api.sessions.list_student_sessions", AsyncMock(return_value={"items": []})) as repo, \
+             patch("api.sessions.sweep_idle_sessions", AsyncMock()) as sweep:
             self.run_async(list_my_sessions(kind="class", scenario_id=2, session_status=None, limit=50, user=user, conn=self.conn))
         repo.assert_awaited_once_with(self.conn, STUDENT, kind="class", scenario_id=2, status=None, limit=50)
+        sweep.assert_awaited_once_with(self.conn, STUDENT)  # sesi diam milik mahasiswa ini ditutup sebelum daftar dibaca
+
+
+class TestHistoryItemSchema(BaseTestCase):
+    def test_keeps_end_reason_and_has_turns(self):
+        # Tanpa dua field ini frontend tidak bisa menandai sesi kosong (dan menawarkannya untuk dilanjutkan).
+        from schemas.student import SessionHistoryItem
+        item = SessionHistoryItem(
+            id=1, scenario_id=1, scenario_title="T", client_name="K", kind="independent", status="completed",
+            started_at=NOW, end_reason="idle", has_turns=False, evaluation_status="none",
+        ).model_dump()
+        self.assertEqual((item["end_reason"], item["has_turns"]), ("idle", False))
 
 
 class TestTotalDuration(BaseTestCase):
@@ -126,8 +141,10 @@ class TestTotalDuration(BaseTestCase):
         self.addCleanup(self.db.close)
         self.db.executescript(
             """
-            CREATE TABLE sessions (id INTEGER, student_id INTEGER, status TEXT, duration_seconds INTEGER, deleted_at TEXT);
+            CREATE TABLE sessions (id INTEGER, student_id INTEGER, status TEXT, duration_seconds INTEGER, deleted_at TEXT,
+                                   end_reason TEXT);
             CREATE TABLE evaluations (session_id INTEGER, status TEXT);
+            CREATE TABLE turns (id INTEGER, session_id INTEGER);
             """
         )
 
@@ -143,8 +160,10 @@ class TestTotalDuration(BaseTestCase):
         row = dict(zip([c[0] for c in cursor.description], cursor.fetchone()))
         return row["total_duration_seconds"]
 
-    def _add(self, session_id, student=STUDENT, status="completed", seconds=100, deleted=None):
-        self.db.execute("INSERT INTO sessions VALUES (?, ?, ?, ?, ?)", (session_id, student, status, seconds, deleted))
+    def _add(self, session_id, student=STUDENT, status="completed", seconds=100, deleted=None, reason=None, turns=1):
+        self.db.execute("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)", (session_id, student, status, seconds, deleted, reason))
+        for n in range(turns):
+            self.db.execute("INSERT INTO turns VALUES (?, ?)", (session_id * 100 + n, session_id))
 
     def test_zero_without_sessions(self):
         self.assertEqual(self._total(), 0)
@@ -155,6 +174,12 @@ class TestTotalDuration(BaseTestCase):
         self._add(3, status="in_progress", seconds=5000)
         self._add(4, seconds=None)  # selesai tanpa durasi tidak membuat hasilnya kosong
         self.assertEqual(self._total(), 690)
+
+    def test_session_counts_only_with_turns(self):
+        self._add(1, seconds=300, reason="idle")  # berakhir otomatis, ada giliran: dihitung
+        self._add(2, seconds=0, reason="idle", turns=0)  # berakhir kosong: tidak dihitung
+        self._add(3, seconds=60, reason="manual", turns=0)  # diakhiri sendiri tanpa percakapan: juga tidak dihitung
+        self.assertEqual(self._total(), 300)
 
     def test_deleted_and_other_students_sessions_ignored(self):
         self._add(1, seconds=60)
@@ -176,13 +201,13 @@ class TestTranscript(BaseTestCase):
         self.conn = self.create_mock_connection()
         self.session = {**self.get_sample_session(session_id=5, student_id=STUDENT), "class_id": None, "parent_session_id": None,
                         "status": "completed", "started_at": NOW, "ended_at": NOW, "duration_seconds": 540, "scenario_id": 1}
-        # baris dari DB membawa kolom tambahan; transkrip hanya boleh meneruskan 5 field
+        # baris dari DB membawa kolom tambahan; transkrip hanya boleh meneruskan 6 field
         self.turns = [
-            {"id": 1, "session_id": 5, "turn_no": 1, "speaker": "counselor", "content": "Halo", "start_ms": 0, "end_ms": 900,
+            {"id": 1, "session_id": 5, "turn_no": 1, "speaker": "counselor", "content": "Halo", "start_ms": 0, "end_ms": 900, "sent_ms": 4200,
              "input_mode": "text",
              "created_at": NOW, "word_timestamps": [{"word": "Halo"}], "internal_state": {"emotion_type": "cemas"}},
             {"id": 2, "session_id": 5, "turn_no": 2, "speaker": "client", "content": "Pagi, Kak.", "start_ms": 1000, "end_ms": 2000,
-             "created_at": NOW},
+             "sent_ms": 1000, "created_at": NOW},
         ]
 
     def call(self, user: dict[str, Any], session: dict[str, Any] | None = None, manages: bool = False) -> dict[str, Any]:
@@ -201,10 +226,10 @@ class TestTranscript(BaseTestCase):
         res = self.call(self.get_sample_user(user_id=STUDENT))
         body = TranscriptResponse.model_validate(res).model_dump(mode="json")
         self.assertEqual(body["turns"], [
-            {"turn_no": 1, "speaker": "counselor", "content": "Halo", "start_ms": 0, "input_mode": "text"},
-            {"turn_no": 2, "speaker": "client", "content": "Pagi, Kak.", "start_ms": 1000, "input_mode": None},
+            {"turn_no": 1, "speaker": "counselor", "content": "Halo", "start_ms": 0, "sent_ms": 4200, "input_mode": "text"},
+            {"turn_no": 2, "speaker": "client", "content": "Pagi, Kak.", "start_ms": 1000, "sent_ms": 1000, "input_mode": None},
         ])
-        self.assertEqual(set(res["turns"][0]), {"turn_no", "speaker", "content", "start_ms", "input_mode"})
+        self.assertEqual(set(res["turns"][0]), {"turn_no", "speaker", "content", "start_ms", "sent_ms", "input_mode"})
         self.assertEqual(body["session"]["scenario"]["client_name"], "Nadia Maharani")
 
     def test_transcript_has_no_client_state_or_hidden_data(self):

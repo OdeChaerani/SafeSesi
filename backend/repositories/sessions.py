@@ -4,7 +4,7 @@ import json
 from typing import Any
 import asyncpg
 
-from repositories.sql import active_session
+from repositories.sql import active_session, counted_completed
 from repositories.turns import get_timeline
 
 
@@ -30,7 +30,7 @@ async def create_session(
         ) VALUES (
             $1, $2, $3, $4, $5::jsonb, 'in_progress', now()
         )
-        RETURNING id, student_id, scenario_id, class_id, parent_session_id, scenario_snapshot, status, started_at, ended_at, duration_seconds
+        RETURNING id, student_id, scenario_id, class_id, parent_session_id, scenario_snapshot, status, started_at, ended_at, duration_seconds, end_reason
         """,
         student_id,
         scenario_id,
@@ -45,10 +45,18 @@ async def create_session(
 
 
 async def get_session_by_id(conn: asyncpg.Connection, session_id: int) -> dict[str, Any] | None:
-    """Mengambil sesi yang belum dihapus berdasarkan ID."""
+    """Mengambil sesi yang belum dihapus berdasarkan ID.
+
+    elapsed_ms: waktu nyata sejak sesi dibuat (garis waktu sesi). idle_seconds: lama tanpa aktivitas, yaitu sejak
+    giliran terakhir tersimpan (atau sejak sesi dibuat bila belum ada giliran). Keduanya dihitung dengan jam database.
+    """
     row = await conn.fetchrow(
         """
-        SELECT id, student_id, scenario_id, class_id, parent_session_id, scenario_snapshot, status, started_at, ended_at, duration_seconds
+        SELECT id, student_id, scenario_id, class_id, parent_session_id, scenario_snapshot, status, started_at, ended_at, duration_seconds,
+               CASE WHEN status = 'completed' THEN COALESCE(end_reason, 'manual') END AS end_reason,
+               GREATEST(0, floor(EXTRACT(EPOCH FROM (now() - started_at)) * 1000))::bigint AS elapsed_ms,
+               GREATEST(0, floor(EXTRACT(EPOCH FROM (now() - COALESCE(
+                   (SELECT max(t.created_at) FROM turns t WHERE t.session_id = sessions.id), started_at)))))::bigint AS idle_seconds
         FROM sessions
         WHERE id = $1 AND deleted_at IS NULL
         """,
@@ -72,33 +80,31 @@ async def has_continuation(conn: asyncpg.Connection, session_id: int) -> bool:
     )
 
 
-def active_duration_seconds(last_turn_end_ms: int, ended_ms: int, wall_ms: int) -> int:
-    """Durasi sesi = titik akhir garis waktu aktif, bukan ended_at - started_at.
+async def end_session(conn: asyncpg.Connection, session_id: int, reason: str = "manual") -> dict[str, Any] | None:
+    """Mengakhiri sesi konseling: status='completed', end_reason, ended_at, dan durasi.
 
-    ended_ms: posisi garis waktu saat sesi diakhiri (0 bila tidak dikirim). Dibatasi waktu nyata,
-    dan tidak pernah lebih pendek daripada akhir giliran terakhir.
-    """
-    return max(last_turn_end_ms, min(ended_ms, wall_ms)) // 1000
-
-
-async def end_session(conn: asyncpg.Connection, session_id: int, ended_ms: int = 0) -> dict[str, Any] | None:
-    """Mengakhiri sesi konseling: status='completed', ended_at=now(), simpan durasi garis waktu aktif.
-
+    manual: berakhir sekarang, durasi = waktu nyata sejak sesi dibuat (garis waktu sesi adalah jam dinding).
+    idle: berakhir pada giliran terakhir (ended_at = saat giliran itu tersimpan, durasi = akhir giliran itu),
+    bukan saat mahasiswa kembali; sesi tanpa giliran berakhir kosong (ended_at = started_at, durasi 0).
     Dipanggil sambil memegang lock giliran, jadi tidak ada giliran baru di antara baca dan tulis.
     """
     timeline = await get_timeline(conn, session_id)
-    duration = active_duration_seconds(timeline["end_ms"], ended_ms, timeline["wall_ms"])
+    ended_ms = timeline["end_ms"] if reason == "idle" else max(timeline["end_ms"], timeline["wall_ms"])
     row = await conn.fetchrow(
         """
         UPDATE sessions
         SET status = 'completed',
-            ended_at = now(),
-            duration_seconds = $2
+            end_reason = $2,
+            ended_at = CASE WHEN $2 = 'idle'
+                            THEN COALESCE((SELECT max(t.created_at) FROM turns t WHERE t.session_id = sessions.id), started_at)
+                            ELSE now() END,
+            duration_seconds = $3
         WHERE id = $1 AND status = 'in_progress'
-        RETURNING id, student_id, scenario_id, class_id, parent_session_id, scenario_snapshot, status, started_at, ended_at, duration_seconds
+        RETURNING id, student_id, scenario_id, class_id, parent_session_id, scenario_snapshot, status, started_at, ended_at, duration_seconds, end_reason
         """,
         session_id,
-        duration,
+        reason,
+        ended_ms // 1000,
     )
     if not row:
         return None
@@ -106,6 +112,21 @@ async def end_session(conn: asyncpg.Connection, session_id: int, ended_ms: int =
     if isinstance(res["scenario_snapshot"], str):
         res["scenario_snapshot"] = json.loads(res["scenario_snapshot"])
     return res
+
+
+async def idle_session_ids(conn: asyncpg.Connection, limit_minutes: int, *, student_id: int) -> list[int]:
+    """Sesi in_progress milik mahasiswa yang sudah melewati batas diam (kandidat penutupan malas)."""
+    rows = await conn.fetch(
+        f"""
+        SELECT s.id FROM sessions s
+        WHERE s.student_id = $1 AND s.status = 'in_progress' AND {active_session("s")}
+          AND now() - COALESCE((SELECT max(t.created_at) FROM turns t WHERE t.session_id = s.id), s.started_at)
+              > make_interval(mins => $2)
+        """,
+        student_id,
+        limit_minutes,
+    )
+    return [r["id"] for r in rows]
 
 
 # Status evaluasi terbaru sebuah sesi (LATERAL: aman bila suatu saat ada lebih dari satu baris).
@@ -149,6 +170,8 @@ async def list_student_sessions(
         f"""
         SELECT s.id, s.scenario_id, s.class_id, s.parent_session_id, s.status::text AS status,
                s.started_at, s.ended_at, s.duration_seconds,
+               CASE WHEN s.status = 'completed' THEN COALESCE(s.end_reason, 'manual') END AS end_reason,
+               EXISTS (SELECT 1 FROM turns tt WHERE tt.session_id = s.id) AS has_turns,
                s.scenario_snapshot #>> '{{scenario,title}}' AS scenario_title,
                s.scenario_snapshot #>> '{{persona,name}}' AS client_name,
                cl.name AS class_name,
@@ -166,10 +189,10 @@ async def list_student_sessions(
     counts = await conn.fetchrow(
         f"""
         SELECT count(*) AS total_sessions,
-               count(*) FILTER (WHERE s.status = 'completed') AS completed_sessions,
-               count(*) FILTER (WHERE s.status = 'completed' AND ev.status IS NULL) AS awaiting_evaluation,
-               count(*) FILTER (WHERE s.status = 'completed' AND ev.status = 'failed') AS evaluation_failed,
-               COALESCE(sum(s.duration_seconds) FILTER (WHERE s.status = 'completed'), 0) AS total_duration_seconds
+               count(*) FILTER (WHERE {counted_completed("s")}) AS completed_sessions,
+               count(*) FILTER (WHERE {counted_completed("s")} AND ev.status IS NULL) AS awaiting_evaluation,
+               count(*) FILTER (WHERE {counted_completed("s")} AND ev.status = 'failed') AS evaluation_failed,
+               COALESCE(sum(s.duration_seconds) FILTER (WHERE {counted_completed("s")}), 0) AS total_duration_seconds
         FROM sessions s
         {_LATEST_EVALUATION}
         WHERE s.student_id = $1 AND {active_session("s")}

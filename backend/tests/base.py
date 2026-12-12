@@ -40,6 +40,11 @@ def make_request(ip: str = "10.0.0.1", headers: dict[str, str] | None = None) ->
     return request
 
 
+async def passthrough_llm(coro: Coroutine[Any, Any, Any], role: str, timeout_s: float) -> Any:
+    """Pengganti _bounded_llm untuk tes yang memakai run_async di atas: asyncio.wait_for butuh event loop sungguhan."""
+    return await coro
+
+
 class BaseTestCase(unittest.TestCase):
     """Base class untuk pengujian unit & integrasi backend SafeSesi."""
 

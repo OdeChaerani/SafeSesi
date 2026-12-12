@@ -5,6 +5,7 @@ import {
   consumeAutoTourEligibility,
   getTourForPath,
   isHomeTourPath,
+  isSimTourPath,
   markAutoTourSeen,
 } from './featureTourSteps'
 
@@ -50,7 +51,7 @@ function computePopoverStyle(rect, popSize) {
   return { top, left }
 }
 
-function FeatureGuideInner({ tour, userId, userRole, pathname }) {
+function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
   const [isOpen, setIsOpen] = useState(false)
   const [stepIndex, setStepIndex] = useState(0)
   const [steps, setSteps] = useState([])
@@ -66,13 +67,13 @@ function FeatureGuideInner({ tour, userId, userRole, pathname }) {
 
   // Jalankan otomatis satu kali di halaman beranda saat akun baru aktivasi atau pertama kali masuk.
   useEffect(() => {
-    if (!isHomeTourPath(pathname, userRole)) return undefined
-    if (!consumeAutoTourEligibility(userId)) return undefined
+    const kind = isHomeTourPath(pathname, userRole) ? 'home' : isSimTourPath(pathname) ? 'sim' : null
+    if (!kind || !consumeAutoTourEligibility(userId, kind)) return undefined
 
     const timer = setTimeout(() => {
       const available = measureSteps(tour)
       if (available.length === 0) return
-      markAutoTourSeen(userId)
+      markAutoTourSeen(userId, kind)
       setSteps(available)
       setStepIndex(0)
       setIsOpen(true)
@@ -147,6 +148,7 @@ function FeatureGuideInner({ tour, userId, userRole, pathname }) {
     const available = measureSteps(tour)
     if (available.length === 0) return
     if (isHomeTourPath(pathname, userRole)) markAutoTourSeen(userId)
+    else if (isSimTourPath(pathname)) markAutoTourSeen(userId, 'sim')
     setSteps(available)
     setStepIndex(0)
     setIsOpen(true)
@@ -237,7 +239,7 @@ function FeatureGuideInner({ tour, userId, userRole, pathname }) {
             </div>
 
             <h2 className="mt-2.5 text-sm font-bold font-display text-ink">{currentStep.title}</h2>
-            <p className="mt-1 text-xs text-slate-600 leading-relaxed">{currentStep.description}</p>
+            <p className="mt-1 text-xs text-slate-600 leading-relaxed">{currentStep.description.replace('{menit}', params?.menit ?? 'beberapa')}</p>
 
             <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5" aria-label="Progres langkah">
@@ -293,9 +295,9 @@ function FeatureGuideInner({ tour, userId, userRole, pathname }) {
 /**
  * Tombol mengambang di ujung kanan bawah dan tur sorotan (spotlight) interaktif per halaman.
  */
-export default function FeatureGuide({ userId, userRole }) {
+export default function FeatureGuide({ userId, userRole, params }) {
   const { pathname } = useLocation()
   const tour = getTourForPath(pathname)
   if (!tour) return null
-  return <FeatureGuideInner key={pathname} tour={tour} userId={userId} userRole={userRole} pathname={pathname} />
+  return <FeatureGuideInner key={pathname} params={params} tour={tour} userId={userId} userRole={userRole} pathname={pathname} />
 }

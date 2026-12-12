@@ -1,0 +1,226 @@
+[
+ {
+  "n": 1,
+  "t": 1,
+  "counselor": "Halo selamat siang Sari",
+  "client": "Halo, selamat siang.",
+  "words": 3,
+  "disclosure_before": "guarded",
+  "disclosure_after": "guarded",
+  "discord_after": false,
+  "emotion": "Canggung namun sopan",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 2,
+  "t": 3,
+  "counselor": "Baik Sari, bagaimana kabarnya hari ini?",
+  "client": "Kabar saya baik, terima kasih.",
+  "words": 5,
+  "disclosure_before": "guarded",
+  "disclosure_after": "guarded",
+  "discord_after": false,
+  "emotion": "Sopan dan sedikit canggung",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 3,
+  "t": 5,
+  "counselor": "Oke baik Sari, mungkin langsung mulai aja mungkin apa tujuan dari kamu datang pada sesi pada hari ini?",
+  "client": "Saya sebenarnya sedang memikirkan soal rencana melanjutkan kuliah yang dulu sempat terhenti. Tapi saya bingung apakah mungkin menjalankannya sambil tetap bekerja.",
+  "words": 21,
+  "disclosure_before": "guarded",
+  "disclosure_after": "guarded",
+  "discord_after": false,
+  "emotion": "Tenang namun sedikit ragu",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [
+   "Permasalahan utama",
+   "Riwayat dan dampak masalah",
+   "Harapan dan arah perubahan"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 4,
+  "t": 7,
+  "counselor": "Oke, baik Sari, mungkin yang bisa saya tangkap berarti kamu ingin melakukan rencana untuk melanjutkan kuliah yang sempat tertunda sebelumnya ya. Nah, mungkin boleh dicatakan terlebih dahulu ada keresahan atau mungkin kesulitan apa yang kamu alami hingga akhirnya ketika kamu bekerja dan memutuskan untuk tidak melanjutkan perkuliahan terlebih dahulu.",
+  "client": "Dulu saya terpaksa berhenti karena biaya kuliah yang tidak mencukupi. Sekarang saya merasa pekerjaan saya stagnan dan butuh pendidikan lebih baik agar bisa berkembang.",
+  "words": 24,
+  "disclosure_before": "guarded",
+  "disclosure_after": "medium",
+  "discord_after": false,
+  "emotion": "Ragu namun mulai terbuka",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [
+   "Riwayat dan dampak masalah",
+   "Permasalahan utama"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 5,
+  "t": 9,
+  "counselor": "Oke, baik berarti dari kamu sebenarnya sekarang ada rasa ketakutan gak bisa mengatur waktu gitu ya antara pekerjaan dan perkulian Mungkin boleh diceritakan juga sebelumnya pekerjaan kamu apakah dilakukan full time atau selamanya bekerjanya di hari apa saja Hingga akhirnya kamu merasa takut akan tidak bisa membagi waktu tersebut",
+  "client": "Saya bekerja full time dengan sistem shift di toko, termasuk di akhir pekan. Jadwal yang berubah-ubah ini yang membuat saya khawatir tidak bisa membagi waktu untuk kuliah.",
+  "words": 27,
+  "disclosure_before": "medium",
+  "disclosure_after": "medium",
+  "discord_after": false,
+  "emotion": "Khawatir namun kooperatif",
+  "ambivalence": "both",
+  "new_facts": [
+   "H1"
+  ],
+  "notes_updated": [
+   "Pertimbangan biaya dan waktu"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 6,
+  "t": 11,
+  "counselor": "Oke, baik. Mungkin berarti dikarenakan jadwalnya SIF ya, jadi kamu merasa ketakutan apabila mungkin ada jadwal dadakan dari pekerjaan. Tapi mungkin sebelumnya juga apakah kamu sempat membicarakan ini kepada kepala tokonya mungkin atau kepada yang bertanggung jawab di pekerjaan sebelumnya?",
+  "client": "Belum, saya belum berani membicarakannya dengan kepala toko. Saya takut kalau mereka keberatan atau malah menganggap saya tidak fokus bekerja.",
+  "words": 20,
+  "disclosure_before": "medium",
+  "disclosure_after": "medium",
+  "discord_after": false,
+  "emotion": "Khawatir dan ragu-ragu",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [
+   "Pertimbangan biaya dan waktu"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 7,
+  "t": 13,
+  "counselor": "Oke, baik-baik, dari kamu sendiri mungkin belum mencoba untuk membicarakan tersebut kepada kepala toko. Nah, mungkin dari kamu sendiri, apabila nantinya akan tetap ingin melanjutkan perkuliahan, apakah kamu memiliki rencana atau mungkin hal lainnya untuk mengatasi rasa ketakutan kamu sebelumnya juga terhadap jadwal yang mungkin bertabrakan atau sulitnya untuk mengatur rencana atau jadwal tersebut.",
+  "client": "Sejujurnya saya belum punya rencana pasti karena masih bingung harus mulai dari mana. Saya sempat melihat laman pendaftaran kampus, tapi langsung saya tutup karena takut gagal lagi.",
+  "words": 27,
+  "disclosure_before": "medium",
+  "disclosure_after": "high",
+  "discord_after": false,
+  "emotion": "Cemas namun mulai berpikir kritis",
+  "ambivalence": "both",
+  "new_facts": [
+   "H3",
+   "H4"
+  ],
+  "notes_updated": [
+   "Pernah membuka laman pendaftaran",
+   "Rasa malu dan takut gagal lagi",
+   "Harapan dan arah perubahan"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 8,
+  "t": 15,
+  "counselor": "Oke baik-baik yang saya tangkap dari kamu itu masih ada rasa ketakutan untuk melakukan hal tersebut. Nah mungkin dari kamu sendiri apakah kamu punya rencana atau mungkin hal-hal yang bisa mengurangi rasa ketakutan kamu sebelumnya yang pernah kamu coba atau mungkin yang pernah kamu pikirkan ingin kamu coba?",
+  "client": "Sebenarnya kakak saya pernah menawarkan diri untuk membantu mencarikan informasi kelas karyawan. Tapi saya belum menanggapinya karena merasa malu dan takut kalau nanti gagal lagi.",
+  "words": 25,
+  "disclosure_before": "high",
+  "disclosure_after": "high",
+  "discord_after": false,
+  "emotion": "Bingung, ragu, dan cemas",
+  "ambivalence": "both",
+  "new_facts": [
+   "H2"
+  ],
+  "notes_updated": [
+   "Dukungan kakak"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 9,
+  "t": 17,
+  "counselor": "Oke baik, disini mungkin yang menjadi pertanyaan juga adalah, berarti kamu pernah bertanya pada kakak yang sudah lulus, nah apakah kakak yang sudah lulus ini memiliki kondisi yang sama dengan kamu ketika dia kuliah juga dia sambil bekerja atau seperti apa?",
+  "client": "Kakak saya dulu kuliah sambil bekerja juga, makanya dia bisa lulus dengan usahanya sendiri. Mungkin itu juga yang membuat dia menawarkan bantuan, karena dia tahu rasanya berjuang membagi waktu.",
+  "words": 29,
+  "disclosure_before": "high",
+  "disclosure_after": "high",
+  "discord_after": false,
+  "emotion": "Ragu, malu, dan sedikit berharap",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [
+   "Dukungan kakak"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 10,
+  "t": 19,
+  "counselor": "Oke, baik mungkin karena kondisi yang berbeda, jadi buat kamu juga makin ragu gitu. Lalu juga disebutkan sebelumnya kalau kamu ada merasa takut akan akhirnya gagal gitu, dan mengecewakan diri kamu sendiri maupun keluarga. Mungkin boleh diceritakan lebih lanjut sebenarnya apa yang membuat merasa kamu gak takut akan kegagalan tersebut, Apakah kamu takut akan nantinya lulusnya tidak tepat waktu Atau mungkin secara lebih jelasnya lagi ketakutan yang kamu maksud di dalam kegagalan itu seperti apa",
+  "client": "Saya takut kalau saya tidak sanggup membagi waktu dan akhirnya harus berhenti lagi di tengah jalan. Rasanya malu kalau harus mengulang kegagalan yang sama, apalagi melihat teman-teman sudah jauh lebih maju.",
+  "words": 31,
+  "disclosure_before": "high",
+  "disclosure_after": "high",
+  "discord_after": false,
+  "emotion": "Cemas, reflektif, dan rendah diri",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [
+   "Rasa malu dan takut gagal lagi"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 11,
+  "t": 21,
+  "counselor": "Oke, baik. Berarti dari kamu sendiri, kamu merasa takutnya nanti ketika kamu tidak bisa membagi waktu antara pekerjaan dan juga tugas kuliah, kamu merasa ada kemungkinan bahwa nilai kamu akan turun dan juga kuliahnya terbalengkalai. Nah mungkin dari sebelumnya juga kamu sempat menceritakan juga hal yang sama. Nah dari kamu sendiri apakah kamu punya rencana terkait bagaimana cara untuk mengatur waktu atau hal lainnya untuk mengurangi rasa ketakutan kamu?",
+  "client": "Saya belum punya rencana matang untuk mengatur waktu kerja dan kuliah. Mungkin saya bisa mulai dengan menanyakan detail jadwal kuliah kepada kakak untuk melihat apakah itu memungkinkan.",
+  "words": 27,
+  "disclosure_before": "high",
+  "disclosure_after": "high",
+  "discord_after": false,
+  "emotion": "Khawatir namun mulai berpikir solutif",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [
+   "Harapan dan arah perubahan"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ },
+ {
+  "n": 12,
+  "t": 23,
+  "counselor": "Oke, dari kamu sendiri sebenarnya sudah pernah mencari info ya terkait kelas karyawan yang jadwalnya lebih fleksibel. Nah, dari kamu sendiri, apakah ada pertimbangan untuk ketika apakah ingin melakukan kelas karyawan atau mungkin kelas kuliah pada umumnya, apakah ada pertimbangan di hal tersebut?",
+  "client": "Saya memang lebih condong memilih kelas karyawan agar tetap bisa bekerja. Kalau kuliah reguler, saya khawatir tidak bisa membagi waktu dan penghasilan saya berkurang.",
+  "words": 24,
+  "disclosure_before": "high",
+  "disclosure_after": "high",
+  "discord_after": false,
+  "emotion": "Bingung namun mulai terbuka",
+  "ambivalence": "both",
+  "new_facts": [],
+  "notes_updated": [
+   "Pertimbangan biaya dan waktu"
+  ],
+  "detail_status": "ok",
+  "notes_status": "ok"
+ }
+]

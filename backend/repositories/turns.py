@@ -62,6 +62,7 @@ async def save_turn(
     start_ms: int = 0,
     end_ms: int = 0,
     word_timestamps: list[dict[str, Any]] | None = None,  # STT: {word, start_ms, end_ms} relatif ke sesi
+    sent_ms: int | None = None,  # saat giliran dikirim; None pada data lama
 ) -> int:
     """Menyimpan satu giliran percakapan ke tabel turns.
 
@@ -70,9 +71,9 @@ async def save_turn(
     turn_id = await conn.fetchval(
         """
         INSERT INTO turns (
-            session_id, turn_no, speaker, content, start_ms, end_ms, word_timestamps
+            session_id, turn_no, speaker, content, start_ms, end_ms, word_timestamps, sent_ms
         ) VALUES (
-            $1, $2, $3::speaker, $4, $5, $6, $7::jsonb
+            $1, $2, $3::speaker, $4, $5, $6, $7::jsonb, $8
         )
         RETURNING id
         """,
@@ -83,6 +84,7 @@ async def save_turn(
         start_ms,
         end_ms,
         None if word_timestamps is None else json.dumps(word_timestamps),
+        sent_ms,
     )
     return int(turn_id)
 
@@ -91,7 +93,7 @@ async def get_session_turns(conn: asyncpg.Connection, session_id: int) -> list[d
     """Mengambil riwayat percakapan sesi konseling secara berurutan."""
     rows = await conn.fetch(
         """
-        SELECT id, session_id, turn_no, speaker, content, start_ms, end_ms, created_at,
+        SELECT id, session_id, turn_no, speaker, content, start_ms, end_ms, sent_ms, created_at,
                CASE WHEN speaker = 'counselor'
                     THEN CASE WHEN word_timestamps IS NULL THEN 'text' ELSE 'voice' END
                END AS input_mode
@@ -112,3 +114,7 @@ async def get_turn(conn: asyncpg.Connection, session_id: int, turn_no: int) -> d
         turn_no,
     )
     return dict(row) if row else None
+
+
+async def session_has_turns(conn: asyncpg.Connection, session_id: int) -> bool:
+    return bool(await conn.fetchval("SELECT EXISTS (SELECT 1 FROM turns WHERE session_id = $1)", session_id))

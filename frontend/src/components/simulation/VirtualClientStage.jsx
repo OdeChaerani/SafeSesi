@@ -4,13 +4,11 @@ import AvatarErrorBoundary from './AvatarErrorBoundary'
 import CameraPreview from './CameraPreview'
 import ToolbarDropdown from './ToolbarDropdown'
 import TranscriptPanel from './TranscriptPanel'
+import RecordingBar from './RecordingBar'
 import VoiceInput from './VoiceInput'
 import { avatarUrl } from './avatarModels'
 import roomImage from '../../assets/background.png'
 import tableImage from '../../assets/table.png' // lapisan transparan seukuran latar: meja & vas di depan klien
-
-// Kotak teks hanya ada saat pengembangan; build production hanya menerima rekaman suara.
-const TEXT_INPUT = import.meta.env.DEV
 
 // Three.js cukup besar; dimuat terpisah hanya di halaman simulasi.
 const ClientAvatar = lazy(() => import('./ClientAvatar'))
@@ -44,12 +42,14 @@ export default function VirtualClientStage({
   const [inputText, setInputText] = useState('')
   const [isReviewingVoice, setIsReviewingVoice] = useState(false)
   const voiceInputRef = useRef(null)
-  const [voiceStatus, setVoiceStatus] = useState(null) // hanya dipakai kotak teks (dev)
+  const [voiceStatus, setVoiceStatus] = useState(null) // pesan status dan apakah bilah rekam tampil
   // Hasil rekaman masuk ke kotak teks agar typo bisa diperbaiki. Harus stabil (dipakai di efek VoiceInput).
   const handleReviewChange = useCallback((text) => {
     setIsReviewingVoice(text !== null)
-    if (TEXT_INPUT) setInputText(text ?? '')
+    setInputText(text ?? '')
   }, [])
+  const getLevel = useCallback(() => voiceInputRef.current?.getLevel() ?? 0, [])
+  const recording = Boolean(voiceStatus?.recording)
   const canSend = !isProcessing && Boolean(inputText.trim())
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -70,9 +70,9 @@ export default function VirtualClientStage({
 
       {/* Kiri atas: Info Klien & Kamera; kanan atas: Transkrip (semua berupa dropdown) */}
       <div className="absolute top-8 left-4 z-30 flex items-center gap-2">
-        <ToolbarDropdown
+        <ToolbarDropdown tour="sim-info"
           icon="badge"
-          label="Info Klien"
+          label="Klien"
           title="Profil Klien"
           open={openPanel === 'bio'}
           onToggle={() => togglePanel('bio')}
@@ -97,8 +97,9 @@ export default function VirtualClientStage({
               </span>
             </div>
             {client.problem && (
-              <div className="mt-1 p-2 rounded-lg text-[10px] leading-relaxed text-slate-600 bg-slate-50 border border-slate-200/80 max-h-28 overflow-y-auto">
-                {client.problem}
+              <div className="flex flex-col gap-1">
+                <span className="text-slate-500 font-medium">Ringkasan:</span>
+                <p className="p-2 rounded-lg text-[10px] leading-relaxed text-slate-600 bg-slate-50 border border-slate-200/80 max-h-28 overflow-y-auto">{client.problem}</p>
               </div>
             )}
           </div>
@@ -108,9 +109,23 @@ export default function VirtualClientStage({
           <ToolbarDropdown
             icon={isCamActive ? 'videocam' : 'videocam_off'}
             label="Kamera"
+            tour="sim-kamera"
             open={openPanel === 'cam'}
             onToggle={() => togglePanel('cam')}
             width="w-52"
+            headerAction={
+              <button
+                type="button"
+                onClick={() => setIsCamActive((prev) => !prev)}
+                aria-label={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'}
+                title={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'}
+                className="w-7 h-7 rounded-full bg-white text-brand border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
+                  {isCamActive ? 'videocam' : 'videocam_off'}
+                </span>
+              </button>
+            }
             keepMounted // kamera tetap menyala saat dropdown ditutup (untuk pengamatan ekspresi)
             indicator={<span className={`w-1.5 h-1.5 rounded-full ${isCamActive ? 'bg-emerald-500' : 'bg-slate-300'}`} />}
           >
@@ -124,17 +139,6 @@ export default function VirtualClientStage({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setIsCamActive((prev) => !prev)}
-            aria-label={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'}
-            title={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'}
-            className="mt-2 mx-auto w-9 h-9 rounded-full bg-white text-brand border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
-              {isCamActive ? 'videocam' : 'videocam_off'}
-            </span>
-          </button>
           {/* Keterangan hanya tampil bila pengamatan gagal; keadaan lain tetap dibacakan pembaca layar. */}
           <p aria-live="polite" className={faceStatus === 'error' ? 'mt-1.5 text-[10px] leading-snug text-slate-500' : 'sr-only'}>
             {FACE_STATUS_TEXT[faceStatus]}
@@ -147,6 +151,7 @@ export default function VirtualClientStage({
         <ToolbarDropdown
           icon="forum"
           label="Transkrip"
+          tour="sim-transkrip"
           title="Transkrip Sesi"
           open={isTranscriptOpen}
           onToggle={() => setIsTranscriptOpen((prev) => !prev)}
@@ -192,14 +197,16 @@ export default function VirtualClientStage({
       {/* Input konselor: suara (satu rekaman = satu giliran) atau teks */}
       <div className="relative w-full max-w-xl z-20 pb-3 px-4">
         <form
+          data-tour="sim-input"
           onSubmit={handleSubmit}
-          className={`flex items-center gap-2 bg-white border border-slate-200 rounded-full p-1.5 shadow-lg ${TEXT_INPUT ? '' : 'w-fit ml-auto mr-auto'}`}
+          className="relative flex items-center gap-2 bg-white border border-slate-200 rounded-full p-1.5 shadow-lg"
         >
-          {TEXT_INPUT && (
+          {recording ? (
+            <RecordingBar getLevel={getLevel} onCancel={() => voiceInputRef.current?.cancel()} />
+          ) : (
             <input
               type="text"
-              value={voiceStatus?.live || inputText}
-              readOnly={Boolean(voiceStatus?.live)}
+              value={inputText}
               onChange={(e) => {
                 setInputText(e.target.value)
                 // Kotak dikosongkan = rekaman dibuang; ketikan berikutnya menjadi giliran ketikan.
@@ -218,22 +225,21 @@ export default function VirtualClientStage({
             onSend={onSendMessage}
             onPress={() => {
               voice?.unlock()
-              if (TEXT_INPUT) setInputText('') // kosongkan agar status dan teks sementara terlihat
+              setInputText('') // kosongkan agar status terlihat
             }}
-            onStatus={TEXT_INPUT ? setVoiceStatus : undefined}
+            onStatus={setVoiceStatus}
             onReviewChange={handleReviewChange}
-            editable={TEXT_INPUT}
             disabled={isProcessing}
           />
-          {/* Di production tombol kirim ada di panel transkrip. */}
-          {TEXT_INPUT && <button
-            type="submit"
-            disabled={!canSend}
-            aria-label="Kirim respons"
+          <button
+            type={recording ? 'button' : 'submit'}
+            onClick={recording ? () => voiceInputRef.current?.stopAndSend() : undefined}
+            disabled={!recording && !canSend}
+            aria-label={recording ? 'Selesai bicara dan kirim' : 'Kirim respons'}
             className="justify-center w-11 h-11 rounded-full bg-accent hover:bg-accent-light disabled:opacity-50 disabled:cursor-not-allowed text-brand font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-base">send</span>
-          </button>}
+          </button>
         </form>
       </div>
     </div>

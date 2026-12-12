@@ -39,5 +39,5 @@ export function getObservations(sessionId) {
 
 export const sendTurn = (sessionId, turn) => postJson(`/sessions/${sessionId}/turns`, turn)
 
-/** POST /sessions/{id}/end. endedMs = posisi garis waktu saat sesi diakhiri. */
-export const endSession = (sessionId, endedMs) => postJson(`/sessions/${sessionId}/end`, { ended_ms: endedMs })
+/** POST /sessions/{id}/end. Durasi dihitung server (jam dinding sejak sesi dibuat). */
+export const endSession = (sessionId) => postJson(`/sessions/${sessionId}/end`)

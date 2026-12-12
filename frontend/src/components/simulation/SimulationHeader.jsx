@@ -7,6 +7,7 @@ export default function SimulationHeader({
   elapsedSeconds,
   onExitSession,
   isEnding = false,
+  ended = false, // sesi sudah ditutup server
 }) {
   const [internalSeconds, setInternalSeconds] = useState(0)
 
@@ -44,14 +45,14 @@ export default function SimulationHeader({
       }
     >
       {/* Timer Sesi Aktif */}
-      <div className="flex items-center gap-2 bg-white/10 px-3 h-9 rounded-full">
+      <div data-tour="sim-waktu" className="flex items-center gap-2 bg-white/10 px-3 h-9 rounded-full">
         <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+          {!ended && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />}
+          <span className={`relative inline-flex rounded-full h-2 w-2 ${ended ? 'bg-slate-400' : 'bg-emerald-400'}`} />
         </span>
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] text-emerald-300 font-bold tracking-wide uppercase">
-            Sesi Aktif
+          <span className={`text-[10px] font-bold tracking-wide uppercase ${ended ? 'text-slate-300' : 'text-emerald-300'}`}>
+            {ended ? 'Sesi Berakhir' : 'Sesi Aktif'}
           </span>
           <span className="text-xs font-bold tracking-wider tabular-nums text-white">
             {formatTimer(seconds)}
@@ -61,9 +62,10 @@ export default function SimulationHeader({
 
       {/* Tombol Akhiri Sesi */}
       <button
+        data-tour="sim-akhiri"
         type="button"
         onClick={onExitSession}
-        disabled={isEnding}
+        disabled={isEnding || ended}
         className="disabled:opacity-50 disabled:cursor-wait flex items-center gap-1.5 px-4 h-9 rounded-full bg-red-50 hover:bg-red-100 text-red-600 transition-colors text-xs font-bold cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white"
       >
         <span className="material-symbols-outlined text-[16px]">logout</span>

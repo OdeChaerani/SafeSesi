@@ -5,8 +5,10 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from api.deps import get_db, require_role
+from core.config import get_settings
+from services.simulation.idle import sweep_idle_sessions
 from repositories.scenarios import fetch_public_scenarios, get_catalog_scenarios, validate_class_access
-from schemas.scenario import CatalogScenarioItem, CatalogScenarioResponse
+from schemas.scenario import CatalogScenarioItem, CatalogScenarioResponse, ScenarioBriefing
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
 
@@ -32,7 +34,7 @@ async def list_catalog_scenarios(
     )
 
 
-@router.get("/{scenario_id}", response_model=CatalogScenarioItem)
+@router.get("/{scenario_id}", response_model=ScenarioBriefing)
 async def get_scenario_briefing(
     scenario_id: int,
     class_id: int | None = Query(default=None, description="ID kelas bila skenario dibuka dari kelas"),
@@ -48,9 +50,11 @@ async def get_scenario_briefing(
     """
     if class_id is not None and not await validate_class_access(conn, scenario_id, class_id, user["id"]):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Anda tidak memiliki izin untuk mengakses skenario pada kelas ini.")
+    # Sesi yang sudah lewat batas diam ditutup dulu, agar "sesi yang belum diakhiri" tidak menunjuk sesi yang sudah mati.
+    await sweep_idle_sessions(conn, user["id"])
     items = await fetch_public_scenarios(
         conn, user["id"], class_id=class_id, scenario_id=scenario_id, catalog_only=class_id is None
     )
     if not items:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skenario tidak ditemukan di katalog umum.")
-    return items[0]
+    return {**items[0], "idle_limit_minutes": get_settings().IDLE_LIMIT_MINUTES}

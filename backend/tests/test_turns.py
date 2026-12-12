@@ -10,9 +10,10 @@ from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySing
 from services.simulation.notes_updater import TopicNoteUpdate
 from services.simulation.orchestrator import get_session_lock
 from services.simulation.responder import generate_client_response_llm
-from tests.base import BaseTestCase
+from tests.base import BaseTestCase, passthrough_llm
 
 
+@patch("services.simulation.orchestrator._bounded_llm", passthrough_llm)
 class TestTurns(BaseTestCase):
     """Pengujian Unit & Integrasi Alur Giliran Percakapan (Turns Conversation Pipeline)."""
 
@@ -59,6 +60,7 @@ class TestTurns(BaseTestCase):
         """Memastikan shortcut sapaan langsung membalas sapaan tanpa memanggil LLM jika diaktifkan."""
         mock_cfg = MagicMock()
         mock_cfg.GREETING_SHORTCUT_ENABLED = True
+        mock_cfg.LLM_TURN_TIMEOUT_S = 60.0
         mock_cfg.DEBUG_INCLUDE_INTERNAL = False
         mock_get_settings.return_value = mock_cfg
 
@@ -119,6 +121,7 @@ class TestTurns(BaseTestCase):
         """Memastikan sapaan/pertanyaan kabar di turn lanjutan (turn > 1) diteruskan ke LLM, bukan mengulang template."""
         mock_cfg = MagicMock()
         mock_cfg.GREETING_SHORTCUT_ENABLED = True
+        mock_cfg.LLM_TURN_TIMEOUT_S = 60.0
         mock_cfg.DEBUG_INCLUDE_INTERNAL = False
         mock_cfg.NOTES_UPDATE_MODE = "inline"
         mock_get_settings.return_value = mock_cfg
@@ -368,5 +371,5 @@ class TestTurns(BaseTestCase):
                 )
             )
         self.assertEqual(ctx.exception.status_code, 503)
-        self.assertIn("Layanan simulasi", ctx.exception.detail)
+        self.assertIn("Klien virtual sedang tidak bisa menjawab", ctx.exception.detail)
 

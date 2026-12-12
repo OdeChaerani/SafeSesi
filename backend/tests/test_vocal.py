@@ -214,7 +214,7 @@ class TestPersistence(BaseTestCase):
              patch("api.sessions._acquire_turn_lock_or_409", AsyncMock(return_value=AsyncMock())), \
              patch("api.sessions.end_session", AsyncMock(return_value=done)), \
              patch("api.sessions.finalize_vocal_summary", AsyncMock(side_effect=RuntimeError("db"))) as finalize:
-            res = self.run_async(end_active_session(5, None, user=self.get_sample_user(), conn=AsyncMock()))
+            res = self.run_async(end_active_session(5, user=self.get_sample_user(), conn=AsyncMock()))
         finalize.assert_awaited_once()
         self.assertEqual(res["status"], "completed")
 

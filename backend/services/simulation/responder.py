@@ -14,6 +14,7 @@ from schemas.client_state import ClientState
 from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySingle, ReplySentence
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
 from services.simulation.disclosure import filter_hidden_facts
+from services.simulation.topic_visibility import visible_topic_notes
 
 MAX_REPLY_WORDS = 40
 MAX_REPLY_SENTENCES = 3
@@ -132,7 +133,7 @@ Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yan
    - {addressing_guide}
    - DILARANG menebak konselor adalah pria ('Mas'/'Pak') secara sepihak.
 2. Jika konselor hanya menyapa ('Halo', 'Hai', 'Selamat pagi', dll.), balaslah sapaan tersebut secara proporsional dan santun. JANGAN bertanya curiga seperti 'Ada apa ya?' karena Anda tahu ini adalah sesi konseling Anda.
-3. Jika konselor bertanya kabar ('Gimana kabarnya?'), jawab kondisi kabar Anda secara ringkas dan wajar. JANGAN melompat langsung membahas topik masalah (seperti rokok atau masalah pribadi) sebelum konselor mulai mengeksplorasinya.
+3. Jika konselor bertanya kabar ('Gimana kabarnya?'), jawab kondisi kabar Anda secara ringkas dan wajar. JANGAN melompat langsung membahas topik masalah (seperti masalah utama Anda) sebelum konselor mulai mengeksplorasinya.
 4. Bicaralah wajar dan ringkas (maksimal 2–3 kalimat, tidak lebih dari 40 kata) dengan gaya lisan santai sesuai karakter persona Anda.
 
 ### Informasi Tersembunyi (Boleh Diungkap Bertahap HANYA JIKA Konteks Sangat Mendukung):
@@ -145,7 +146,7 @@ Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yan
 - Ketegangan Hubungan (Discord): {discord_line(state_dict)}
 
 ### Catatan Pembahasan Topik Sejauh Ini:
-{json.dumps([{"topik": t.get("topic_name"), "catatan": t.get("description")} for t in topic_notes], indent=2, ensure_ascii=False, default=str)}
+{json.dumps([{"topik": t.get("topic_name"), "catatan": t.get("description")} for t in visible_topic_notes(topic_notes)], indent=2, ensure_ascii=False, default=str)}
 
 ### Riwayat Percakapan Sebelumnya:
 {json.dumps([{"speaker": t.get("speaker"), "content": t.get("content")} for t in transcript_history[-8:]], indent=2, ensure_ascii=False, default=str) if transcript_history else "[] (Belum ada percakapan sebelumnya, sesi baru dimulai)"}

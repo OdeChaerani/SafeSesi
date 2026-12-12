@@ -2,38 +2,41 @@ import { useCallback, useEffect, useState } from 'react'
 import CloseButton from './CloseButton'
 
 const EXIT_MS = 180
-const SUCCESS_MS = 5000
+const AUTO_HIDE_MS = { success: 5000, warning: 10000, error: 8000 }
+const KINDS = {
+  success: { icon: 'check_circle', tone: 'bg-emerald-100 text-emerald-600' },
+  warning: { icon: 'timer', tone: 'bg-amber-100 text-amber-700' },
+  error: { icon: 'error', tone: 'bg-rose-100 text-rose-600' },
+}
 
 function Toast({ toast, onDismiss }) {
   const [isLeaving, setIsLeaving] = useState(false)
   const isError = toast.type === 'error'
+  const kind = KINDS[toast.type] ?? KINDS.success
 
   const leave = useCallback(() => {
     setIsLeaving(true)
     setTimeout(() => onDismiss(toast.id), EXIT_MS)
   }, [onDismiss, toast.id])
 
-  // Pesan galat tidak hilang sendiri agar sempat dibaca.
+  // Galat diberi waktu baca lebih lama, tetap hilang sendiri.
   useEffect(() => {
-    if (isError) return undefined
-    const timer = setTimeout(leave, SUCCESS_MS)
+    const timer = setTimeout(leave, AUTO_HIDE_MS[toast.type] ?? AUTO_HIDE_MS.success)
     return () => clearTimeout(timer)
-  }, [isError, leave])
+  }, [leave, toast.type])
 
   return (
     <div
-      role={isError ? 'alert' : undefined}
+      role={isError || toast.type === 'warning' ? 'alert' : undefined}
       className={`pointer-events-auto flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-2xl border border-slate-200 bg-white shadow-lg ${
         isLeaving ? 'ss-toast-out' : 'ss-toast-in'
       }`}
     >
       <span
-        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-          isError ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
-        }`}
+        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${kind.tone}`}
       >
         <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
-          {isError ? 'error' : 'check_circle'}
+          {kind.icon}
         </span>
       </span>
       <span className="flex-1 min-w-0 text-xs md:text-sm text-slate-800">{toast.message}</span>

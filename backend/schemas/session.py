@@ -97,6 +97,7 @@ class SessionResponse(BaseModel):
     started_at: datetime
     ended_at: datetime | None = None
     duration_seconds: int | None = None
+    end_reason: Literal["manual", "idle"] | None = None
 
 
 class WordTiming(BaseModel):
@@ -160,12 +161,8 @@ class TurnResponse(BaseModel):
         default=None,
         description="State internal klien (HANYA dikembalikan jika DEBUG_INCLUDE_INTERNAL=true)",
     )
-
-
-class EndSessionRequest(BaseModel):
-    """Posisi garis waktu sesi saat diakhiri."""
-
-    ended_ms: int = Field(default=0, ge=0, le=_MAX_MS)
+    elapsed_ms: int | None = Field(default=None, description="Waktu server sejak sesi dibuat (ms): untuk menyelaraskan jam di frontend")
+    end_ms: int | None = Field(default=None, description="Akhir giliran terakhir yang tersimpan (ms); jam frontend tidak boleh di bawahnya")
 
 
 class EndSessionResponse(BaseModel):
@@ -175,3 +172,4 @@ class EndSessionResponse(BaseModel):
     status: str
     duration_seconds: int | None
     ended_at: datetime
+    end_reason: Literal["manual", "idle"] = "manual"

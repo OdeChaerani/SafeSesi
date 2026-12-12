@@ -11,7 +11,7 @@ from typing import Any
 import asyncpg
 
 from repositories.classes import _STUDENT_COUNT
-from repositories.sql import active_session
+from repositories.sql import active_session, counted_completed
 
 # Kelas aktif yang diikuti dosen $1.
 _MANAGED_CLASSES = """
@@ -48,10 +48,10 @@ _CLASS_SELECT = f"""
                 JOIN scenarios sc ON sc.id = cs.scenario_id AND sc.deleted_at IS NULL
                 JOIN class_members sm ON sm.class_id = se.class_id AND sm.user_id = se.student_id AND sm.deleted_at IS NULL
                 JOIN users su ON su.id = sm.user_id AND su.deleted_at IS NULL AND su.role = 'student'
-                WHERE se.class_id = cl.id AND se.status = 'completed' AND {active_session('se')}
+                WHERE se.class_id = cl.id AND {counted_completed('se')} AND {active_session('se')}
            ) done) AS completed_pairs,
            (SELECT count(*) FROM sessions se
-             WHERE se.class_id = cl.id AND se.status = 'completed' AND {active_session('se')}
+             WHERE se.class_id = cl.id AND {counted_completed('se')} AND {active_session('se')}
                AND NOT {_reviewed_by_me('se')}) AS pending_review_count
     {_MANAGED_CLASSES}
 """
@@ -94,7 +94,7 @@ async def get_summary(conn: asyncpg.Connection, lecturer_id: int) -> dict[str, A
                                   AND se.ended_at < now() - interval '7 days') AS completed_previous_7_days,
                count(*) FILTER (WHERE NOT {_reviewed_by_me('se')}) AS pending_review_count
         {_MANAGED_SESSIONS}
-        WHERE se.status = 'completed' AND {active_session('se')}
+        WHERE {counted_completed('se')} AND {active_session('se')}
         """,
         lecturer_id,
     )
@@ -117,7 +117,7 @@ async def get_class_progress(conn: asyncpg.Connection, class_id: int, lecturer_i
                    c.initial_summary,
                    (SELECT count(*) FROM sessions se
                      WHERE se.class_id = cs.class_id AND se.scenario_id = cs.scenario_id
-                       AND se.status = 'completed' AND {active_session('se')}
+                       AND {counted_completed('se')} AND {active_session('se')}
                        AND NOT {_reviewed_by_me('se')}) AS pending_review_count
             FROM class_scenarios cs JOIN scenarios sc ON sc.id = cs.scenario_id AND sc.deleted_at IS NULL
             LEFT JOIN scenario_personas p ON p.scenario_id = sc.id
@@ -142,7 +142,7 @@ async def get_class_progress(conn: asyncpg.Connection, class_id: int, lecturer_i
     )
     done = await conn.fetch(
         f"""
-        SELECT se.student_id, se.scenario_id, bool_or(se.status = 'completed') AS completed
+        SELECT se.student_id, se.scenario_id, bool_or({counted_completed('se')}) AS completed
         FROM sessions se
         WHERE se.class_id = $1 AND {active_session('se')}
         GROUP BY se.student_id, se.scenario_id
@@ -179,7 +179,7 @@ async def list_review_sessions(
 ) -> dict[str, Any]:
     """Sesi kelas selesai milik kelas yang dikelola. Potongan SQL tetap; semua nilai lewat parameter."""
     args: list[Any] = [lecturer_id]
-    conditions = ["se.status = 'completed'", active_session("se")]
+    conditions = [counted_completed("se"), active_session("se")]
 
     def param(value: Any) -> str:
         args.append(value)

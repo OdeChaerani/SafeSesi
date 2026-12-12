@@ -4,7 +4,7 @@ import PrivacyNote from './PrivacyNote'
 import Panel from '../ui/Panel'
 
 /** Mode "buka lagi sesi ini". session = sesi bernomor yang masih berjalan, atau undefined. */
-export default function ResumeSessionCard({ history, session, isClass, onResume, onOpenHistory }) {
+export default function ResumeSessionCard({ history, session, isClass, idleMinutes, onResume, onOpenHistory }) {
   let content
   if (history.data === undefined) {
     content = history.error ? (
@@ -31,7 +31,7 @@ export default function ResumeSessionCard({ history, session, isClass, onResume,
           <b className="text-ink">Sesi {session.number}</b> · {formatDateTime(session.started_at)}. Percakapan
           dilanjutkan di sesi yang sama.
         </p>
-        <PrivacyNote isClass={isClass} />
+        <PrivacyNote isClass={isClass} idleMinutes={idleMinutes} />
         <Button size="sm" iconRight="play_arrow" onClick={onResume} className="hidden lg:inline-flex w-full min-h-11">
           Buka lagi sesi
         </Button>

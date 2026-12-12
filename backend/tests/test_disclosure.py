@@ -18,7 +18,7 @@ from services.simulation.disclosure import (
 )
 from services.simulation.responder import generate_client_response_llm
 from services.simulation.state_updater import update_client_state_llm
-from tests.base import BaseTestCase
+from tests.base import BaseTestCase, passthrough_llm
 
 FACT_MEDIUM = {
     "code": "H1",
@@ -261,6 +261,7 @@ class TestStateUpdaterDisclosureFloor(BaseTestCase):
         mock_logger.warning.assert_not_called()
 
 
+@patch("services.simulation.orchestrator._bounded_llm", passthrough_llm)
 @patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9}))
 class TestFirstTurnMediumScenario(BaseTestCase):
     """Skenario dengan disclosure awal 'medium' (Bu Rina) tidak membocorkan fakta 'high' di giliran pertama."""

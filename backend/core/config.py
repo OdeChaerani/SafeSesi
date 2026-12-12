@@ -59,6 +59,14 @@ class Settings(BaseSettings):
     NOTES_UPDATE_MODE: Literal["inline", "background"] = "background"
     NOTES_TIMEOUT_S: float = 20.0  # batas waktu tahap background (Peran C, State Detail Agent)
     TURN_LOCK_TIMEOUT_S: float = 30.0  # batas tunggu lock giliran sebelumnya
+    # Batas waktu satu panggilan LLM di jalur depan (Peran A dan B), termasuk percobaan ulang; lock giliran
+    # dipegang selama itu. Evaluator tidak memakainya.
+    LLM_TURN_TIMEOUT_S: float = 60.0
+    # Sesi tanpa aktivitas lebih lama dari ini berakhir otomatis (aktivitas = giliran terakhir tersimpan, atau
+    # sesi dibuat bila belum ada giliran). Nilai awal USULAN PENELITI, belum divalidasi.
+    IDLE_LIMIT_MINUTES: int = 5
+    # Kelonggaran HANYA untuk request kirim giliran: merekam, STT, dan meninjau transkrip belum tercatat sebagai aktivitas.
+    IDLE_GRACE_SECONDS: int = 30
     GREETING_SHORTCUT_ENABLED: bool = False
     DEBUG_INCLUDE_INTERNAL: bool = False
     # Log durasi simulasi ke file JSONL (relatif terhadap folder backend/). Kosongkan untuk menonaktifkan.
@@ -68,8 +76,9 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = ""
     GROQ_STT_MODEL: str = "whisper-large-v3-turbo"
     ELEVEN_LABS_API_KEY: str = ""
-    # eleven_flash_v2_5: mendukung bahasa Indonesia, latensi rendah (~100 ms).
-    ELEVEN_LABS_TTS_MODEL: str = "eleven_flash_v2_5"
+    # eleven_v3_conversational: bahasa Indonesia, harga sama dengan Flash, mendukung tag emosi ([sad], dll.)
+    # dan data waktu per huruf (with-timestamps). Ganti ke eleven_flash_v2_5 untuk suara tanpa emosi.
+    ELEVEN_LABS_TTS_MODEL: str = "eleven_v3_conversational"
     SPEECH_TIMEOUT_S: float = 30.0
 
     # Origin frontend yang boleh memanggil API dengan cookie (allow_credentials). Harus spesifik, bukan "*".
@@ -176,10 +185,13 @@ class Settings(BaseSettings):
     )
 
 
-# Voice ID ElevenLabs per gender klien. Bukan rahasia, jadi tidak perlu di .env.
+# Voice ID ElevenLabs per gender dan kelompok usia klien (kelompok usia mengikuti avatar: girl/boy = muda,
+# woman/man = tua). Bukan rahasia, jadi tidak perlu di .env.
 ELEVEN_LABS_VOICES: dict[str, str] = {
-    "female": "fUesUKVrbYRcEnWoLXet",  # Citra
-    "male": "SCDJ1Fy4al0KS1awS6H9",  # Janu
+    "female": "fUesUKVrbYRcEnWoLXet",  # Citra (muda)
+    "male": "SCDJ1Fy4al0KS1awS6H9",  # Janu (muda)
+    "female_old": "uQyqjJGSy9EJK7ZcWe4B",  # Lunetta (tua)
+    "male_old": "gQQvBatMocMgEreeSqHb",  # Baron (tua)
 }
 
 

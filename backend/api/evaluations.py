@@ -15,7 +15,7 @@ from repositories.evaluations import (
     save_evaluation_results,
 )
 from repositories.sessions import get_session_by_id
-from repositories.turns import get_session_turns
+from repositories.turns import get_session_turns, session_has_turns
 from schemas.evaluation import GLOBAL_DIMENSIONS, MITI_CODES
 from services.evaluation.miti_evaluator import (
     GUIDELINE_VERSION,
@@ -27,6 +27,7 @@ from services.evaluation.miti_evaluator import (
 )
 from services.evaluation.summary import summary_measures
 from services.llm.gemini_client import evaluator_llm_configs
+from services.simulation.idle import ensure_session_live
 from services.simulation.turn_lock import spawn_background
 
 logger = logging.getLogger("safesesi.evaluation")
@@ -113,7 +114,7 @@ def transcript_coding_notes(debug: dict[str, Any] | None) -> dict[str, list[dict
 async def _load_session(conn: asyncpg.Connection, session_id: int) -> dict[str, Any]:
     session = await get_session_by_id(conn, session_id)
     if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sesi {session_id} tidak ditemukan.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesi tidak ditemukan.")
     return session
 
 
@@ -128,8 +129,11 @@ async def start_evaluation(
     """Mulai evaluasi sesi milik pemanggil yang sudah selesai; evaluasi yang ada dikembalikan."""
     session = await _load_session(conn, session_id)
     ensure_session_owner(session, user)  # hanya mahasiswa pemilik yang memulai evaluasi
+    session = await ensure_session_live(conn, session)
     if session["status"] != "completed":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sesi belum selesai; akhiri sesi sebelum dievaluasi.")
+    if not await session_has_turns(conn, session_id):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sesi ini tidak memiliki percakapan, jadi tidak dapat dievaluasi.")
 
     settings = get_settings()
     agents, _ = agents_to_run(session.get("duration_seconds"))

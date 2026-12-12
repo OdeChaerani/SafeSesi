@@ -21,12 +21,19 @@ Bagian bertanda **(perlu diisi)** belum bisa dipastikan dari isi file dan harus 
 | girl1.glb | 2.991.116 | f02329838ab109bd9a781ea44f3f1af9e41e099c890a3eeac7a47300191f3b99 |
 | girl2.glb | 3.011.848 | 7ea17c370096eeb3cc8186e3520a6e5f1cfbb6fdf437ebfaef711d740480f563 |
 | girl3.glb | 3.642.220 | a4c34f5f73c24e5e9a942753f02552524aef7558ebe989aa431ac84b269a38db |
-| woman1.glb | 3.057.764 | 8dc4147e95ae67f8e82a46fbae954d653c6201760fb6f0abc296dfdba21e6430 |
-| man1.glb | 3.089.792 | 5b34b1d1ae1a67281048d0c8e71bd85fb98c1b0d6adcc9a67237fb2bbf6df7a9 |
+| woman1.glb | 4.721.528 | 8864c504b5c11daa2f0037afffdc0815bb0fa2e6062e37a584746116a3c2f538 |
+| man1.glb | 4.785.200 | 2875f23a2da5960fd860b0a1106e309a027226367e6c48761868426d16502b8e |
 
 Catatan (2 Desember 2026): morph target di atas sama dengan yang disyaratkan pustaka lip-sync
 TalkingHead (met4citizen/TalkingHead, MIT), jadi avatar ini tetap dipakai. Avatar contoh dari repo
 TalkingHead tidak dipakai dan tidak diunduh.
+
+### man1.glb dan woman1.glb
+
+| File | Asal | Lisensi |
+|---|---|---|
+| man1.glb | Identik byte-per-byte (SHA-256 sama) dengan `avatars/david.glb` di github.com/kyr0/HeadAudio, diunduh 9 Desember 2026 | Repo HeadAudio berlisensi MIT (hak cipta Mika Suominen). Lisensi MIT itu untuk kodenya; syarat pakai avatar Ready Player Me di dalam file belum diperiksa **(perlu diisi)** |
+| woman1.glb | Identik byte-per-byte (SHA-256 sama) dengan `avatars/julia.glb` di github.com/kyr0/HeadAudio | Sama seperti `man1.glb`: repo MIT; syarat pakai avatar Ready Player Me belum diperiksa **(perlu diisi)** |
 
 ## animations.glb dan rpm.fbx
 

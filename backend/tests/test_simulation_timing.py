@@ -25,7 +25,7 @@ from services.simulation.timing import (
 )
 from services.simulation.turn_lock import TurnLockTimeout
 from services.speech.tts import Speech
-from tests.base import BaseTestCase
+from tests.base import BaseTestCase, passthrough_llm
 from tests.test_background_notes import FakeTurnLock
 
 
@@ -155,6 +155,7 @@ class TestSimulationPipelineTiming(BaseTestCase):
         settings.STATE_UPDATE_MODE = "combined"
         settings.NOTES_UPDATE_MODE = "background"
         settings.GREETING_SHORTCUT_ENABLED = False
+        settings.LLM_TURN_TIMEOUT_S = 60.0
         settings.DEBUG_INCLUDE_INTERNAL = False
         settings.NOTES_TIMEOUT_S = 5.0
 
@@ -226,11 +227,13 @@ class TestSimulationPipelineTiming(BaseTestCase):
         self.assertIn("db_save", done_rec["sub_stages"]["role_c"])
         self.assertIn("lock_release", done_rec["stages"])
 
+    @patch("services.simulation.orchestrator._bounded_llm", passthrough_llm)
     def test_error_in_role_b_still_emits_timing_with_failed_stage(self):
         settings = MagicMock()
         settings.STATE_UPDATE_MODE = "combined"
         settings.NOTES_UPDATE_MODE = "inline"
         settings.GREETING_SHORTCUT_ENABLED = False
+        settings.LLM_TURN_TIMEOUT_S = 60.0
         settings.DEBUG_INCLUDE_INTERNAL = False
 
         with (

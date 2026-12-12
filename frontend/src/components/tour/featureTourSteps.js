@@ -77,7 +77,43 @@ const TOURS = [
       {
         target: 'briefing-aksi',
         title: 'Mulai atau Lanjutkan Sesi',
-        description: 'Pilih memulai percakapan baru atau melanjutkan sesi sebelumnya, lalu lakukan cek perangkat sebelum masuk ruang simulasi.',
+        description: 'Pilih memulai percakapan baru atau melanjutkan sesi yang masih berjalan (sesi yang sudah berakhir tidak bisa dilanjutkan), lalu lakukan cek perangkat sebelum masuk ruang simulasi.',
+      },
+    ],
+  },
+  {
+    match: (path) => /^\/simulasi\/[^/]+$/.test(path),
+    label: 'Ruang Simulasi',
+    steps: [
+      {
+        target: 'sim-input',
+        title: 'Bicara atau Ketik',
+        description: 'Tekan mikrofon untuk bicara (satu rekaman = satu giliran) atau ketik respons di kolom ini, lalu kirim.',
+      },
+      {
+        target: 'sim-info',
+        title: 'Klien',
+        description: 'Lihat kembali profil singkat klien kapan saja selama percakapan.',
+      },
+      {
+        target: 'sim-kamera',
+        title: 'Kamera',
+        description: 'Kamera hanya dipakai untuk mengamati ekspresi wajahmu sebagai bahan evaluasi. Kamu boleh mematikannya.',
+      },
+      {
+        target: 'sim-transkrip',
+        title: 'Transkrip',
+        description: 'Buka riwayat percakapan yang sedang berjalan.',
+      },
+      {
+        target: 'sim-waktu',
+        title: 'Waktu Sesi',
+        description: 'Waktu berjalan sesuai jam sebenarnya, tetap berjalan walau halaman dimuat ulang. Bila tidak ada pesan terkirim selama {menit} menit, sesi berakhir otomatis dan tidak bisa dilanjutkan.',
+      },
+      {
+        target: 'sim-akhiri',
+        title: 'Akhiri Sesi',
+        description: 'Akhiri sesi bila percakapan sudah cukup, lalu lihat evaluasinya. Sesi tidak wajib mencapai tahap perencanaan.',
       },
     ],
   },
@@ -413,13 +449,17 @@ export function getTourForPath(pathname) {
   return TOURS.find((tour) => tour.match(pathname)) ?? null
 }
 
+export function isSimTourPath(pathname) {
+  return /^\/simulasi\/[^/]+$/.test(pathname)
+}
+
 export function isHomeTourPath(pathname, role) {
   if (role === 'lecturer') return pathname === '/dosen'
   if (role === 'admin') return pathname === '/admin/pengguna'
   return pathname === '/' || pathname === '/beranda'
 }
 
-const TOUR_SEEN_PREFIX = 'safesesi_home_tour_seen:'
+const SEEN_PREFIX = { home: 'safesesi_home_tour_seen:', sim: 'safesesi_sim_tour_seen:' }
 const JUST_ACTIVATED_KEY = 'safesesi_just_activated'
 
 export function markJustActivated() {
@@ -430,23 +470,24 @@ export function markJustActivated() {
   }
 }
 
-export function consumeAutoTourEligibility(userId) {
+// kind: 'home' (beranda tiap peran) atau 'sim' (ruang simulasi); masing-masing sekali per akun.
+export function consumeAutoTourEligibility(userId, kind = 'home') {
   if (!userId) return false
   try {
-    if (localStorage.getItem(JUST_ACTIVATED_KEY) === '1') {
+    if (kind === 'home' && localStorage.getItem(JUST_ACTIVATED_KEY) === '1') {
       localStorage.removeItem(JUST_ACTIVATED_KEY)
-      localStorage.removeItem(`${TOUR_SEEN_PREFIX}${userId}`)
+      localStorage.removeItem(`${SEEN_PREFIX.home}${userId}`)
     }
-    return localStorage.getItem(`${TOUR_SEEN_PREFIX}${userId}`) !== '1'
+    return localStorage.getItem(`${SEEN_PREFIX[kind]}${userId}`) !== '1'
   } catch {
     return false
   }
 }
 
-export function markAutoTourSeen(userId) {
+export function markAutoTourSeen(userId, kind = 'home') {
   if (!userId) return
   try {
-    localStorage.setItem(`${TOUR_SEEN_PREFIX}${userId}`, '1')
+    localStorage.setItem(`${SEEN_PREFIX[kind]}${userId}`, '1')
   } catch {
     // penyimpanan ditolak browser
   }

@@ -1,9 +1,10 @@
 /** Catatan sebelum mulai: siapa yang bisa melihat sesi (harus sama dengan aturan akses backend, api/deps.py) dan saran ruangan. */
-export default function PrivacyNote({ isClass }) {
+export default function PrivacyNote({ isClass, idleMinutes }) {
   const rows = [
     [isClass ? 'visibility' : 'lock', 'bg-pink-soft', isClass ? 'Sesi ini terlihat oleh mahasiswa yang berlatih dan dosen kelas ini, termasuk pengamatan suara dan wajah.' : 'Sesi ini bersifat privat.'],
     ['mic', 'bg-cream', 'Gunakan ruangan yang tenang agar suara terekam dengan baik.'],
-  ]
+    idleMinutes && ['timer', 'bg-brand-line', `Sesi berakhir otomatis bila tidak ada aktivitas selama ${idleMinutes} menit. Percakapan yang sudah tersimpan tetap bisa dievaluasi.`],
+  ].filter(Boolean)
   return <NoteList rows={rows} />
 }
 
