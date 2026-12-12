@@ -21,7 +21,7 @@ router = APIRouter(prefix="/sessions", tags=["reviews"])
 async def _viewable_session(conn: asyncpg.Connection, session_id: int, user: dict[str, Any]) -> None:
     session = await get_session_by_id(conn, session_id)
     if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sesi {session_id} tidak ditemukan.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesi tidak ditemukan.")
     await ensure_can_view_session(conn, session, user)
 
 

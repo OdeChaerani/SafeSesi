@@ -4,7 +4,7 @@ import json
 from typing import Any
 import asyncpg
 
-from repositories.sql import active_session
+from repositories.sql import active_session, counted_attempt, counted_completed
 from schemas.scenario import DEFAULT_MIN_DISCLOSURE_LEVEL
 
 
@@ -101,10 +101,10 @@ async def fetch_public_scenarios(
             p.avatar_file AS client_avatar_file,
             COALESCE(NULLIF(p.occupation, ''), NULLIF(p.education, ''), 'Klien Virtual') AS client_role,
             c.initial_summary,
-            COUNT(se.id) AS total_attempts,
-            COUNT(se.id) FILTER (WHERE se.status = 'completed') AS completed_attempts,
-            CASE WHEN COUNT(se.id) > 0 THEN 'attempted' ELSE 'unattempted' END AS attempt_status,
-            MAX(se.id) FILTER (WHERE se.status = 'completed') AS last_completed_session_id,
+            COUNT(se.id) FILTER (WHERE {counted_attempt('se')}) AS total_attempts,
+            COUNT(se.id) FILTER (WHERE {counted_completed('se')}) AS completed_attempts,
+            CASE WHEN COUNT(se.id) FILTER (WHERE {counted_attempt('se')}) > 0 THEN 'attempted' ELSE 'unattempted' END AS attempt_status,
+            MAX(se.id) FILTER (WHERE {counted_completed('se')}) AS last_completed_session_id,
             MAX(se.id) FILTER (WHERE se.status = 'in_progress') AS active_session_id,
             {due_cols}
         FROM scenarios sc

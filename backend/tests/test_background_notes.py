@@ -79,6 +79,7 @@ class TestBackgroundNotesOrdering(unittest.IsolatedAsyncioTestCase):
         settings = MagicMock()
         settings.NOTES_UPDATE_MODE = "background"
         settings.GREETING_SHORTCUT_ENABLED = False
+        settings.LLM_TURN_TIMEOUT_S = 60.0
         settings.DEBUG_INCLUDE_INTERNAL = False
         settings.NOTES_TIMEOUT_S = 5.0
 
@@ -98,7 +99,7 @@ class TestBackgroundNotesOrdering(unittest.IsolatedAsyncioTestCase):
         async def fake_role_b(**kwargs: Any) -> ClientReply:
             return ClientReply(reply="Iya, begitu Kak.")
 
-        async def fake_end_session(conn: Any, session_id: int, ended_ms: int) -> dict[str, Any]:
+        async def fake_end_session(conn: Any, session_id: int, reason: str = "manual") -> dict[str, Any]:
             self.events.append("end_session")
             return {"id": session_id, "status": "completed", "duration_seconds": 60, "ended_at": "2026-11-12T10:00:00Z"}
 

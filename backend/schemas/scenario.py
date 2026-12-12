@@ -138,6 +138,12 @@ class CatalogScenarioItem(PublicScenarioInfo):
     lock_after_due: bool = False
 
 
+class ScenarioBriefing(CatalogScenarioItem):
+    """Halaman briefing: item skenario + batas diam sesi, agar mahasiswa tahu sebelum mulai."""
+
+    idle_limit_minutes: int
+
+
 class CatalogScenarioResponse(BaseModel):
     """Respon data katalog skenario latihan mandiri."""
 

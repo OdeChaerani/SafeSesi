@@ -20,7 +20,8 @@ class SqliteConn:
                 avatar_file TEXT, occupation TEXT, education TEXT);
             CREATE TABLE scenario_cases (scenario_id INTEGER, initial_summary TEXT);
             CREATE TABLE sessions (id INTEGER, scenario_id INTEGER, student_id INTEGER, class_id INTEGER,
-                status TEXT, deleted_at TEXT);
+                status TEXT, deleted_at TEXT, end_reason TEXT);
+            CREATE TABLE turns (id INTEGER, session_id INTEGER);
             INSERT INTO scenarios VALUES (1, 'Judul', 'Target', 'catalog', NULL);
             INSERT INTO scenario_personas VALUES (1, 'Klien', 20, 'Perempuan', NULL, 'Mahasiswa', NULL);
             INSERT INTO scenario_cases VALUES (1, 'Ringkasan');
@@ -38,8 +39,10 @@ class TestCatalogAttempts(BaseTestCase):
         self.conn = SqliteConn()
         self.addCleanup(self.conn.db.close)
 
-    def _session(self, session_id, status="completed", student=STUDENT, class_id=None, deleted=None):
-        self.conn.db.execute("INSERT INTO sessions VALUES (?, 1, ?, ?, ?, ?)", (session_id, student, class_id, status, deleted))
+    def _session(self, session_id, status="completed", student=STUDENT, class_id=None, deleted=None, turns=True):
+        self.conn.db.execute("INSERT INTO sessions VALUES (?, 1, ?, ?, ?, ?, NULL)", (session_id, student, class_id, status, deleted))
+        if turns:  # sesi tanpa giliran tidak dihitung sebagai percobaan
+            self.conn.db.execute("INSERT INTO turns VALUES (?, ?)", (session_id, session_id))
 
     def _item(self) -> CatalogScenarioItem:
         result = self.run_async(get_catalog_scenarios(self.conn, STUDENT))
@@ -55,6 +58,11 @@ class TestCatalogAttempts(BaseTestCase):
         self._session(3, status="in_progress")
         item = self._item()
         self.assertEqual((item.completed_attempts, item.total_attempts, item.active_session_id), (2, 3, 3))
+
+    def test_session_without_turns_is_not_an_attempt(self):
+        self._session(1, turns=False)  # diakhiri tanpa percakapan, apa pun alasannya
+        item = self._item()
+        self.assertEqual((item.attempt_status, item.completed_attempts, item.total_attempts), ("unattempted", 0, 0))
 
     def test_only_running_session_has_no_completed(self):
         self._session(1, status="in_progress")

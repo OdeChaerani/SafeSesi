@@ -17,6 +17,7 @@ from core.config import get_settings
 from core.security import decode_access_token
 from repositories.evaluations import lecturer_manages_session
 from repositories.users import get_user_by_id
+from services.simulation.idle import idle_message
 
 ROLES = ("student", "lecturer", "admin")
 _FORBIDDEN_SESSION = "Anda tidak memiliki izin untuk mengakses sesi simulasi ini."
@@ -28,7 +29,7 @@ async def get_db(request: Request) -> AsyncGenerator[asyncpg.Connection, None]:
     if pool is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database connection pool belum siap.",
+            detail="Layanan sedang tidak tersedia. Coba lagi sebentar lagi.",
         )
     async with pool.acquire() as connection:
         yield connection
@@ -66,7 +67,7 @@ async def get_current_user(
 
     pool: asyncpg.Pool | None = request.app.state.db_pool
     if pool is None:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Database connection pool belum siap.")
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Layanan sedang tidak tersedia. Coba lagi sebentar lagi.")
     async with pool.acquire() as conn:
         user = await get_user_by_id(conn, user_id)
     if not user or not user.get("activated_at"):
@@ -105,6 +106,15 @@ async def ensure_can_view_session(conn: asyncpg.Connection, session: dict[str, A
     """Untuk MEMBACA sesi (detail, transkrip, topik, evaluasi, audio klien). 403 bila tidak berhak."""
     if not await can_view_session(conn, session, user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_FORBIDDEN_SESSION)
+
+
+def ensure_session_open(session: dict[str, Any], detail: str = "Sesi latihan ini sudah selesai.") -> None:
+    """Untuk aksi yang butuh sesi berjalan. Sesi yang berakhir karena tidak aktif dijawab 409 dengan penyebabnya."""
+    if session["status"] != "completed":
+        return
+    if session.get("end_reason") == "idle":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=idle_message())
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
 
 def ensure_session_owner(session: dict[str, Any], user: dict[str, Any]) -> None:

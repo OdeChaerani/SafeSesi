@@ -41,6 +41,8 @@ class SessionHistoryItem(BaseModel):
     started_at: datetime
     ended_at: datetime | None = None
     duration_seconds: int | None = None
+    end_reason: Literal["manual", "idle"] | None = None
+    has_turns: bool = True
     evaluation_status: EvaluationState
 
 
@@ -59,6 +61,7 @@ class TranscriptTurn(BaseModel):
     speaker: Literal["counselor", "client"]
     content: str
     start_ms: int  # posisi pada garis waktu sesi; 0 pada data lama berarti tidak tercatat
+    sent_ms: int | None = None  # saat giliran dikirim; None pada data lama
     input_mode: Literal["voice", "text"] | None = None  # hanya giliran konselor
 
 

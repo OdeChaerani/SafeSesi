@@ -49,6 +49,18 @@ async def get_session_lock(session_id: int) -> asyncio.Lock:
     return _SESSION_LOCKS[session_id]
 
 
+async def _bounded_llm(coro: Coroutine[Any, Any, Any], role: str, timeout_s: float) -> Any:
+    """Batas waktu seluruh panggilan LLM di jalur depan (termasuk percobaan ulang), karena lock giliran dipegang.
+
+    Lewat batas -> LLMServiceError (API menjawab 503 dengan pesan jelas); tidak ada perpindahan diam-diam.
+    """
+    try:
+        return await asyncio.wait_for(coro, timeout=timeout_s)
+    except asyncio.TimeoutError as exc:
+        logger.error("%s tidak merespons dalam %g detik", role, timeout_s)  # nama peran hanya di log
+        raise LLMServiceError(f"Klien virtual tidak merespons dalam {timeout_s:g} detik. Coba kirim ulang.") from exc
+
+
 async def _save_turn_pair(
     conn: asyncpg.Connection,
     session_id: int,
@@ -61,6 +73,7 @@ async def _save_turn_pair(
     reply_ms: int = 0,
     vocal: dict[str, Any] | None = None,
     timings: TurnTimings | None = None,
+    sent_ms: int | None = None,
 ) -> tuple[int, int, int]:
     """Persistensi atomik: turn konselor + turn klien + client_state_log (+ pengamatan vokal bila ada).
 
@@ -80,6 +93,7 @@ async def _save_turn_pair(
                 start_ms=start_ms,
                 end_ms=end_ms,
                 word_timestamps=word_timestamps,
+                sent_ms=sent_ms,
             )
         if vocal is not None:
             with sub("vocal"):
@@ -95,6 +109,7 @@ async def _save_turn_pair(
                 # Posisi garis waktu saat jawaban siap; durasi suara klien tidak diketahui di sini.
                 start_ms=reply_ms,
                 end_ms=reply_ms,
+                sent_ms=reply_ms,
             )
         with sub("client_state"):
             state_id = await save_client_state(conn, session_id=session_id, turn_id=cl_turn_id, state=state)
@@ -355,6 +370,7 @@ async def _process_turn_locked(
                         reply_ms=reply_ms(),
                         vocal=vocal,
                         timings=timings,
+                        sent_ms=sent_ms,
                     )
                 timings.mark_response_ready()
                 timings.emit(
@@ -392,38 +408,50 @@ async def _process_turn_locked(
         if split:
             failed_stage = "state_decision"
             with timings.stage("state_decision"):
-                decision = await update_client_state_decision(
-                    counselor_utterance=counselor_utterance,
-                    current_state=latest_state,
-                    persona=persona,
-                    case_data=case_data,
-                    transcript_history=transcript_history,
+                decision = await _bounded_llm(
+                    update_client_state_decision(
+                        counselor_utterance=counselor_utterance,
+                        current_state=latest_state,
+                        persona=persona,
+                        case_data=case_data,
+                        transcript_history=transcript_history,
+                    ),
+                    "Peran A",
+                    settings.LLM_TURN_TIMEOUT_S,
                 )
             new_state = provisional_state(latest_state, decision)
         else:
             failed_stage = "role_a"
             with timings.stage("role_a"):
-                new_state = await update_client_state_llm(
-                    counselor_utterance=counselor_utterance,
-                    current_state=latest_state,
-                    persona=persona,
-                    case_data=case_data,
-                    transcript_history=transcript_history,
-                    topic_notes=latest_topic_notes,
+                new_state = await _bounded_llm(
+                    update_client_state_llm(
+                        counselor_utterance=counselor_utterance,
+                        current_state=latest_state,
+                        persona=persona,
+                        case_data=case_data,
+                        transcript_history=transcript_history,
+                        topic_notes=latest_topic_notes,
+                    ),
+                    "Peran A",
+                    settings.LLM_TURN_TIMEOUT_S,
                 )
 
         # 6. Peran B (Client Responder)
         failed_stage = "role_b"
         with timings.stage("role_b"):
-            client_output = await generate_client_response_llm(
-                persona=persona,
-                case_data=case_data,
-                new_state=new_state,
-                topic_notes=latest_topic_notes,
-                transcript_history=transcript_history,
-                counselor_utterance=counselor_utterance,
-                hidden_facts=hidden_facts,
-                decision_only=split,
+            client_output = await _bounded_llm(
+                generate_client_response_llm(
+                    persona=persona,
+                    case_data=case_data,
+                    new_state=new_state,
+                    topic_notes=latest_topic_notes,
+                    transcript_history=transcript_history,
+                    counselor_utterance=counselor_utterance,
+                    hidden_facts=hidden_facts,
+                    decision_only=split,
+                ),
+                "Peran B",
+                settings.LLM_TURN_TIMEOUT_S,
             )
         client_reply = client_output.reply
 
@@ -453,6 +481,7 @@ async def _process_turn_locked(
                 reply_ms=reply_ms(),
                 vocal=vocal,
                 timings=timings,
+                sent_ms=sent_ms,
             )
     except Exception as exc:
         timings.emit(

@@ -32,7 +32,7 @@ async def list_class_scenarios(
     """Skenario yang ditetapkan untuk kelas, hanya untuk anggota kelas itu (ringkasan publik saja)."""
     class_info = await get_class(conn, class_id)
     if not class_info:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Kelas dengan ID {class_id} tidak ditemukan.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kelas tidak ditemukan.")
     if not await is_class_member(conn, class_id, user["id"]):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Anda bukan anggota kelas ini.")
     items = await fetch_public_scenarios(conn, user["id"], class_id=class_id)

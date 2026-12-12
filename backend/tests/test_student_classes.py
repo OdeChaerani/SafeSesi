@@ -159,8 +159,12 @@ class TestScenarioBriefingEndpoint(BaseTestCase):
 
     def get(self, path: str, rows: list[dict[str, Any]], class_access: bool = True):
         with patch("api.scenarios.fetch_public_scenarios", AsyncMock(return_value=rows)) as fetch, \
-             patch("api.scenarios.validate_class_access", AsyncMock(return_value=class_access)):
-            return self.client.get(path), fetch
+             patch("api.scenarios.validate_class_access", AsyncMock(return_value=class_access)), \
+             patch("api.scenarios.sweep_idle_sessions", AsyncMock()) as sweep:
+            res = self.client.get(path)
+            if res.status_code == 200:
+                sweep.assert_awaited_once()  # sesi mati ditutup sebelum active_session_id dibaca
+            return res, fetch
 
     def test_response_only_contains_public_summary(self):
         polluted = public_row(
@@ -173,7 +177,7 @@ class TestScenarioBriefingEndpoint(BaseTestCase):
             set(res.json()),
             {"id", "title", "change_target", "client_name", "client_age", "client_gender", "client_avatar_file",
              "client_role", "initial_summary", "attempt_status", "total_attempts", "completed_attempts", "last_completed_session_id",
-             "active_session_id", "due_at", "lock_after_due"},
+             "active_session_id", "due_at", "lock_after_due", "idle_limit_minutes"},
         )
         for key in HIDDEN_KEYS:
             self.assertNotIn(key, res.json())

@@ -87,13 +87,41 @@ class TestTranscription(BaseTestCase):
         with self.assertRaises(SpeechServiceError):
             self.run_async(transcribe(AUDIO, "audio/webm", settings(GROQ_API_KEY="")))
 
+    def test_timeout_has_its_own_message(self):
+        def handler(_req):
+            raise httpx.ReadTimeout("lambat")
+        with self.assertRaises(SpeechServiceError) as ctx:
+            self.run_async(transcribe(AUDIO, "audio/webm", settings(), mock_client(handler)))
+        self.assertIn("terlalu lama", str(ctx.exception))
+
+    def test_error_message_hides_groq_details(self):
+        raw = '{"error":{"message":"Rate limit reached for model whisper-large-v3-turbo"}}'
+        for status, expected in ((429, "sedang penuh"), (401, "sedang bermasalah"), (500, "sedang bermasalah")):
+            with self.assertRaises(SpeechServiceError) as ctx:
+                self.run_async(transcribe(AUDIO, "audio/webm", settings(), mock_client(lambda r, s=status: httpx.Response(s, text=raw))))
+            self.assertIn(expected, str(ctx.exception))
+            self.assertNotIn("Groq", str(ctx.exception))
+            self.assertNotIn("whisper", str(ctx.exception))
+
 
 class TestSynthesis(BaseTestCase):
     def test_voice_by_gender(self):
-        self.assertEqual(voice_for_gender("Perempuan"), ELEVEN_LABS_VOICES["female"])
-        self.assertEqual(voice_for_gender("Laki-laki"), ELEVEN_LABS_VOICES["male"])
+        self.assertEqual(voice_for_gender("Perempuan", "girl1.glb"), ELEVEN_LABS_VOICES["female"])
+        self.assertEqual(voice_for_gender("Laki-laki", "boy1.glb"), ELEVEN_LABS_VOICES["male"])
         with self.assertRaises(SpeechServiceError):
             voice_for_gender("")
+
+    def test_voice_follows_avatar_age_group(self):
+        old = {"Perempuan": ELEVEN_LABS_VOICES["female_old"], "Laki-laki": ELEVEN_LABS_VOICES["male_old"]}
+        self.assertEqual(voice_for_gender("Perempuan", "woman1.glb"), old["Perempuan"])
+        self.assertEqual(voice_for_gender("Laki-laki", "man1.glb"), old["Laki-laki"])
+        for avatar in ("girl2.glb", "girl_default.glb", "boy1.glb"):
+            self.assertNotIn(voice_for_gender("Perempuan" if avatar.startswith("girl") else "Laki-laki", avatar), old.values())
+
+    def test_voice_without_avatar_matches_default_avatar(self):
+        # Avatar bawaan frontend: laki-laki -> man1 (tua), perempuan -> girl1 (muda).
+        self.assertEqual(voice_for_gender("Laki-laki"), ELEVEN_LABS_VOICES["male_old"])
+        self.assertEqual(voice_for_gender("Perempuan"), ELEVEN_LABS_VOICES["female"])
 
     def test_request_fields(self):
         seen: dict[str, Any] = {}
@@ -109,10 +137,10 @@ class TestSynthesis(BaseTestCase):
         self.assertEqual(speech.audio, b"ID3mp3")
         self.assertEqual([c["viseme"] for c in speech.visemes], ["viseme_PP", "viseme_aa"])
         self.assertEqual(speech.char_end_ms, [])  # alignment "Ma" tidak cocok dengan teks "Halo, Kak."
-        self.assertTrue(req.url.path.endswith(f"{ELEVEN_LABS_VOICES['male']}/with-timestamps"))
+        self.assertTrue(req.url.path.endswith(f"{ELEVEN_LABS_VOICES['male_old']}/with-timestamps"))  # tanpa avatar: man1 (tua)
         self.assertEqual(req.headers["xi-api-key"], "ek")
         self.assertEqual(req.url.params["output_format"], "mp3_44100_128")
-        self.assertEqual(json.loads(req.content), {"text": "Halo, Kak.", "model_id": "eleven_flash_v2_5", "language_code": "id"})
+        self.assertEqual(json.loads(req.content), {"text": "Halo, Kak.", "model_id": "eleven_v3_conversational", "language_code": "id"})
 
     def test_multilingual_v2_without_language_code(self):
         seen: dict[str, Any] = {}
@@ -141,6 +169,69 @@ class TestSynthesis(BaseTestCase):
 
         speech = self.run_async(synthesize("2", "Perempuan", settings(), mock_client(handler)))
         self.assertEqual([c["viseme"] for c in speech.visemes], ["viseme_DD", "viseme_U"])
+
+
+class TestSynthesisErrorMessages(BaseTestCase):
+    def fail(self, handler):
+        with self.assertRaises(SpeechServiceError) as ctx:
+            self.run_async(synthesize("Halo", "Perempuan", settings(), mock_client(handler)))
+        return str(ctx.exception)
+
+    def test_http_errors_hide_elevenlabs_details(self):
+        raw = '{"detail":{"status":"quota_exceeded","message":"You have 0 credits remaining"}}'
+        for status, expected in ((429, "sedang penuh"), (401, "sedang bermasalah"), (500, "sedang bermasalah")):
+            message = self.fail(lambda r, s=status: httpx.Response(s, text=raw))
+            self.assertIn(expected, message)
+            self.assertNotIn("ElevenLabs", message)
+            self.assertNotIn("credits", message)
+
+    def test_timeout_and_connection_have_own_messages(self):
+        def slow(_req):
+            raise httpx.ReadTimeout("lambat")
+
+        def down(_req):
+            raise httpx.ConnectError("putus")
+
+        self.assertIn("terlalu lama", self.fail(slow))
+        self.assertIn("tidak dapat dimuat", self.fail(down))
+
+
+class TestEmotionTag(BaseTestCase):
+    """Tag emosi v3 ditaruh di depan teks, lalu dibuang dari data waktu agar subtitle dan lip-sync tetap pada teks asli."""
+
+    @staticmethod
+    def alignment(text: str) -> dict[str, Any]:
+        n = len(text)
+        return {"characters": list(text), "character_start_times_seconds": [i / 10 for i in range(n)],
+                "character_end_times_seconds": [(i + 1) / 10 for i in range(n)]}
+
+    def run_tts(self, expression, model="eleven_v3_conversational"):
+        seen: dict[str, Any] = {}
+
+        def handler(req):
+            seen["body"] = json.loads(req.content)
+            return httpx.Response(200, json=tts_json(alignment=self.alignment(seen["body"]["text"])))
+
+        speech = self.run_async(synthesize("Iya", "Perempuan", settings(ELEVEN_LABS_TTS_MODEL=model), mock_client(handler), expression=expression))
+        return seen["body"]["text"], speech
+
+    def test_tag_added_and_removed_from_timing(self):
+        text, speech = self.run_tts("sad")
+        self.assertEqual(text, "[sad] Iya")
+        self.assertEqual(speech.char_end_ms, [700, 800, 900])  # huruf "Iya" saja, waktu asli tetap
+        self.assertEqual(speech.visemes[0]["viseme"], "viseme_I")  # bukan "s", "a", "d" dari tag
+
+    def test_neutral_unknown_and_non_v3_have_no_tag(self):
+        self.assertEqual(self.run_tts("neutral")[0], "Iya")
+        self.assertEqual(self.run_tts("tidak-ada")[0], "Iya")
+        self.assertEqual(self.run_tts("sad", model="eleven_flash_v2_5")[0], "Iya")  # Flash membaca tag sebagai kata
+
+    def test_unexpected_alignment_start_disables_timing(self):
+        def handler(req):
+            return httpx.Response(200, json=tts_json(alignment=self.alignment("Iya")))  # tag tidak muncul di alignment
+
+        speech = self.run_async(synthesize("Iya", "Perempuan", settings(), mock_client(handler), expression="sad"))
+        self.assertEqual((speech.visemes, speech.char_end_ms), ([], []))
 
 
 class TestCharEndTimes(BaseTestCase):
@@ -265,3 +356,14 @@ class TestWordTimestampsSaved(BaseTestCase):
         counselor, client = save_turn.call_args_list
         self.assertEqual(counselor.kwargs["word_timestamps"], words)
         self.assertNotIn("word_timestamps", client.kwargs)
+
+    @patch("services.simulation.orchestrator.save_client_state", new_callable=AsyncMock, return_value=9)
+    @patch("services.simulation.orchestrator.save_turn", new_callable=AsyncMock, side_effect=[1, 2])
+    @patch("services.simulation.orchestrator.get_next_turn_no", new_callable=AsyncMock, return_value=3)
+    def test_sent_ms_saved_for_both_turns(self, _next, save_turn, _state):
+        self.run_async(_save_turn_pair(
+            self.create_mock_connection(), 5, "Halo", "Iya", {}, 1000, 1300, reply_ms=9000, sent_ms=8000,
+        ))
+        counselor, client = save_turn.call_args_list
+        self.assertEqual(counselor.kwargs["sent_ms"], 8000)  # kirim berbeda dari awal bicara
+        self.assertEqual(client.kwargs["sent_ms"], 9000)

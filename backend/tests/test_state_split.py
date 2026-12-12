@@ -68,6 +68,7 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.settings.STATE_UPDATE_MODE = "split"
         self.settings.NOTES_UPDATE_MODE = "background"
         self.settings.GREETING_SHORTCUT_ENABLED = False
+        self.settings.LLM_TURN_TIMEOUT_S = 60.0
         self.settings.DEBUG_INCLUDE_INTERNAL = False
         self.settings.NOTES_TIMEOUT_S = 5.0
 

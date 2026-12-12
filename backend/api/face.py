@@ -6,10 +6,11 @@ from typing import Any
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from api.deps import ensure_session_owner, get_current_user, get_db, require_role
+from api.deps import ensure_session_open, ensure_session_owner, get_current_user, get_db, require_role
 from repositories.observations import latest_consent, save_consent, save_face_frames
 from repositories.sessions import get_session_by_id
 from schemas.observation import ConsentRequest, FaceBatch
+from services.simulation.idle import ensure_session_live
 
 router = APIRouter(tags=["face"])
 
@@ -33,10 +34,10 @@ async def send_face_observations(
 ) -> dict[str, int]:
     session = await get_session_by_id(conn, session_id)
     if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sesi dengan ID {session_id} tidak ditemukan.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesi tidak ditemukan.")
     ensure_session_owner(session, user)
-    if session["status"] == "completed":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sesi latihan ini sudah selesai.")
+    session = await ensure_session_live(conn, session)
+    ensure_session_open(session)
     # Tanpa persetujuan kamera yang berlaku, data wajah tidak diterima.
     if not await latest_consent(conn, user["id"], "camera"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Persetujuan kamera belum diberikan.")

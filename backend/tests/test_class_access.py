@@ -80,24 +80,11 @@ class TestDeletedRowsHidden(BaseTestCase):
         self.assertFalse(self.run_async(lecturer_manages_session(self.conn, 100, 7)))
 
     def test_soft_deleted_session_not_returned(self):
-        self.conn.db.executescript(
-            """
-            CREATE TABLE sessions (
-                id INTEGER, student_id INTEGER, scenario_id INTEGER, class_id INTEGER, parent_session_id INTEGER,
-                scenario_snapshot TEXT, status TEXT, started_at TEXT, ended_at TEXT, duration_seconds INTEGER,
-                deleted_at TEXT
-            );
-            INSERT INTO sessions VALUES (100, 10, 5, NULL, NULL, '{}', 'completed', 'x', NULL, NULL, NULL);
-            """
-        )
-
-        async def fetch_dict(query: str, *args):
-            cursor = self.conn.db.execute(query, {str(i): v for i, v in enumerate(args, 1)})
-            row = cursor.fetchone()
-            return dict(zip([c[0] for c in cursor.description], row)) if row else None
-
-        self.conn.fetchrow = fetch_dict
-        self.assertEqual(self.run_async(get_session_by_id(self.conn, 100))["id"], 100)
-        self.conn.db.execute("UPDATE sessions SET deleted_at = '2026-11-01'")
-        self.assertIsNone(self.run_async(get_session_by_id(self.conn, 100)))
+        # Query memakai fungsi waktu PostgreSQL (tidak ada di SQLite), jadi syarat soft-delete diperiksa pada teksnya.
+        conn = self.create_mock_connection()
+        conn.fetchrow.return_value = None
+        self.assertIsNone(self.run_async(get_session_by_id(conn, 100)))
+        sql, session_id = conn.fetchrow.await_args.args
+        self.assertIn("deleted_at IS NULL", sql)
+        self.assertEqual(session_id, 100)
 

@@ -5,7 +5,7 @@ from typing import Any
 
 import asyncpg
 
-from repositories.sql import active_session
+from repositories.sql import active_session, counted_completed
 
 # Nama dosen = anggota aktif kelas yang berperan lecturer (class_members tidak punya kolom peran).
 _LECTURERS = """
@@ -40,7 +40,7 @@ async def list_user_classes(conn: asyncpg.Connection, user_id: int) -> list[dict
                (SELECT count(DISTINCT cs.scenario_id) FROM class_scenarios cs
                   JOIN scenarios sc ON sc.id = cs.scenario_id AND sc.deleted_at IS NULL
                   JOIN sessions se ON se.scenario_id = cs.scenario_id AND se.class_id = cs.class_id
-                                  AND se.student_id = $1 AND {active_session('se')} AND se.status = 'completed'
+                                  AND se.student_id = $1 AND {active_session('se')} AND {counted_completed('se')}
                  WHERE cs.class_id = cl.id) AS completed_count,
                -- Tenggat terdekat yang belum lewat, dari latihan yang belum diselesaikan pengguna ini.
                (SELECT min(cs.due_at) FROM class_scenarios cs
@@ -48,7 +48,7 @@ async def list_user_classes(conn: asyncpg.Connection, user_id: int) -> list[dict
                  WHERE cs.class_id = cl.id AND cs.due_at > now()
                    AND NOT EXISTS (SELECT 1 FROM sessions se
                                     WHERE se.scenario_id = cs.scenario_id AND se.class_id = cs.class_id
-                                      AND se.student_id = $1 AND {active_session('se')} AND se.status = 'completed')) AS next_due_at
+                                      AND se.student_id = $1 AND {active_session('se')} AND {counted_completed('se')})) AS next_due_at
         FROM class_members cm
         JOIN classes cl ON cl.id = cm.class_id AND cl.deleted_at IS NULL
         WHERE cm.user_id = $1 AND cm.deleted_at IS NULL

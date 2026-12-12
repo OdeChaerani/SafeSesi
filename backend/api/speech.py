@@ -11,12 +11,14 @@ from typing import Any
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from api.deps import ensure_can_view_session, ensure_session_owner, get_current_user, get_db
+from api.deps import ensure_can_view_session, ensure_session_open, ensure_session_owner, get_current_user, get_db
 from core.config import get_settings
 from core.security import create_vocal_token
 from repositories.sessions import get_session_by_id
+from schemas.session import Expression
 from repositories.turns import get_turn
 from services.observations.vocal import measure_vocal
+from services.simulation.idle import ensure_session_live
 from services.simulation.timing import log_speech_timing
 from services.speech.stt import MAX_AUDIO_BYTES, SpeechServiceError, UnusableAudioError, transcribe
 from services.speech.tts import synthesize
@@ -39,7 +41,7 @@ async def _vocal_token(session_id: int, audio: bytes, words: list[dict[str, Any]
 async def _load_session(conn: asyncpg.Connection, session_id: int) -> dict[str, Any]:
     session = await get_session_by_id(conn, session_id)
     if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sesi dengan ID {session_id} tidak ditemukan.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesi tidak ditemukan.")
     return session
 
 
@@ -65,8 +67,8 @@ async def transcribe_counselor_audio(
     session = await _load_session(conn, session_id)
     stages["load_session"] = _elapsed_ms(t_load)
     ensure_session_owner(session, user)  # hanya mahasiswa pemilik yang mengirim suara ke sesinya
-    if session["status"] == "completed":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sesi latihan ini sudah selesai.")
+    session = await ensure_session_live(conn, session)
+    ensure_session_open(session)
     content_type = request.headers.get("content-type", "")
     if not content_type.startswith("audio/"):
         raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Kirim rekaman sebagai audio (mis. audio/webm).")
@@ -101,7 +103,7 @@ async def transcribe_counselor_audio(
     except SpeechServiceError as exc:
         status_str = "error"
         error_name = type(exc).__name__
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f"Layanan pengenalan suara bermasalah: {exc}") from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     finally:
         # preview = teks sementara selama merekam (dikirim berkala), bukan transkrip giliran.
         extra: dict[str, Any] = {"audio_kb": round(len(audio) / 1024, 1), "status": status_str}
@@ -116,12 +118,14 @@ async def transcribe_counselor_audio(
 async def client_turn_audio(
     session_id: int,
     turn_no: int,
+    expression: Expression = "neutral",
     user: dict[str, Any] = Depends(get_current_user),
     conn: asyncpg.Connection = Depends(get_db),
 ) -> Response:
     """Audio ucapan klien (mp3 base64) + cue viseme untuk lip-sync + waktu per huruf untuk subtitle.
 
-    Hanya teks giliran klien yang tersimpan yang disintesis, bukan teks bebas.
+    Hanya teks giliran klien yang tersimpan yang disintesis, bukan teks bebas. `expression` hanya memilih
+    tag emosi dari daftar tetap (netral = tanpa tag).
     """
     t_total = time.perf_counter()
     stages: dict[str, float] = {}
@@ -146,7 +150,10 @@ async def client_turn_audio(
     try:
         t_tts = time.perf_counter()
         try:
-            speech = await synthesize(turn["content"], (snapshot.get("persona") or {}).get("gender"), get_settings())
+            persona = snapshot.get("persona") or {}
+            speech = await synthesize(
+                turn["content"], persona.get("gender"), get_settings(), expression=expression, avatar_file=persona.get("avatar_file")
+            )
         finally:
             stages["tts_api"] = _elapsed_ms(t_tts)
         t_encode = time.perf_counter()
@@ -162,7 +169,7 @@ async def client_turn_audio(
     except SpeechServiceError as exc:
         status_str = "error"
         error_name = type(exc).__name__
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f"Suara klien tidak tersedia: {exc}") from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     finally:
         extra: dict[str, Any] = {"turn_no": turn_no, "chars": len(turn["content"]), "status": status_str}
         if audio_kb is not None:

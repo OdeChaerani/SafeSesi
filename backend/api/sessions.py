@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from api.deps import (
     ensure_can_view_session,
+    ensure_session_open,
     ensure_session_owner,
     get_current_user,
     get_db,
@@ -47,19 +48,19 @@ from repositories.topics import (
     get_latest_topic_notes,
     save_topic_note,
 )
-from repositories.turns import get_session_turns, get_timeline
+from repositories.turns import get_session_turns, get_timeline, session_has_turns
 from schemas.scenario import PublicScenarioInfo
 from schemas.student import SessionHistoryResponse, TranscriptResponse
 from schemas.session import (
     CreateSessionRequest,
     CreateTurnRequest,
-    EndSessionRequest,
     EndSessionResponse,
     SessionResponse,
     TurnResponse,
 )
 from services.observations.face import summarize_face
 from services.observations.thresholds import MIN_TURNS_FOR_RATIO
+from services.simulation.idle import close_idle_locked, ensure_session_live, idle_message, is_idle, sweep_idle_sessions
 from services.simulation.orchestrator import get_session_lock, process_turn
 from services.simulation.timing import log_turn_lock_timeout
 from services.simulation.turn_lock import (
@@ -127,6 +128,7 @@ async def _load_source_session(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesi sebelumnya tidak ditemukan.")
     if session["student_id"] != user["id"]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"{label} harus milik Anda sendiri.")
+    session = await ensure_session_live(conn, session)
     if session["scenario_id"] != scenario_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -136,6 +138,11 @@ async def _load_source_session(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Sesi sebelumnya belum selesai. Akhiri sesi itu terlebih dahulu sebelum melanjutkannya.",
+        )
+    if need_completed and not await session_has_turns(conn, session_id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Sesi sebelumnya tidak punya percakapan, jadi tidak bisa dilanjutkan. Mulai sesi baru.",
         )
     return session
 
@@ -153,7 +160,7 @@ async def create_new_session(
         if not scenario:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Skenario dengan ID {payload.scenario_id} tidak ditemukan.",
+                detail="Skenario tidak ditemukan.",
             )
 
         # 1a. Sesi sumber: induk (continue) atau sesi asal (repeat). class_id selalu mengikuti sesi
@@ -263,6 +270,7 @@ async def list_my_sessions(
     conn: asyncpg.Connection = Depends(get_db),
 ) -> Any:
     """Riwayat sesi milik mahasiswa yang sedang masuk, terbaru dulu, beserta hitungan untuk beranda."""
+    await sweep_idle_sessions(conn, user["id"])
     return await list_student_sessions(
         conn, user["id"], kind=kind, scenario_id=scenario_id, status=session_status, limit=limit
     )
@@ -282,8 +290,9 @@ async def get_session_transcript(
     if not session:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Sesi dengan ID {session_id} tidak ditemukan.",
+            detail="Sesi tidak ditemukan.",
         )
+    session = await ensure_session_live(conn, session)
     await ensure_can_view_session(conn, session, user)
 
     class_info = await get_class(conn, session["class_id"]) if session.get("class_id") else None
@@ -304,7 +313,7 @@ async def get_session_transcript(
             ),
         },
         "turns": [
-            {k: t.get(k) for k in ("turn_no", "speaker", "content", "start_ms", "input_mode")} for t in turns
+            {k: t.get(k) for k in ("turn_no", "speaker", "content", "start_ms", "sent_ms", "input_mode")} for t in turns
         ],
     }
 
@@ -325,12 +334,14 @@ async def get_session_detail(
     if not session:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Sesi dengan ID {session_id} tidak ditemukan.",
+            detail="Sesi tidak ditemukan.",
         )
 
+    session = await ensure_session_live(conn, session)
     await ensure_can_view_session(conn, session, user)
 
     detail = to_public_session(session)
+    detail["idle_limit_minutes"] = get_settings().IDLE_LIMIT_MINUTES  # untuk pesan di frontend
     detail["turns"] = await get_session_turns(conn, session_id)
     if sees_hidden_topics(user):
         detail["topics"] = await get_latest_topic_notes(conn, session_id)
@@ -357,9 +368,10 @@ async def get_briefing_topics(
     if not session:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Sesi dengan ID {session_id} tidak ditemukan.",
+            detail="Sesi tidak ditemukan.",
         )
 
+    session = await ensure_session_live(conn, session)
     await ensure_can_view_session(conn, session, user)
 
     evaluation = await get_evaluation_by_session(conn, session_id)
@@ -379,7 +391,8 @@ async def get_session_observations(
     """Pengamatan vokal dan wajah per giliran. Aturan akses sama dengan detail sesi."""
     session = await get_session_by_id(conn, session_id)
     if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Sesi dengan ID {session_id} tidak ditemukan.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesi tidak ditemukan.")
+    session = await ensure_session_live(conn, session)
     await ensure_can_view_session(conn, session, user)
     turns = await get_vocal_observations(conn, session_id)
     return {
@@ -402,17 +415,17 @@ _TIMELINE_TOLERANCE_MS = 5000
 
 
 async def _check_turn_timing(conn: asyncpg.Connection, session_id: int, payload: CreateTurnRequest) -> None:
-    """Server adalah sumber kebenaran garis waktu: tidak boleh mundur atau melampaui waktu nyata."""
+    """Server adalah sumber kebenaran garis waktu (jam dinding sejak sesi dibuat): tidak boleh mundur atau melampaui waktu nyata."""
     timeline = await get_timeline(conn, session_id)
     if payload.start_ms < timeline["end_ms"]:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Waktu giliran ini mendahului giliran sebelumnya. Muat ulang halaman, lalu ulangi.",
+            detail="Pesan ini tidak bisa dikirim karena urutannya tidak sesuai dengan percakapan. Muat ulang halaman, lalu coba lagi.",
         )
     if payload.sent_ms > timeline["wall_ms"] + _TIMELINE_TOLERANCE_MS:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Waktu giliran melampaui lama sesi sejak dimulai.",
+            detail="Pesan ini tidak bisa dikirim karena waktunya tidak sesuai dengan jam sesi. Muat ulang halaman, lalu coba lagi.",
         )
 
 
@@ -431,16 +444,12 @@ async def send_counselor_turn(
     if not session:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Sesi dengan ID {session_id} tidak ditemukan.",
+            detail="Sesi tidak ditemukan.",
         )
 
     ensure_session_owner(session, user)
-
-    if session["status"] == "completed":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Sesi latihan ini sudah selesai dan tidak dapat menerima giliran percakapan baru.",
-        )
+    ended_detail = "Sesi latihan ini sudah selesai dan tidak dapat menerima giliran percakapan baru."
+    ensure_session_open(session, ended_detail)
 
     # asyncio.Lock: antrean murah di dalam satu proses (tanpa memakai koneksi DB tambahan).
     # Lock DB (advisory): menunggu giliran/Peran C sebelumnya, juga dari worker lain.
@@ -466,11 +475,12 @@ async def send_counselor_turn(
         try:
             # Validasi ulang status sesi setelah memperoleh lock
             current_session = await get_session_by_id(conn, session_id)
-            if current_session and current_session["status"] == "completed":
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Sesi latihan ini sudah selesai dan tidak dapat menerima giliran percakapan baru.",
-                )
+            if current_session:
+                # Batas diam: lock sudah dipegang, jadi giliran sebelumnya (dan Peran C-nya) sudah tersimpan.
+                if is_idle(current_session, get_settings().IDLE_GRACE_SECONDS):
+                    await close_idle_locked(conn, session_id)
+                    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=idle_message())
+                ensure_session_open(current_session, ended_detail)
             await _check_turn_timing(conn, session_id, payload)
         except BaseException:
             await turn_lock.release(commit=False)
@@ -493,7 +503,7 @@ async def send_counselor_turn(
 
         try:
             # process_turn mengambil alih turn_lock (melepas atau menyerahkannya ke Peran C)
-            return await process_turn(
+            response = await process_turn(
                 conn=conn,
                 session=session,
                 counselor_utterance=payload.content,
@@ -507,42 +517,56 @@ async def send_counselor_turn(
                 pre_stages=pre_stages,
                 endpoint_start=t_endpoint,
             )
+            # Selaraskan jam frontend dengan jam server (garis waktu sesi = jam dinding sejak sesi dibuat).
+            timeline = await get_timeline(conn, session_id)
+            response.elapsed_ms, response.end_ms = timeline["wall_ms"], timeline["end_ms"]
+            return response
         except LLMServiceError as exc:
+            logger.error("Giliran sesi #%s gagal di LLM: %s", session_id, exc)  # detail teknis hanya di log
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Layanan simulasi sedang mengalami kendala teknis: {exc}",
+                detail="Klien virtual sedang tidak bisa menjawab. Pesanmu belum terkirim, coba kirim ulang sebentar lagi.",
             ) from exc
+
+
+def _end_result(session: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": session["id"],
+        "status": session["status"],
+        "duration_seconds": session["duration_seconds"],
+        "ended_at": session["ended_at"] or session["started_at"],
+        "end_reason": session.get("end_reason") or "manual",
+    }
 
 
 @router.post("/{session_id}/end", response_model=EndSessionResponse)
 async def end_active_session(
     session_id: int,
-    payload: EndSessionRequest | None = None,
     user: dict[str, Any] = Depends(get_current_user),
     conn: asyncpg.Connection = Depends(get_db),
 ) -> Any:
-    """Mengakhiri sesi konseling (status='completed', mencatat ended_at dan duration_seconds)."""
+    """Mengakhiri sesi konseling (status='completed', mencatat ended_at dan duration_seconds).
+
+    Durasi = waktu server sejak sesi dibuat. Sesi yang sudah lewat batas diam lebih dulu berakhir sebagai
+    'idle' (pengakhiran manual setelahnya idempoten dan mengembalikan hasil itu).
+    """
     session = await get_session_by_id(conn, session_id)
     if not session:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Sesi dengan ID {session_id} tidak ditemukan.",
+            detail="Sesi tidak ditemukan.",
         )
 
     ensure_session_owner(session, user)
+    session = await ensure_session_live(conn, session)
 
     if session["status"] == "completed":
-        return {
-            "id": session["id"],
-            "status": session["status"],
-            "duration_seconds": session["duration_seconds"],
-            "ended_at": session["ended_at"] or session["started_at"],
-        }
+        return _end_result(session)
 
     # Tunggu Peran C terakhir: catatan topik akhir dipakai sesi lanjutan
     turn_lock = await _acquire_turn_lock_or_409(session_id)
     try:
-        updated = await end_session(conn, session_id, payload.ended_ms if payload else 0)
+        updated = await end_session(conn, session_id)
         if updated:
             try:
                 await finalize_vocal_summary(conn, session_id)
@@ -555,20 +579,10 @@ async def end_active_session(
         # Bisa terjadi jika sesi diakhiri request lain saat menunggu lock
         current = await get_session_by_id(conn, session_id)
         if current and current["status"] == "completed":
-            return {
-                "id": current["id"],
-                "status": current["status"],
-                "duration_seconds": current["duration_seconds"],
-                "ended_at": current["ended_at"] or current["started_at"],
-            }
+            return _end_result(current)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Gagal memperbarui status sesi menjadi selesai.",
         )
 
-    return {
-        "id": updated["id"],
-        "status": updated["status"],
-        "duration_seconds": updated["duration_seconds"],
-        "ended_at": updated["ended_at"],
-    }
+    return _end_result(updated)

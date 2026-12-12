@@ -7,7 +7,9 @@ from typing import AsyncGenerator
 import asyncpg
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api import api_router
 from core.config import get_settings
@@ -100,6 +102,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    # Pesan "tidak ditemukan" sengaja tanpa ID untuk pengguna; alamat request (berisi ID) dicatat di sini.
+    if exc.status_code == 404:
+        logger.info("404 %s %s: %s", request.method, request.url.path, exc.detail)
+    return await http_exception_handler(request, exc)
 
 
 @app.exception_handler(SafeSesiError)

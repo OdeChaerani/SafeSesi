@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock, patch
 from fastapi import HTTPException
 
 from api.sessions import end_active_session, send_counselor_turn
-from repositories.sessions import _LATEST_EVALUATION, active_duration_seconds, end_session, list_student_sessions
+from repositories.sessions import _LATEST_EVALUATION, end_session, list_student_sessions
 from repositories.turns import get_session_turns, get_spoken_counselor_turns, save_turn
-from schemas.session import CreateTurnRequest, EndSessionRequest, TurnResponse
+from schemas.session import CreateTurnRequest, TurnResponse
 from services.evaluation.miti_evaluator import agents_to_run
 from services.simulation.orchestrator import process_turn
 from tests.base import BaseTestCase
@@ -130,7 +130,7 @@ class TestTypedTurnsInStorage(BaseTestCase):
         self.addCleanup(db.close)
         db.execute(
             "CREATE TABLE turns (id INTEGER PRIMARY KEY, session_id INTEGER, turn_no INTEGER, speaker TEXT, "
-            "content TEXT, start_ms INTEGER, end_ms INTEGER, word_timestamps TEXT, created_at TEXT)"
+            "content TEXT, start_ms INTEGER, end_ms INTEGER, word_timestamps TEXT, sent_ms INTEGER, created_at TEXT)"
         )
         self.conn = SqliteConn(db)
         words = [{"word": "Halo", "start_ms": 0, "end_ms": 300}]
@@ -154,62 +154,70 @@ class TestTypedTurnsInStorage(BaseTestCase):
         self.assertNotIn("word_timestamps", rows[0])
 
 
-class TestActiveDuration(BaseTestCase):
-    """Durasi = titik akhir garis waktu aktif, bukan ended_at - started_at."""
+class TestSessionDuration(BaseTestCase):
+    """Garis waktu sesi = jam dinding sejak sesi dibuat. Akhir manual: waktu server; akhir otomatis: giliran terakhir."""
 
-    def end(self, end_ms, wall_ms, ended_ms=0) -> int:
+    def end(self, end_ms, wall_ms, reason="manual") -> int:
         conn = self.create_mock_connection()
         conn.fetchrow.side_effect = [{"end_ms": end_ms, "wall_ms": wall_ms}, {"scenario_snapshot": {}}]
-        self.run_async(end_session(conn, 7, ended_ms))
-        update_sql, session_id, duration = conn.fetchrow.await_args.args
-        self.assertIn("duration_seconds = $2", update_sql)
-        self.assertEqual(session_id, 7)
+        self.run_async(end_session(conn, 7, reason))
+        update_sql, session_id, stored_reason, duration = conn.fetchrow.await_args.args
+        self.assertIn("duration_seconds = $3", update_sql)
+        self.assertEqual((session_id, stored_reason), (7, reason))
         return duration
 
-    def test_abandoned_and_ended_next_day_counts_only_active_timeline(self):
-        self.assertEqual(self.end(240_000, 20 * 3600 * 1000), 240)
+    def test_manual_end_uses_server_wall_clock(self):
+        self.assertEqual(self.end(240_000, 300_000), 300)
 
-    def test_resumed_next_day_adds_only_time_on_the_page(self):
-        self.assertEqual(self.end(240_000, DAY_MS, ended_ms=270_000), 270)
+    def test_manual_end_never_shorter_than_last_turn(self):
+        self.assertEqual(self.end(310_000, 300_000), 310)  # balasan klien bisa melewati jam dinding beberapa detik
 
-    def test_stale_or_missing_end_position_never_shortens(self):
-        self.assertEqual(active_duration_seconds(240_000, 3_000, DAY_MS), 240)
-        self.assertEqual(active_duration_seconds(0, 0, DAY_MS), 0)
+    def test_idle_end_stops_at_last_turn_not_when_student_returned(self):
+        self.assertEqual(self.end(240_000, 20 * 3600 * 1000, reason="idle"), 240)
 
-    def test_end_position_capped_by_real_time(self):
-        self.assertEqual(active_duration_seconds(1_000, 10**9, 90_000), 90)
+    def test_idle_end_without_turns_is_empty(self):
+        self.assertEqual(self.end(0, 20 * 3600 * 1000, reason="idle"), 0)
 
-    def test_evaluation_limits_follow_the_new_duration(self):
-        day = DAY_MS
-        self.assertEqual(agents_to_run(self.end(300_999, day))[0], ["behavior_coding"])  # <= 5 menit
-        agents, notes = agents_to_run(self.end(599_000, day))
+    def test_idle_end_stamps_last_turn_time_in_sql(self):
+        conn = self.create_mock_connection()
+        conn.fetchrow.side_effect = [{"end_ms": 0, "wall_ms": 0}, {"scenario_snapshot": {}}]
+        self.run_async(end_session(conn, 7, "idle"))
+        sql = conn.fetchrow.await_args.args[0]
+        self.assertIn("max(t.created_at)", sql)  # ended_at = saat giliran terakhir tersimpan, atau started_at bila kosong
+        self.assertIn("started_at", sql)
+
+    def test_evaluation_limits_follow_the_duration(self):
+        self.assertEqual(agents_to_run(self.end(300_999, 300_999))[0], ["behavior_coding"])  # <= 5 menit
+        agents, notes = agents_to_run(self.end(599_000, 599_000))
         self.assertIn("global_scoring", agents)
         self.assertTrue(any("< 10 menit" in n for n in notes))
-        self.assertEqual(agents_to_run(self.end(600_000, day))[1], [])
+        self.assertEqual(agents_to_run(self.end(600_000, 600_000))[1], [])
 
-    def test_endpoint_passes_end_position(self):
+    def test_endpoint_takes_no_client_timestamp(self):
         session = self.get_sample_session(session_id=301, student_id=10)
         done = {"id": 301, "status": "completed", "duration_seconds": 270, "ended_at": "2026-11-26T00:00:00Z"}
         user = self.get_sample_user(user_id=10, role="student")
-        for payload, expected in [(EndSessionRequest(ended_ms=270_000), 270_000), (None, 0)]:
-            with patch("api.sessions.get_session_by_id", AsyncMock(return_value=session)), \
-                 patch("api.sessions.acquire_turn_lock", new_callable=AsyncMock), \
-                 patch("api.sessions.end_session", AsyncMock(return_value=done)) as repo:
-                self.run_async(end_active_session(301, payload, user, self.create_mock_connection()))
-            self.assertEqual(repo.await_args.args[2], expected)
+        with patch("api.sessions.get_session_by_id", AsyncMock(return_value=session)), \
+             patch("api.sessions.acquire_turn_lock", new_callable=AsyncMock), \
+             patch("api.sessions.end_session", AsyncMock(return_value=done)) as repo:
+            res = self.run_async(end_active_session(301, user, self.create_mock_connection()))
+        self.assertEqual(len(repo.await_args.args), 2)  # (conn, session_id): waktu akhir dihitung server
+        self.assertEqual(res["end_reason"], "manual")
 
     def test_total_duration_sums_active_durations(self):
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
         db.executescript(
-            "CREATE TABLE sessions (id INTEGER, student_id INTEGER, status TEXT, duration_seconds INTEGER, deleted_at TEXT);"
+            "CREATE TABLE sessions (id INTEGER, student_id INTEGER, status TEXT, duration_seconds INTEGER, deleted_at TEXT, end_reason TEXT);"
             "CREATE TABLE evaluations (session_id INTEGER, status TEXT);"
+            "CREATE TABLE turns (id INTEGER, session_id INTEGER);"
         )
         for session_id, end_ms in [(1, 240_000), (2, 660_000)]:
             db.execute(
-                "INSERT INTO sessions VALUES (?, 10, 'completed', ?, NULL)",
-                (session_id, self.end(end_ms, DAY_MS)),
+                "INSERT INTO sessions VALUES (?, 10, 'completed', ?, NULL, 'manual')",
+                (session_id, self.end(end_ms, end_ms)),
             )
+            db.execute("INSERT INTO turns VALUES (?, ?)", (session_id, session_id))
         conn = self.create_mock_connection()
         conn.fetch.return_value = []
         conn.fetchrow.return_value = {}
