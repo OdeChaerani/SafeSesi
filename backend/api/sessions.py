@@ -133,7 +133,7 @@ async def _load_source_session(
     if session["scenario_id"] != scenario_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Skenario pada sesi lanjutan harus identik dengan sesi sebelumnya.",
+            detail="Sesi lanjutan harus memakai skenario yang sama dengan sesi sebelumnya.",
         )
     if need_completed and session["status"] != "completed":
         raise HTTPException(
@@ -171,7 +171,7 @@ async def create_new_session(
             if not payload.parent_session_id:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="parent_session_id wajib disertakan untuk mode continue.",
+                    detail="Sesi yang akan dilanjutkan belum dipilih. Buka kembali halaman latihan lalu coba lagi.",
                 )
             source = await _load_source_session(
                 conn, payload.parent_session_id, user, payload.scenario_id, need_completed=True, label="Sesi lanjutan"
@@ -191,7 +191,7 @@ async def create_new_session(
             if payload.class_id is not None and payload.class_id != class_id:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="class_id harus sama dengan sesi sebelumnya.",
+                    detail="Sesi lanjutan harus berada di kelas yang sama dengan sesi sebelumnya.",
                 )
         else:
             class_id = payload.class_id
@@ -228,9 +228,10 @@ async def create_new_session(
         # pertama), jadi perubahan skenario oleh dosen hanya berlaku untuk sesi baru.
         snapshot = source["scenario_snapshot"] if payload.mode == "continue" else await build_scenario_snapshot(conn, payload.scenario_id)
         if not snapshot:
+            logger.error("Snapshot skenario tidak bisa disusun dari database: scenario_id=%s mode=%s", payload.scenario_id, payload.mode)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Gagal menyusun snapshot skenario dari database.",
+                detail="Skenario belum bisa disiapkan. Coba lagi sebentar lagi.",
             )
 
         # 3. Buat Rekaman Sesi Baru
@@ -590,9 +591,10 @@ async def end_active_session(
         current = await get_session_by_id(conn, session_id)
         if current and current["status"] == "completed":
             return _end_result(current)
+        logger.error("Status sesi tidak berubah menjadi selesai: session_id=%s", session_id)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Gagal memperbarui status sesi menjadi selesai.",
+            detail="Terjadi gangguan saat menyimpan. Coba lagi sebentar lagi.",
         )
 
     return _end_result(updated)

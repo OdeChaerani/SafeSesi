@@ -71,7 +71,8 @@ async def transcribe_counselor_audio(
     ensure_session_open(session)
     content_type = request.headers.get("content-type", "")
     if not content_type.startswith("audio/"):
-        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Kirim rekaman sebagai audio (mis. audio/webm).")
+        logger.warning("Rekaman ditolak: content-type %r bukan audio (diharapkan audio/webm atau sejenisnya)", content_type)
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Rekaman tidak dikenali. Coba rekam ulang.")
     if int(request.headers.get("content-length") or 0) > MAX_AUDIO_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Rekaman terlalu panjang.")
 
