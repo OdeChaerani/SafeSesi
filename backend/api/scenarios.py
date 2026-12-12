@@ -49,7 +49,7 @@ async def get_scenario_briefing(
     kelas itu dan skenario ditetapkan untuk kelasnya.
     """
     if class_id is not None and not await validate_class_access(conn, scenario_id, class_id, user["id"]):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Anda tidak memiliki izin untuk mengakses skenario pada kelas ini.")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tidak ada izin untuk mengakses skenario pada kelas ini.")
     # Sesi yang sudah lewat batas diam ditutup dulu, agar "sesi yang belum diakhiri" tidak menunjuk sesi yang sudah mati.
     await sweep_idle_sessions(conn, user["id"])
     items = await fetch_public_scenarios(
