@@ -28,18 +28,18 @@ function Toast({ toast, onDismiss }) {
   return (
     <div
       role={isError || toast.type === 'warning' ? 'alert' : undefined}
-      className={`pointer-events-auto flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-2xl border border-slate-200 bg-white shadow-lg ${
+      className={`pointer-events-auto flex items-center gap-3 w-full pl-3 pr-2 py-2.5 rounded-full border border-slate-200 bg-white shadow-lg shadow-slate-900/10 ${
         isLeaving ? 'ss-toast-out' : 'ss-toast-in'
       }`}
     >
       <span
-        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${kind.tone}`}
+        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${kind.tone}`}
       >
-        <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
+        <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">
           {kind.icon}
         </span>
       </span>
-      <span className="flex-1 min-w-0 text-xs md:text-sm text-slate-800">{toast.message}</span>
+      <span className="flex-1 min-w-0 text-sm leading-snug text-slate-800">{toast.message}</span>
       <CloseButton label="Tutup notifikasi" onClick={leave} />
     </div>
   )
