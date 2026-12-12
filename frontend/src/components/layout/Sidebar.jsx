@@ -25,18 +25,19 @@ const ADMIN_NAV_ITEMS = [
 
 const GUIDE_ITEM = { id: 'panduan-miti', label: 'Panduan MITI', icon: 'auto_stories', path: '/panduan-miti' }
 
-function NavButton({ item, isActive, isOpen, onClick }) {
+function NavButton({ item, isActive, isOpen, onClick, tour }) {
   return (
     <button
       type="button"
+      data-tour={tour}
       onClick={onClick}
       title={isOpen ? undefined : item.label}
       aria-current={isActive ? 'page' : undefined}
-      className={`flex items-center gap-3 rounded-full text-left text-sm cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+      className={`group flex items-center gap-3 rounded-full text-left text-sm cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${
         isOpen ? 'pr-3' : 'justify-center'
-      } ${isActive ? 'font-bold text-brand' : 'text-slate-600 hover:text-brand'} ${isActive && isOpen ? '!text-white bg-brand' : isOpen ? 'hover:bg-white' : ''}`}
+      } ${isActive ? 'font-bold text-brand' : 'text-slate-600 hover:text-brand'} ${isActive && isOpen ? '!text-white bg-brand' : isOpen ? 'hover:bg-brand-soft' : ''}`}
     >
-      <span aria-hidden="true" className={`h-12 w-12 shrink-0 flex items-center justify-center rounded-full ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : ''}`}>
+      <span aria-hidden="true" className={`h-12 w-12 shrink-0 flex items-center justify-center rounded-full transition ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : !isOpen ? 'group-hover:bg-brand-soft' : ''}`}>
         {/* Ikon dibungkus: kelas ikon memaksa inline-block sehingga tidak bisa jadi flex penengah. */}
         <span className="material-symbols-outlined !text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}>
           {item.icon}
@@ -88,7 +89,7 @@ export default function Sidebar({
           aria-label={isOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
           aria-expanded={isOpen}
           title={isOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
-          className="h-12 w-12 flex items-center justify-center rounded-full text-brand cursor-pointer transition hover:bg-white outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="h-12 w-12 flex items-center justify-center rounded-full text-brand cursor-pointer transition hover:bg-brand-soft outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">{isOpen ? 'menu_open' : 'menu'}</span>
         </button>
@@ -100,6 +101,7 @@ export default function Sidebar({
             <NavButton
               key={item.id}
               item={item}
+              tour={`nav-${item.id}`} // sasaran Panduan Fitur
               isActive={isItemActive(item)}
               isOpen={isOpen}
               onClick={() => navigate(item.path)}

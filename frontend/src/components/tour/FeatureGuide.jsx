@@ -175,10 +175,11 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
           type="button"
           onClick={startTour}
           aria-label={`Buka panduan fitur halaman ${tour.label}`}
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3.5 py-2 shadow-lg hover:shadow-xl hover:border-brand/40 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="group fixed bottom-5 right-5 z-40 inline-flex items-center rounded-full bg-white border border-slate-200 p-2 shadow-lg hover:shadow-xl hover:border-brand/40 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <span className="material-symbols-outlined !text-[18px] text-brand" aria-hidden="true">help</span>
-          <span className="text-xs font-bold text-ink">Panduan Fitur</span>
+          <span className="material-symbols-outlined !text-[22px] text-brand" aria-hidden="true">help</span>
+          {/* Tulisan muncul saat disorot atau difokus; ikon saja di keadaan biasa. */}
+          <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs font-bold text-ink opacity-0 transition-all duration-200 group-hover:max-w-[8rem] group-hover:pl-2 group-hover:pr-1 group-hover:opacity-100 group-focus-visible:max-w-[8rem] group-focus-visible:pl-2 group-focus-visible:pr-1 group-focus-visible:opacity-100">Panduan Fitur</span>
         </button>
       )}
 

@@ -8,7 +8,7 @@ export default function IdleEndedModal({ minutes, hasTurns, onEvaluation, onCont
       <h2 id="idle-title" className="bg-brand-line px-5 py-4 text-base font-bold font-display text-ink">Sesi berakhir otomatis</h2>
       <div className="flex flex-col gap-4 p-5">
         <p className="text-sm text-slate-700">
-          Tidak ada aktivitas selama {minutes} menit, jadi sesi ditutup. Pesan terakhir yang kamu kirim <b>tidak terkirim</b>.{' '}
+          Tidak ada aktivitas selama {minutes} menit, jadi sesi ditutup. Pesan terakhir <b>tidak terkirim</b>.{' '}
           {hasTurns ? 'Percakapan sampai giliran terakhir tetap tersimpan.' : 'Belum ada percakapan yang tersimpan, jadi sesi ini tidak bisa dievaluasi.'}
         </p>
         <div className="flex flex-wrap justify-end gap-2">

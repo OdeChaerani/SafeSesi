@@ -15,7 +15,7 @@ const TOURS = [
       {
         target: 'beranda-statistik',
         title: 'Ringkasan Latihan',
-        description: 'Pantau jumlah sesi selesai, skenario yang sudah dicoba, total durasi, dan kelas aktifmu.',
+        description: 'Pantau jumlah sesi selesai, skenario yang sudah dicoba, total durasi, dan kelas aktif.',
       },
       {
         target: 'beranda-agenda',
@@ -25,17 +25,32 @@ const TOURS = [
       {
         target: 'beranda-kelas',
         title: 'Kegiatan Kelas',
-        description: 'Daftar latihan praktikum dari kelas yang kamu ikuti beserta tenggat dan akses cepat ke briefing.',
+        description: 'Daftar latihan dari kelas yang diikuti beserta tenggat dan akses cepat ke briefing.',
       },
       {
         target: 'beranda-riwayat',
         title: 'Riwayat Terakhir',
-        description: 'Akses langsung tiga sesi terakhirmu untuk meninjau hasil evaluasi otomatis.',
+        description: 'Akses langsung tiga sesi terakhir untuk meninjau hasil evaluasi otomatis.',
+      },
+      {
+        target: 'nav-latihan-mandiri',
+        title: 'Menu Latihan Mandiri',
+        description: 'Ingin berlatih kapan saja? Buka menu ini untuk memilih skenario dari katalog umum.',
+      },
+      {
+        target: 'nav-kelas-saya',
+        title: 'Menu Kelas',
+        description: 'Latihan dari dosen ada di sini, lengkap dengan tenggatnya. Buka kelas lalu pilih latihan yang ditetapkan.',
+      },
+      {
+        target: 'nav-riwayat',
+        title: 'Menu Riwayat',
+        description: 'Hasil evaluasi, transkrip, dan tombol untuk melanjutkan atau mengulang sesi ada di menu ini.',
       },
       {
         target: 'nav-panduan-miti',
         title: 'Menu Panduan di Sidebar',
-        description: 'Kamu juga bisa membuka halaman Panduan MITI kapan saja dari bagian bawah menu samping.',
+        description: 'Halaman Panduan MITI juga bisa dibuka kapan saja dari bagian bawah menu samping.',
       },
     ],
   },
@@ -44,6 +59,11 @@ const TOURS = [
     label: 'Latihan Mandiri',
     steps: [
       {
+        target: 'nav-latihan-mandiri',
+        title: 'Menu Latihan Mandiri',
+        description: 'Halaman ini selalu bisa dibuka lewat menu Latihan Mandiri di sidebar.',
+      },
+      {
         target: 'katalog-header',
         title: 'Latihan Mandiri',
         description: 'Pilih skenario bebas untuk berlatih kapan saja. Hasil latihan mandiri bersifat privat dan bukan nilai akhir.',
@@ -51,7 +71,7 @@ const TOURS = [
       {
         target: 'katalog-filter',
         title: 'Cari & Saring Skenario',
-        description: 'Temukan kasus berdasarkan judul, nama klien, atau status apakah sudah pernah kamu coba.',
+        description: 'Temukan kasus berdasarkan judul, nama klien, atau status apakah sudah pernah dicoba.',
       },
       {
         target: 'katalog-daftar',
@@ -88,7 +108,7 @@ const TOURS = [
       {
         target: 'sim-input',
         title: 'Bicara atau Ketik',
-        description: 'Tekan mikrofon untuk bicara (satu rekaman = satu giliran) atau ketik respons di kolom ini, lalu kirim.',
+        description: 'Ketik respons lalu kirim, atau tekan mikrofon untuk bicara (satu rekaman = satu giliran). Saat merekam: ✕ membatalkan, ■ menyelesaikan dan memasukkan teksnya ke kolom untuk diperiksa, tombol kirim langsung mengirim suara.',
       },
       {
         target: 'sim-info',
@@ -98,7 +118,7 @@ const TOURS = [
       {
         target: 'sim-kamera',
         title: 'Kamera',
-        description: 'Kamera hanya dipakai untuk mengamati ekspresi wajahmu sebagai bahan evaluasi. Kamu boleh mematikannya.',
+        description: 'Kamera hanya dipakai untuk mengamati ekspresi wajah sebagai bahan evaluasi. Kamera boleh dimatikan.',
       },
       {
         target: 'sim-transkrip',
@@ -119,11 +139,16 @@ const TOURS = [
   },
   {
     match: (path) => path === '/kelas-saya',
-    label: 'Kelas Saya',
+    label: 'Kelas',
     steps: [
       {
+        target: 'nav-kelas-saya',
+        title: 'Menu Kelas',
+        description: 'Latihan dari dosen ada di menu Kelas pada sidebar.',
+      },
+      {
         target: 'kelas-ringkasan',
-        title: 'Ringkasan Kelas Praktikum',
+        title: 'Ringkasan Kelas',
         description: 'Lihat jumlah kelas aktif, progres latihan yang selesai, dan tenggat pengumpulan terdekat.',
       },
       {
@@ -150,7 +175,7 @@ const TOURS = [
       {
         target: 'detail-kelas-ringkasan',
         title: 'Progres & Tenggat',
-        description: 'Pantau jumlah latihan yang sudah diselesaikan, tenggat terdekat, dan total percobaanmu di kelas ini.',
+        description: 'Pantau jumlah latihan yang sudah diselesaikan, tenggat terdekat, dan total percobaan di kelas ini.',
       },
       {
         target: 'detail-kelas-daftar',
@@ -164,9 +189,14 @@ const TOURS = [
     label: 'Riwayat',
     steps: [
       {
+        target: 'nav-riwayat',
+        title: 'Menu Riwayat',
+        description: 'Semua sesi latihan, mandiri maupun kelas, ada di menu Riwayat pada sidebar.',
+      },
+      {
         target: 'riwayat-statistik',
         title: 'Statistik Sesi',
-        description: 'Ringkasan total sesi yang tercatat, selesai, sudah dievaluasi, serta akumulasi waktu latihanmu.',
+        description: 'Ringkasan total sesi yang tercatat, selesai, sudah dievaluasi, serta akumulasi waktu latihan.',
       },
       {
         target: 'riwayat-filter',
@@ -207,6 +237,16 @@ const TOURS = [
         description: 'Daftar sesi mahasiswa yang sudah selesai namun belum ditandai tinjauannya. Klik untuk langsung memeriksa hasil sesi.',
       },
       {
+        target: 'nav-dosen-kelas',
+        title: 'Menu Kelas',
+        description: 'Untuk menugaskan latihan, mengatur tenggat, dan memantau progres mahasiswa, buka menu Kelas.',
+      },
+      {
+        target: 'nav-dosen-skenario',
+        title: 'Menu Skenario',
+        description: 'Untuk membuat atau mengubah skenario klien virtual, buka menu Skenario.',
+      },
+      {
         target: 'nav-panduan-miti',
         title: 'Menu Panduan di Sidebar',
         description: 'Halaman Panduan MITI selalu bisa dibuka kapan saja dari bagian bawah menu samping.',
@@ -217,6 +257,11 @@ const TOURS = [
     match: (path) => path === '/dosen/kelas',
     label: 'Kelas Dosen',
     steps: [
+      {
+        target: 'nav-dosen-kelas',
+        title: 'Menu Kelas',
+        description: 'Daftar kelas yang diampu selalu bisa dibuka dari menu Kelas.',
+      },
       {
         target: 'dosen-kelas-ringkasan',
         title: 'Ringkasan Seluruh Kelas',
@@ -251,7 +296,7 @@ const TOURS = [
       {
         target: 'dosen-detail-isi',
         title: 'Kelola Penugasan',
-        description: 'Tambahkan skenario latihan ke kelas, atur tenggat dan kunci pengumpulan, atau buka hasil per mahasiswa.',
+        description: 'Tambahkan skenario latihan ke kelas, atur tenggat, kunci pengumpulan, batas percobaan, dan jumlah sesi per percobaan, atau buka hasil per mahasiswa.',
       },
     ],
   },
@@ -267,7 +312,7 @@ const TOURS = [
       {
         target: 'dosen-aktivitas-daftar',
         title: 'Status & Tinjauan Mahasiswa',
-        description: 'Cari atau saring mahasiswa berdasarkan status tinjauan, lihat skor R:Q dan %CR, lalu buka sesi untuk memberi catatan.',
+        description: 'Cari atau saring mahasiswa. Klik nama mahasiswa untuk melihat percobaan dan sesinya, lengkap dengan skor R:Q, %CR, dan nilai, lalu buka sesi untuk memberi nilai dan catatan. Bila tenggat sudah lewat atau seluruh percobaan mahasiswa terpakai (misalnya sesinya terus gagal karena gangguan internet), tombol Atur khusus muncul untuk memberi tenggat atau batas percobaan khusus.',
       },
     ],
   },
@@ -276,9 +321,14 @@ const TOURS = [
     label: 'Skenario',
     steps: [
       {
+        target: 'nav-dosen-skenario',
+        title: 'Menu Skenario',
+        description: 'Skenario buatan sendiri ada di menu Skenario pada sidebar.',
+      },
+      {
         target: 'dosen-skenario-header',
         title: 'Skenario Buatan Sendiri',
-        description: 'Kelola skenario klien virtual milikmu atau tekan Buat skenario untuk merancang kasus baru.',
+        description: 'Kelola skenario klien virtual buatan sendiri atau tekan Buat skenario untuk merancang kasus baru.',
       },
       {
         target: 'dosen-skenario-daftar',
@@ -315,6 +365,16 @@ const TOURS = [
     label: 'Pengguna',
     steps: [
       {
+        target: 'nav-pengguna',
+        title: 'Menu Pengguna',
+        description: 'Kelola akun mahasiswa dan dosen lewat menu Pengguna.',
+      },
+      {
+        target: 'nav-kelas',
+        title: 'Menu Kelas',
+        description: 'Untuk membuat kelas dan mengatur anggotanya, buka menu Kelas.',
+      },
+      {
         target: 'admin-pengguna-header',
         title: 'Kelola Akun Pengguna',
         description: 'Buat akun mahasiswa atau dosen baru lewat tombol Tambah; sistem akan menghasilkan tautan aktivasi satu kali.',
@@ -336,9 +396,14 @@ const TOURS = [
     label: 'Kelas Admin',
     steps: [
       {
+        target: 'nav-kelas',
+        title: 'Menu Kelas',
+        description: 'Halaman ini selalu bisa dibuka lewat menu Kelas pada sidebar.',
+      },
+      {
         target: 'admin-kelas-header',
         title: 'Manajemen Kelas',
-        description: 'Tambahkan kelas praktikum baru atau klik baris kelas untuk mengatur anggota dosen dan mahasiswanya.',
+        description: 'Tambahkan kelas baru atau klik baris kelas untuk mengatur anggota dosen dan mahasiswanya.',
       },
       {
         target: 'admin-kelas-ringkasan',
@@ -390,6 +455,16 @@ const TOURS = [
         description: 'Lihat informasi klien, target perubahan, durasi sesi, serta panel tinjauan dosen atau aksi lanjutan.',
       },
       {
+        target: 'evaluasi-penilaian',
+        title: 'Beri Nilai Sesi',
+        description: 'Isi nilai 0 sampai 100 (wajib) dan catatan (opsional), lalu simpan. Mahasiswa melihat keduanya. Satu dosen hanya menilai satu sesi per mahasiswa untuk satu tugas.',
+      },
+      {
+        target: 'evaluasi-nilai-dosen',
+        title: 'Nilai dan Catatan Dosen',
+        description: 'Nilai dan catatan dari dosen untuk sesi ini; kartunya kosong sampai dosen menilai. Bila lebih dari satu dosen menilai, ditampilkan rata-rata beserta rincian tiap dosen.',
+      },
+      {
         target: 'evaluasi-tabs',
         title: 'Navigasi Hasil Evaluasi',
         description: 'Pindah antar tab untuk melihat Ringkasan skor, Detail kode MITI, Proses MI, Suara & wajah, hingga Transkrip lengkap.',
@@ -439,7 +514,7 @@ const TOURS = [
       {
         target: 'profil-kelas',
         title: 'Kelas Terhubung',
-        description: 'Daftar kelas praktikum yang terhubung dengan akunmu.',
+        description: 'Daftar kelas yang terhubung dengan akun.',
       },
     ],
   },
