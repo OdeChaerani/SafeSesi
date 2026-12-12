@@ -6,7 +6,7 @@ import { avatarThumb } from '../../components/simulation/avatarModels'
 import { login } from '../../services/auth'
 
 // girl2 tidak dipakai: potretnya mirip girl1.
-const CLIENT_AVATARS = ['girl1.glb', 'woman1.glb', 'girl3.glb', 'girl_default.glb']
+const CLIENT_AVATARS = ['girl1.glb', 'woman1.glb', 'girl3.glb', 'man1.glb']
 
 export default function LoginPage({ onLoginSuccess }) {
   const [isLoading, setIsLoading] = useState(false)
