@@ -73,15 +73,19 @@ async def fetch_public_scenarios(
     """
     args: list[Any] = [student_id]
     class_join = ""
-    due_cols = "NULL AS due_at, false AS lock_after_due"  # tenggat hanya ada pada skenario kelas; tanpa cast agar SQL tetap jalan di SQLite (tes)
+    due_cols = "NULL AS due_at, false AS lock_after_due, NULL AS max_attempts, NULL AS required_sessions"  # tenggat hanya ada pada skenario kelas; tanpa cast agar SQL tetap jalan di SQLite (tes)
     due_group = ""
     session_scope = "se.class_id IS NULL"
     conditions = ["sc.deleted_at IS NULL"]
     if class_id is not None:
         args.append(class_id)
-        class_join = f"JOIN class_scenarios cs ON cs.scenario_id = sc.id AND cs.class_id = ${len(args)}"
-        due_cols = "cs.due_at, cs.lock_after_due"
-        due_group = ", cs.due_at, cs.lock_after_due"
+        # Pengaturan khusus dosen untuk mahasiswa ini (bila ada) menggantikan tenggat dan batas percobaan kelas.
+        class_join = (
+            f"JOIN class_scenarios cs ON cs.scenario_id = sc.id AND cs.class_id = ${len(args)} "
+            "LEFT JOIN class_scenario_overrides o ON o.class_id = cs.class_id AND o.scenario_id = cs.scenario_id AND o.student_id = $1"
+        )
+        due_cols = "COALESCE(o.due_at, cs.due_at) AS due_at, cs.lock_after_due, COALESCE(o.max_attempts, cs.max_attempts) AS max_attempts, cs.required_sessions"
+        due_group = ", o.due_at, o.max_attempts, cs.due_at, cs.lock_after_due, cs.max_attempts, cs.required_sessions"
         session_scope = f"se.class_id = ${len(args)}"
     if catalog_only:
         conditions.append("sc.visibility = 'catalog'")
@@ -103,6 +107,8 @@ async def fetch_public_scenarios(
             c.initial_summary,
             COUNT(se.id) FILTER (WHERE {counted_attempt('se')}) AS total_attempts,
             COUNT(se.id) FILTER (WHERE {counted_completed('se')}) AS completed_attempts,
+            -- percobaan = sesi pertama (tanpa induk) yang punya giliran; sesi lanjutan tidak menambah hitungan
+            COUNT(se.id) FILTER (WHERE se.parent_session_id IS NULL AND {counted_attempt('se')}) AS attempts_used,
             CASE WHEN COUNT(se.id) FILTER (WHERE {counted_attempt('se')}) > 0 THEN 'attempted' ELSE 'unattempted' END AS attempt_status,
             MAX(se.id) FILTER (WHERE {counted_completed('se')}) AS last_completed_session_id,
             MAX(se.id) FILTER (WHERE se.status = 'in_progress') AS active_session_id,
@@ -185,17 +191,43 @@ async def validate_class_access(
     return row is not None
 
 
-async def is_class_scenario_locked(conn: asyncpg.Connection, scenario_id: int, class_id: int) -> bool:
-    """True bila tenggat latihan kelas sudah lewat dan dosen mengunci pengerjaan setelah tenggat."""
+async def is_class_scenario_locked(conn: asyncpg.Connection, scenario_id: int, class_id: int, student_id: int) -> bool:
+    """True bila tenggat latihan kelas (atau tenggat khusus mahasiswa ini) sudah lewat dan dosen mengunci pengerjaan."""
     return bool(
         await conn.fetchval(
             """
             SELECT EXISTS (
-                SELECT 1 FROM class_scenarios
-                WHERE scenario_id = $1 AND class_id = $2 AND lock_after_due AND due_at < now()
+                SELECT 1 FROM class_scenarios cs
+                LEFT JOIN class_scenario_overrides o ON o.class_id = cs.class_id AND o.scenario_id = cs.scenario_id AND o.student_id = $3
+                WHERE cs.scenario_id = $1 AND cs.class_id = $2 AND cs.lock_after_due AND COALESCE(o.due_at, cs.due_at) < now()
             )
             """,
             scenario_id,
             class_id,
+            student_id,
+        )
+    )
+
+
+async def class_attempts_exhausted(conn: asyncpg.Connection, scenario_id: int, class_id: int, student_id: int) -> bool:
+    """True bila mahasiswa sudah memakai semua percobaan yang diizinkan dosen pada latihan kelas ini.
+
+    Percobaan = sesi pertama (tanpa induk) yang punya giliran; sesi lanjutan memakai percobaan yang sama.
+    """
+    return bool(
+        await conn.fetchval(
+            f"""
+            SELECT COALESCE(o.max_attempts, cs.max_attempts) <= (
+                SELECT count(*) FROM sessions se
+                WHERE se.class_id = cs.class_id AND se.scenario_id = cs.scenario_id AND se.student_id = $3
+                  AND se.parent_session_id IS NULL AND {active_session('se')} AND {counted_attempt('se')}
+            )
+            FROM class_scenarios cs
+            LEFT JOIN class_scenario_overrides o ON o.class_id = cs.class_id AND o.scenario_id = cs.scenario_id AND o.student_id = $3
+            WHERE cs.scenario_id = $1 AND cs.class_id = $2
+            """,
+            scenario_id,
+            class_id,
+            student_id,
         )
     )

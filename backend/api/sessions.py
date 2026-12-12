@@ -23,6 +23,7 @@ from repositories.client_state import get_latest_client_state, save_client_state
 from repositories.scenarios import (
     build_scenario_snapshot,
     get_scenario_by_id,
+    class_attempts_exhausted,
     is_class_scenario_locked,
     validate_class_access,
 )
@@ -127,7 +128,7 @@ async def _load_source_session(
     if not session:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesi sebelumnya tidak ditemukan.")
     if session["student_id"] != user["id"]:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"{label} harus milik Anda sendiri.")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"{label} bukan milik akun ini.")
     session = await ensure_session_live(conn, session)
     if session["scenario_id"] != scenario_id:
         raise HTTPException(
@@ -206,12 +207,21 @@ async def create_new_session(
         elif not await validate_class_access(conn, payload.scenario_id, class_id, user["id"]):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Anda tidak memiliki izin untuk mengakses skenario pada kelas ini.",
+                detail="Tidak ada izin untuk mengakses skenario pada kelas ini.",
             )
-        elif await is_class_scenario_locked(conn, payload.scenario_id, class_id):
+        elif await is_class_scenario_locked(conn, payload.scenario_id, class_id, user["id"]):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Tenggat latihan ini sudah lewat dan dosen mengunci pengerjaannya.",
+            )
+        # Sesi lanjutan memakai percobaan yang sudah ada, jadi hanya percobaan baru yang dibatasi.
+        # shortcut: dua permintaan mulai yang tepat bersamaan bisa melewati batas satu kali; kunci baris class_scenarios bila perlu.
+        if class_id is not None and payload.mode != "continue" and await class_attempts_exhausted(
+            conn, payload.scenario_id, class_id, user["id"]
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Batas percobaan latihan ini sudah habis. Hubungi dosen bila perlu kesempatan tambahan.",
             )
 
         # 2. Snapshot skenario. Sesi lanjutan memakai snapshot sesi induk (versi skenario saat sesi
@@ -525,7 +535,7 @@ async def send_counselor_turn(
             logger.error("Giliran sesi #%s gagal di LLM: %s", session_id, exc)  # detail teknis hanya di log
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Klien virtual sedang tidak bisa menjawab. Pesanmu belum terkirim, coba kirim ulang sebentar lagi.",
+                detail="Klien virtual sedang tidak bisa menjawab. Pesan belum terkirim, coba kirim ulang sebentar lagi.",
             ) from exc
 
 

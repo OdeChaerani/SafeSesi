@@ -1,4 +1,4 @@
-"""Area dosen: tinjauan (tag + catatan per dosen), akses, daftar sesi, dan progres kelas. DB di-mock."""
+"""Area dosen: tinjauan (nilai 0-100 + catatan per dosen), akses, daftar sesi, dan progres kelas. DB di-mock."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -12,7 +12,7 @@ from api.deps import require_role
 from api.lecturer import class_detail
 from api.reviews import get_reviews, put_review, remove_review
 from repositories.lecturer import get_class_progress, list_review_sessions
-from repositories.reviews import delete_review, upsert_review
+from repositories.reviews import delete_review, find_other_graded_session, upsert_review
 from schemas.lecturer import ReviewRequest
 from tests.base import BaseTestCase
 
@@ -24,8 +24,8 @@ def class_session(**kw: Any) -> dict[str, Any]:
     return {"id": 5, "student_id": STUDENT, "class_id": 3, "status": "completed", **kw}
 
 
-def row(reviewer_id: int, note: str | None) -> dict[str, Any]:
-    return {"reviewer_id": reviewer_id, "reviewer_name": f"Dosen {reviewer_id}", "note": note, "reviewed_at": NOW, "updated_at": NOW}
+def row(reviewer_id: int, note: str | None, score: int = 80) -> dict[str, Any]:
+    return {"reviewer_id": reviewer_id, "reviewer_name": f"Dosen {reviewer_id}", "score": score, "note": note, "reviewed_at": NOW, "updated_at": NOW}
 
 
 class TestReviewEndpoints(BaseTestCase):
@@ -33,20 +33,22 @@ class TestReviewEndpoints(BaseTestCase):
         self.conn = self.create_mock_connection()
         self.lecturer = self.get_sample_user(user_id=LECTURER, role="lecturer")
         self.student = self.get_sample_user(user_id=STUDENT)
-        self.upsert = AsyncMock()
+        self.upsert = AsyncMock(return_value=True)
         self.delete = AsyncMock(return_value=True)
+        self.elsewhere = AsyncMock(return_value=None)
 
     def call(self, coro_factory, *, session: dict[str, Any] | None = None, manages: bool = True, rows=()):
         with patch("api.reviews.get_session_by_id", AsyncMock(return_value=session or class_session())), \
              patch("api.deps.lecturer_manages_session", AsyncMock(return_value=manages)), \
              patch("api.reviews.list_reviews", AsyncMock(return_value=list(rows))), \
              patch("api.reviews.get_session_student", AsyncMock(return_value={"name": "M", "npm": "1", "class_name": "K"})), \
+             patch("api.reviews.find_other_graded_session", self.elsewhere), \
              patch("api.reviews.upsert_review", self.upsert), \
              patch("api.reviews.delete_review", self.delete):
             return self.run_async(coro_factory())
 
-    def put(self, user=None, note: str | None = "Bagus", **kw: Any):
-        return self.call(lambda: put_review(5, ReviewRequest(note=note), user=user or self.lecturer, conn=self.conn), **kw)
+    def put(self, user=None, note: str | None = "Bagus", score: int = 80, **kw: Any):
+        return self.call(lambda: put_review(5, ReviewRequest(note=note, score=score), user=user or self.lecturer, conn=self.conn), **kw)
 
     def assert_status(self, code: int, fn) -> None:
         with self.assertRaises(HTTPException) as ctx:
@@ -54,8 +56,12 @@ class TestReviewEndpoints(BaseTestCase):
         self.assertEqual(ctx.exception.status_code, code)
 
     def test_class_lecturer_marks_without_requiring_evaluation(self):
-        self.put(note=None)  # tidak ada pemeriksaan evaluasi sama sekali
-        self.upsert.assert_awaited_once_with(self.conn, 5, LECTURER, None)
+        self.put(note=None, score=75)  # catatan opsional; tidak ada pemeriksaan evaluasi sama sekali
+        self.upsert.assert_awaited_once_with(self.conn, 5, LECTURER, None, 75)
+
+    def test_second_graded_session_of_same_task_is_refused_with_409(self):
+        self.upsert.return_value = False  # dosen ini sudah menilai sesi lain dari tugas yang sama
+        self.assert_status(409, lambda: self.put())
 
     def test_marking_refused_for_outsiders_independent_and_unfinished_sessions(self):
         self.assert_status(403, lambda: self.put(manages=False))
@@ -74,35 +80,72 @@ class TestReviewEndpoints(BaseTestCase):
         self.delete.return_value = False
         self.assert_status(404, lambda: self.call(lambda: remove_review(5, user=self.lecturer, conn=self.conn)))
 
-    def test_student_sees_only_filled_notes_of_own_session(self):
-        rows = [row(LECTURER, "Catatan A"), row(COLLEAGUE, None)]
+    def test_student_sees_scores_and_notes_of_own_session_with_average(self):
+        rows = [row(LECTURER, "Catatan A", 90), row(COLLEAGUE, None, 71)]
         res = self.call(lambda: get_reviews(5, user=self.student, conn=self.conn), rows=rows)
-        self.assertEqual([r["reviewer_id"] for r in res["reviews"]], [LECTURER])
+        self.assertEqual([(r["reviewer_id"], r["score"]) for r in res["reviews"]], [(LECTURER, 90), (COLLEAGUE, 71)])
+        self.assertEqual(res["score_average"], 80.5)
         self.assertNotIn("student", res)
+        self.assertNotIn("graded_elsewhere", res)
         other = self.get_sample_user(user_id=99)
         self.assert_status(403, lambda: self.call(lambda: get_reviews(5, user=other, conn=self.conn), rows=rows))
+
+    def test_no_reviews_means_no_average(self):
+        res = self.call(lambda: get_reviews(5, user=self.student, conn=self.conn), rows=[])
+        self.assertEqual((res["reviews"], res["score_average"]), ([], None))
 
     def test_lecturer_sees_all_rows_with_own_marked(self):
         res = self.call(lambda: get_reviews(5, user=self.lecturer, conn=self.conn), rows=[row(LECTURER, None), row(COLLEAGUE, "x")])
         self.assertEqual([r["is_mine"] for r in res["reviews"]], [True, False])
 
+    def test_lecturer_is_told_which_other_session_of_the_task_is_graded(self):
+        self.elsewhere.return_value = {"session_id": 4, "score": 85}
+        res = self.call(lambda: get_reviews(5, user=self.lecturer, conn=self.conn), rows=[])
+        self.assertEqual(res["graded_elsewhere"], {"session_id": 4, "score": 85})
+        self.elsewhere.assert_awaited_once_with(self.conn, 5, LECTURER)
+
     def test_note_trimmed_blank_is_null_and_limit_enforced(self):
-        self.assertIsNone(ReviewRequest(note="   ").note)
-        self.assertEqual(ReviewRequest(note="  a  ").note, "a")
-        self.assertEqual(len(ReviewRequest(note="x" * 2000).note), 2000)
+        self.assertIsNone(ReviewRequest(score=1, note="   ").note)
+        self.assertEqual(ReviewRequest(score=1, note="  a  ").note, "a")
+        self.assertEqual(len(ReviewRequest(score=1, note="x" * 2000).note), 2000)
         with self.assertRaises(ValidationError):
-            ReviewRequest(note="x" * 2001)
+            ReviewRequest(score=1, note="x" * 2001)
+
+    def test_score_is_required_and_within_0_to_100(self):
+        for ok in (0, 100, 57):
+            self.assertEqual(ReviewRequest(score=ok).score, ok)
+        for bad in (-1, 101):
+            with self.assertRaises(ValidationError):
+                ReviewRequest(score=bad)
+        with self.assertRaises(ValidationError):
+            ReviewRequest(note="tanpa nilai")
+        with self.assertRaises(ValidationError):
+            ReviewRequest(score=None)
 
 
 class TestReviewQueries(BaseTestCase):
     def setUp(self):
         self.conn = self.create_mock_connection()
 
-    def test_upsert_is_per_lecturer_and_keeps_reviewed_at(self):
-        self.run_async(upsert_review(self.conn, 5, LECTURER, "x"))
-        sql = self.conn.execute.call_args.args[0]
-        self.assertIn("ON CONFLICT (session_id, reviewer_id) DO UPDATE SET note", sql)
+    def test_upsert_is_per_lecturer_keeps_reviewed_at_and_blocks_second_graded_session_of_task(self):
+        self.conn.fetchval.return_value = 1
+        self.assertTrue(self.run_async(upsert_review(self.conn, 5, LECTURER, "x", 80)))
+        sql = self.conn.fetchval.call_args.args[0]
+        self.assertIn("ON CONFLICT (session_id, reviewer_id) DO UPDATE SET note = EXCLUDED.note, score = EXCLUDED.score", sql)
         self.assertNotIn("reviewed_at", sql)
+        self.assertIn("WHERE NOT EXISTS", sql)  # sesi lain dari mahasiswa+kelas+skenario yang sama
+        for column in ("student_id", "class_id", "scenario_id"):
+            self.assertIn(f"s.{column} = cur.{column}", sql)
+        self.assertEqual(self.conn.fetchval.call_args.args[1:], (5, LECTURER, "x", 80))
+
+    def test_upsert_returns_false_when_another_session_of_the_task_is_graded(self):
+        self.conn.fetchval.return_value = None
+        self.assertFalse(self.run_async(upsert_review(self.conn, 5, LECTURER, None, 80)))
+
+    def test_other_graded_session_is_scoped_to_this_reviewer(self):
+        self.conn.fetchrow.return_value = {"session_id": 4, "score": 85}
+        self.assertEqual(self.run_async(find_other_graded_session(self.conn, 5, LECTURER)), {"session_id": 4, "score": 85})
+        self.assertIn("r.reviewer_id = $2 AND r.session_id <> $1", self.conn.fetchrow.call_args.args[0])
 
     def test_delete_is_scoped_to_reviewer(self):
         self.conn.fetchval.return_value = None

@@ -27,11 +27,14 @@ LIST_ASSIGNABLE_SQL = f"""
 # FOR SHARE: skenario tidak bisa dihapus di tengah penugasan (hapus memakai FOR UPDATE).
 LOCK_ASSIGNABLE_SQL = f"SELECT sc.id FROM scenarios sc WHERE sc.id = $2 AND {_ASSIGNABLE} FOR SHARE"
 INSERT_SQL = """
-    INSERT INTO class_scenarios (class_id, scenario_id, assigned_by, due_at, lock_after_due)
-    VALUES ($1, $2, $3, $4, $5)
+    INSERT INTO class_scenarios (class_id, scenario_id, assigned_by, due_at, lock_after_due, max_attempts, required_sessions)
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
 """
 GET_SQL = "SELECT due_at FROM class_scenarios WHERE class_id = $1 AND scenario_id = $2 FOR UPDATE"
-UPDATE_SQL = "UPDATE class_scenarios SET due_at = $3, lock_after_due = $4 WHERE class_id = $1 AND scenario_id = $2"
+UPDATE_SQL = """
+    UPDATE class_scenarios SET due_at = $3, lock_after_due = $4, max_attempts = $5, required_sessions = $6
+    WHERE class_id = $1 AND scenario_id = $2
+"""
 HAS_SESSIONS_SQL = f"""
     SELECT EXISTS (SELECT 1 FROM sessions se
                    WHERE se.class_id = $1 AND se.scenario_id = $2 AND {active_session('se')})
@@ -49,9 +52,9 @@ async def lock_assignable(conn: asyncpg.Connection, lecturer_id: int, scenario_i
 
 async def add_assignment(
     conn: asyncpg.Connection, class_id: int, scenario_id: int, lecturer_id: int,
-    due_at: datetime | None, lock_after_due: bool,
+    due_at: datetime | None, lock_after_due: bool, max_attempts: int, required_sessions: int,
 ) -> None:
-    await conn.execute(INSERT_SQL, class_id, scenario_id, lecturer_id, due_at, lock_after_due)
+    await conn.execute(INSERT_SQL, class_id, scenario_id, lecturer_id, due_at, lock_after_due, max_attempts, required_sessions)
 
 
 async def lock_assignment(conn: asyncpg.Connection, class_id: int, scenario_id: int) -> dict[str, Any] | None:
@@ -60,9 +63,10 @@ async def lock_assignment(conn: asyncpg.Connection, class_id: int, scenario_id: 
 
 
 async def update_assignment(
-    conn: asyncpg.Connection, class_id: int, scenario_id: int, due_at: datetime | None, lock_after_due: bool
+    conn: asyncpg.Connection, class_id: int, scenario_id: int, due_at: datetime | None, lock_after_due: bool,
+    max_attempts: int, required_sessions: int,
 ) -> None:
-    await conn.execute(UPDATE_SQL, class_id, scenario_id, due_at, lock_after_due)
+    await conn.execute(UPDATE_SQL, class_id, scenario_id, due_at, lock_after_due, max_attempts, required_sessions)
 
 
 async def has_class_sessions(conn: asyncpg.Connection, class_id: int, scenario_id: int) -> bool:

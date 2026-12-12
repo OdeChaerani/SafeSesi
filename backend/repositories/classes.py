@@ -43,9 +43,10 @@ async def list_user_classes(conn: asyncpg.Connection, user_id: int) -> list[dict
                                   AND se.student_id = $1 AND {active_session('se')} AND {counted_completed('se')}
                  WHERE cs.class_id = cl.id) AS completed_count,
                -- Tenggat terdekat yang belum lewat, dari latihan yang belum diselesaikan pengguna ini.
-               (SELECT min(cs.due_at) FROM class_scenarios cs
+               (SELECT min(COALESCE(o.due_at, cs.due_at)) FROM class_scenarios cs
                   JOIN scenarios sc ON sc.id = cs.scenario_id AND sc.deleted_at IS NULL
-                 WHERE cs.class_id = cl.id AND cs.due_at > now()
+                  LEFT JOIN class_scenario_overrides o ON o.class_id = cs.class_id AND o.scenario_id = cs.scenario_id AND o.student_id = $1
+                 WHERE cs.class_id = cl.id AND COALESCE(o.due_at, cs.due_at) > now()
                    AND NOT EXISTS (SELECT 1 FROM sessions se
                                     WHERE se.scenario_id = cs.scenario_id AND se.class_id = cs.class_id
                                       AND se.student_id = $1 AND {active_session('se')} AND {counted_completed('se')})) AS next_due_at
