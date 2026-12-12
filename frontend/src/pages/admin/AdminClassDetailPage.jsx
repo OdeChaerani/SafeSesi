@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import MemberPicker from '../../components/admin/MemberPicker'
+import { ErrorState } from '../../components/dashboard/SectionState'
 import Button from '../../components/ui/Button'
 import { useToasts } from '../../hooks/useToasts'
 import {
@@ -25,14 +26,17 @@ const TABS = [
 
 function ClassDetail({ cls, onChanged, addToast }) {
   const [members, setMembers] = useState(null)
+  const [membersError, setMembersError] = useState(null)
   const [tab, setTab] = useState('anggota')
   const [isEditOpen, setIsEditOpen] = useState(false)
 
   const fail = useCallback((message) => addToast('error', message), [addToast])
 
   const loadMembers = useCallback(() => {
-    listClassMembers(cls.id).then(setMembers).catch((err) => fail(err.message))
-  }, [cls.id, fail])
+    listClassMembers(cls.id)
+      .then((list) => { setMembers(list); setMembersError(null) })
+      .catch((err) => setMembersError(err.message))
+  }, [cls.id])
 
   useEffect(() => {
     loadMembers()
@@ -42,6 +46,11 @@ function ClassDetail({ cls, onChanged, addToast }) {
     if (message) addToast('success', message)
     loadMembers()
     onChanged()
+  }
+
+  const added = (n, noun) => {
+    if (n === 0) addToast('warning', `Semua ${noun} yang dimasukkan sudah menjadi anggota kelas.`)
+    else changed(`${n} ${noun} dimasukkan.`)
   }
 
   const toggleActive = async () => {
@@ -100,7 +109,9 @@ function ClassDetail({ cls, onChanged, addToast }) {
       <Panel round="2xl" data-tour="admin-detail-isi" className="overflow-hidden">
       {(tab === 'anggota' || !cls.active) && (
         <div role="tabpanel">
-          {members === null ? (
+          {membersError ? (
+            <div className="p-3"><ErrorState message={`Anggota belum bisa dimuat. ${membersError}`} onRetry={loadMembers} /></div>
+          ) : members === null ? (
             <p className="p-3 text-xs text-slate-600">Memuat anggota...</p>
           ) : members.length === 0 ? (
             <p className="p-6 text-center text-xs text-slate-600">Belum ada anggota. Buka tab Tambah mahasiswa atau Tambah dosen.</p>
@@ -135,10 +146,10 @@ function ClassDetail({ cls, onChanged, addToast }) {
       )}
 
       {cls.active && tab === 'mahasiswa' && (
-        <div role="tabpanel"><MemberPicker classId={cls.id} role="student" memberIds={memberIds} onAdded={(n, noun) => changed(`${n} ${noun} dimasukkan.`)} onError={fail} /></div>
+        <div role="tabpanel"><MemberPicker classId={cls.id} role="student" memberIds={memberIds} onAdded={added} onError={fail} /></div>
       )}
       {cls.active && tab === 'dosen' && (
-        <div role="tabpanel"><MemberPicker classId={cls.id} role="lecturer" memberIds={memberIds} onAdded={(n, noun) => changed(`${n} ${noun} dimasukkan.`)} onError={fail} /></div>
+        <div role="tabpanel"><MemberPicker classId={cls.id} role="lecturer" memberIds={memberIds} onAdded={added} onError={fail} /></div>
       )}
       </Panel>
       {isEditOpen && (

@@ -68,6 +68,7 @@ function SessionPage({ sessionId, isLecturer }) {
   const loadReviews = useCallback(() => getReviews(sessionId), [sessionId])
   const reviews = useRequest(loadReviews)
   const { addToast } = useToasts()
+  const wasRunning = useRef(false)
   const [evaluation, setEvaluation] = useState(null)
   const [notFound, setNotFound] = useState(false)
   const [evaluationError, setEvaluationError] = useState(null)
@@ -104,6 +105,9 @@ function SessionPage({ sessionId, isLecturer }) {
     () =>
       getEvaluation(sessionId)
         .then((data) => {
+          // Hanya saat hasil baru muncul setelah ditunggu; membuka evaluasi lama tidak memicu toast.
+          if (wasRunning.current && data.status === 'completed') addToast('success', 'Evaluasi selesai.')
+          wasRunning.current = data.status === 'running'
           setEvaluation(data)
           setNotFound(false)
           setEvaluationError(null)
@@ -113,7 +117,7 @@ function SessionPage({ sessionId, isLecturer }) {
           if (err.status === 404 && err.message.startsWith('Evaluasi')) setNotFound(true)
           else setEvaluationError(err.message)
         }),
-    [sessionId],
+    [sessionId, addToast],
   )
 
   useEffect(() => {
@@ -134,7 +138,11 @@ function SessionPage({ sessionId, isLecturer }) {
       setNotFound(false)
       // POST hanya mengirim status; detail hasil selalu diambil lewat GET.
       if (started.status === 'completed') await loadEvaluation()
-      else setEvaluation(started)
+      else {
+        setEvaluation(started)
+        wasRunning.current = started.status === 'running'
+        addToast('warning', 'Evaluasi sedang diproses.')
+      }
     } catch (err) {
       setEvaluationError(err.message)
       addToast('error', `Evaluasi gagal dijalankan. ${err.message}`)

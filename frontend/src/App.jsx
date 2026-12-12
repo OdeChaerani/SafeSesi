@@ -91,6 +91,17 @@ function AppRoutes() {
     }
   }, [navigate, addToast])
 
+  useEffect(() => {
+    const lost = () => addToast('warning', 'Koneksi internet terputus. Perubahan belum bisa disimpan sampai tersambung lagi.')
+    const back = () => addToast('success', 'Koneksi internet tersambung kembali.')
+    window.addEventListener('offline', lost)
+    window.addEventListener('online', back)
+    return () => {
+      window.removeEventListener('offline', lost)
+      window.removeEventListener('online', back)
+    }
+  }, [addToast])
+
   const handleLoginSuccess = (userData) => {
     saveUser(userData)
     setUser(userData)

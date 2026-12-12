@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
+import { ErrorState } from '../../components/dashboard/SectionState'
 import { useToasts } from '../../hooks/useToasts'
 import { listClasses } from '../../services/admin'
 import InfoCard from '../../components/ui/InfoCard'
@@ -18,11 +19,14 @@ export default function AdminClassesPage() {
   const [status, setStatus] = useState('') // '' = semua, 'aktif', 'nonaktif'
   const [classes, setClasses] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [loadError, setLoadError] = useState(null)
   const { addToast } = useToasts()
 
   const reload = useCallback(() => {
-    listClasses(true).then(setClasses).catch((err) => addToast('error', err.message))
-  }, [addToast])
+    listClasses(true)
+      .then((list) => { setClasses(list); setLoadError(null) })
+      .catch((err) => setLoadError(err.message))
+  }, [])
 
   useEffect(() => {
     reload()
@@ -70,7 +74,9 @@ export default function AdminClassesPage() {
 
         <Panel round="2xl" data-tour="admin-kelas-tabel" className="overflow-hidden">
           <p aria-live="polite" className="sr-only">{classes ? `${shown.length} kelas ditemukan` : ''}</p>
-          {classes === null ? (
+          {loadError ? (
+            <div className="p-3"><ErrorState message={`Kelas belum bisa dimuat. ${loadError}`} onRetry={reload} /></div>
+          ) : classes === null ? (
             <p className="p-6 text-sm text-slate-600">Memuat kelas...</p>
           ) : classes.length > 0 && shown.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
