@@ -12,27 +12,14 @@ import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
 import { deleteOwnScenario, getOwnScenario, publishOwnScenario, saveOwnScenario } from '../../services/lecturer'
 import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, STEPS, stepProblem, visibleFields } from '../../utils/scenarioForm'
+import FieldLabel from '../../components/ui/FieldLabel'
+import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
+import Textarea from '../../components/ui/Textarea'
 import PageHeader from '../../components/ui/PageHeader'
 import Panel from '../../components/ui/Panel'
 
-const inputClass =
-  'w-full px-3.5 bg-brand-faint text-ink text-sm font-normal rounded-xl border border-transparent outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/30'
 const cardClass = 'bg-white rounded-2xl border border-slate-100 shadow-xs p-4 md:p-5'
-
-function FieldLabel({ label, required }) {
-  return (
-    <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-      <span className="text-xs font-bold text-ink">
-        {label}
-        {required && <span className="text-rose-600" aria-hidden="true"> *</span>}
-      </span>
-      <span className={`text-[10px] font-semibold uppercase tracking-wide ${required ? 'text-rose-700' : 'text-slate-500'}`}>
-        {required ? 'Wajib' : 'Opsional'}
-      </span>
-    </span>
-  )
-}
 
 /** Teks bantu di bawah label, plus tanda bila isian tidak pernah ditampilkan ke mahasiswa. */
 function Help({ id, help, hidden }) {
@@ -100,11 +87,12 @@ function Field({ field, value, onChange, group, quiet }) {
         <ul className="flex flex-col gap-2">
           {items.map((item, i) => (
             <li key={i} className="relative min-w-0">
-              <input
+              <Input
                 id={i === 0 ? id : undefined}
+                size="md"
                 aria-label={`${label}, poin ${i + 1}`}
                 aria-describedby={helpId}
-                className={`${inputClass} h-10 ${items.length > 2 ? 'pr-9' : ''}`}
+                className={`w-full ${items.length > 2 ? '!pr-9' : ''}`}
                 value={item}
                 maxLength={room(item)}
                 placeholder={i === 0 ? attrs.placeholder : 'Poin lain'}
@@ -138,13 +126,13 @@ function Field({ field, value, onChange, group, quiet }) {
       <label htmlFor={id}><FieldLabel label={label} required={attrs.required} /></label>
       {note}
       {type === 'textarea' ? (
-        <textarea {...common} rows={3} className={`${inputClass} py-2.5 mt-auto`} />
+        <Textarea {...common} rows={3} className="mt-auto" />
       ) : type === 'select' ? (
         <Select {...common} size="md" className="w-full mt-auto">
           {choices.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
         </Select>
       ) : (
-        <input {...common} type={type} className={`${inputClass} h-10 mt-auto`} />
+        <Input {...common} type={type} size="md" className="w-full mt-auto" />
       )}
       {optionHelp && (
         <p id={`${id}-option`} aria-live="polite" className="text-[11px] leading-relaxed text-slate-700">{optionHelp[value]}</p>

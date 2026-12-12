@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../ui/Button'
 import CloseButton from '../ui/CloseButton'
+import Input from '../ui/Input'
 
 const COPIED_MS = 2000
 
@@ -50,14 +51,15 @@ export default function OneTimeLinkCard({ link, onDismiss }) {
         <CloseButton tone="amber" label={`Tutup tautan untuk ${link.name}`} onClick={onDismiss} />
       </div>
       <div className="flex flex-col sm:flex-row gap-2">
-        <input
+        <Input
           ref={inputRef}
+          size="md"
           type="text"
           readOnly
           value={link.url}
           aria-label={link.title}
           onFocus={(e) => e.target.select()}
-          className="flex-1 min-w-0 h-10 px-3 bg-white text-xs text-slate-800 font-mono rounded-xl border border-amber-300 outline-none focus:ring-2 focus:ring-brand"
+          className="flex-1 min-w-0 font-mono !text-xs"
         />
         <Button icon={isCopied ? 'check' : 'content_copy'} onClick={copy} className="h-10 sm:w-36">
           {isCopied ? 'Tersalin' : 'Salin tautan'}

@@ -52,7 +52,7 @@ function NpmImport({ classId, onAdded, onError }) {
         }}
         rows={3}
         placeholder="Tempel daftar NPM, dipisah baris, spasi, atau koma"
-        className={controlClass('sm', '!h-auto py-2 resize-y')}
+        className={controlClass('sm', '!h-auto !rounded-2xl py-2 resize-y')}
       />
       <div>
         <Button variant="outline" size="sm" icon="fact_check" loading={busy} disabled={!text.trim()} onClick={check} className="min-h-9">
