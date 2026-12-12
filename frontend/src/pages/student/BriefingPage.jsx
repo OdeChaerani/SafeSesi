@@ -118,7 +118,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
 
   const { scenario, className } = briefing.data
   // Hanya sesi terakhir tiap percobaan yang bisa dilanjutkan (ditegakkan juga di backend).
-  const continuable = history.data?.filter((item) => item.status === 'completed' && !item.hasNext) ?? []
+  const continuable = history.data?.filter((item) => item.status === 'completed' && item.has_turns !== false && !item.hasNext) ?? []
   const mode = !resumeId && chosenMode === 'continue' && continuable.length > 0 ? 'continue' : 'new'
   const resumable = history.data?.find((item) => item.id === resumeId && item.status === 'in_progress')
   const parentId =
@@ -187,6 +187,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
                 history={history}
                 session={resumable}
                 isClass={Boolean(classId)}
+                idleMinutes={scenario.idle_limit_minutes}
                 onResume={() => askResume(resumeId)}
                 onOpenHistory={() => navigate('/riwayat')}
               />
@@ -203,6 +204,8 @@ function Briefing({ scenarioId, classId, resumeId }) {
               onResume={askResume}
               onStart={askStart}
               isStarting={isStarting || isWaitingHistory}
+              idleMinutes={scenario.idle_limit_minutes}
+              onOpenFeedback={openFeedback}
             />
             )}
           </div>

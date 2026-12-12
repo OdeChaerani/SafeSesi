@@ -41,38 +41,76 @@ function ModeSwitch({ mode, onChange, canContinue }) {
   )
 }
 
-function SessionList({ sessions, selectedId, onSelect }) {
+function sessionMeta(item) {
+  return [
+    formatDateTime(item.started_at),
+    item.duration_seconds != null && formatDuration(item.duration_seconds),
+    item.end_reason === 'idle' && 'berakhir otomatis',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/**
+ * Sesi yang bisa dilanjutkan, dikelompokkan per percobaan. Di tiap percobaan sesi diurutkan dari yang pertama;
+ * hanya sesi terakhirnya yang bisa dipilih, sesi sebelumnya tampil redup sebagai konteks.
+ * all = seluruh sesi bernomor pada konteks ini; continuable = yang boleh dipilih (terbaru dulu).
+ */
+function SessionList({ all, continuable, selectedId, onSelect, onOpenFeedback }) {
+  const pickable = new Set(continuable.map((item) => item.id))
+  const attempts = new Map()
+  for (const item of [...all].reverse()) {
+    if (item.has_turns === false) continue // sesi kosong tidak ditampilkan
+    attempts.set(item.rootId, [...(attempts.get(item.rootId) ?? []), item])
+  }
+  const groups = [...attempts.values()].filter((sessions) => pickable.has(sessions.at(-1).id))
+  const hidden = new Set(all.filter((item) => !attempts.has(item.rootId)).map((item) => item.rootId)).size // percobaan yang semuanya kosong
+
   return (
     <fieldset>
-      <legend className="text-xs font-semibold text-ink mb-1.5">Sesi yang dilanjutkan</legend>
-      <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto p-0.5">
-        {sessions.map((item, index) => (
-          <label
-            key={item.id}
-            className={`flex items-start gap-2.5 px-2.5 py-2 rounded-lg border cursor-pointer transition focus-within:ring-2 focus-within:ring-brand ${
-              selectedId === item.id ? 'border-brand bg-surface-container-low' : 'border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <input
-              type="radio"
-              name="sesi-induk"
-              checked={selectedId === item.id}
-              onChange={() => onSelect(item.id)}
-              className="mt-0.5 w-3.5 h-3.5 accent-brand"
-            />
-            <span className="flex-1 min-w-0">
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-ink">Percobaan {item.attempt} · Sesi {item.number}</span>
-                {index === 0 && <Badge>Terbaru</Badge>}
-              </span>
-              <span className="block text-[11px] text-slate-600">
-                {formatDateTime(item.started_at)}
-                {item.duration_seconds != null && ` · ${formatDuration(item.duration_seconds)}`}
-              </span>
-            </span>
-          </label>
+      <legend className="sr-only">Sesi yang dapat dilanjutkan</legend>
+      <div className="flex flex-col gap-2 max-h-56 overflow-y-auto p-0.5">
+        {groups.map((sessions, index) => (
+          <div key={sessions[0].rootId}>
+            <p className="flex items-center justify-between gap-2 text-xs font-semibold text-ink mb-1.5">
+              Percobaan {sessions[0].attempt}
+              {index === 0 && <Badge>Terbaru</Badge>}
+            </p>
+            <div className="ml-2 pl-3 border-l-2 border-slate-200 flex flex-col gap-1.5">
+              {sessions.map((item) =>
+                pickable.has(item.id) ? (
+                  <label
+                    key={item.id}
+                    className={`flex items-start gap-2.5 px-2.5 py-2 rounded-lg border cursor-pointer transition focus-within:ring-2 focus-within:ring-brand ${
+                      selectedId === item.id ? 'border-brand bg-surface-container-low' : 'border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="sesi-induk"
+                      checked={selectedId === item.id}
+                      onChange={() => onSelect(item.id)}
+                      className="mt-0.5 w-3.5 h-3.5 accent-brand"
+                    />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-xs font-bold text-ink">Sesi {item.number}</span>
+                      <span className="block text-[11px] text-slate-600">{sessionMeta(item)}</span>
+                    </span>
+                  </label>
+                ) : (
+                  <p key={item.id} className="px-2.5 flex flex-wrap items-center justify-between gap-x-2 text-[11px] text-slate-500">
+                    <span>Sesi {item.number} · {sessionMeta(item)}</span>
+                    <button type="button" onClick={() => onOpenFeedback(item.id)} className="font-bold text-brand hover:underline cursor-pointer">
+                      Lihat evaluasi
+                    </button>
+                  </p>
+                ),
+              )}
+            </div>
+          </div>
         ))}
       </div>
+      {hidden > 0 && <p className="mt-1.5 text-[11px] text-slate-500">Sesi tanpa percakapan tidak dapat dilanjutkan.</p>}
     </fieldset>
   )
 }
@@ -94,6 +132,8 @@ export default function SessionActionCard({
   onResume,
   onStart,
   isStarting,
+  idleMinutes,
+  onOpenFeedback,
 }) {
   const canContinue = continuable.length > 0
 
@@ -108,7 +148,7 @@ export default function SessionActionCard({
 
       {activeSessionId && (
         <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col gap-2">
-          <p className="text-xs text-amber-900">Ada sesi skenario ini yang belum diakhiri.</p>
+          <p className="text-xs text-amber-900">Sesi skenario ini masih berjalan. Bila tidak ada pesan terkirim selama {idleMinutes} menit, sesi berakhir otomatis.</p>
           <Button variant="outline" size="sm" icon="play_circle" className="min-h-10" onClick={() => onResume(activeSessionId)}>
             Lanjutkan yang tadi
           </Button>
@@ -125,10 +165,10 @@ export default function SessionActionCard({
       )}
 
       <Collapse open={mode === 'continue' && canContinue}>
-        <SessionList sessions={continuable}selectedId={parentId} onSelect={onParentChange} />
+        <SessionList all={history.data ?? []} continuable={continuable} selectedId={parentId} onSelect={onParentChange} onOpenFeedback={onOpenFeedback} />
       </Collapse>
 
-      <PrivacyNote isClass={Boolean(className)} />
+      <PrivacyNote isClass={Boolean(className)} idleMinutes={idleMinutes} />
 
       <Button size="sm" iconRight="play_arrow" loading={isStarting} onClick={onStart} className="hidden lg:inline-flex w-full min-h-11">
         {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
