@@ -61,7 +61,7 @@ export default function usePushToTalk({ onAutoStop } = {}) {
     audioCtx.createMediaStreamSource(stream).connect(analyser)
     const data = new Float32Array(analyser.fftSize)
     const startedAt = performance.now()
-    const s = { stream, recorder, chunks, audioCtx, peak: 0, startedAt, lastVoiceAt: startedAt, autoStopped: false, raf: 0 }
+    const s = { stream, recorder, chunks, audioCtx, peak: 0, level: 0, startedAt, lastVoiceAt: startedAt, autoStopped: false, raf: 0 }
     const measure = () => {
       analyser.getFloatTimeDomainData(data)
       let sum = 0
@@ -69,6 +69,7 @@ export default function usePushToTalk({ onAutoStop } = {}) {
       const rms = Math.sqrt(sum / data.length)
       const now = performance.now()
       s.peak = Math.max(s.peak, rms)
+      s.level = rms
       if (rms > SILENCE_RMS) s.lastVoiceAt = now
       const spoke = s.peak >= MIN_PEAK_RMS
       const silentTooLong = spoke ? now - s.lastVoiceAt > SILENCE_STOP_MS : now - startedAt > NO_SPEECH_STOP_MS
@@ -107,6 +108,19 @@ export default function usePushToTalk({ onAutoStop } = {}) {
 
   useEffect(() => cleanup, [cleanup])
 
+  /** Buang rekaman yang sedang berjalan tanpa hasil. */
+  const cancel = useCallback(() => {
+    const s = stateRef.current
+    if (!s) return
+    s.stopping = true
+    if (s.recorder.state !== 'inactive') s.recorder.stop()
+    cleanup()
+    setIsRecording(false)
+  }, [cleanup])
+
+  /** Volume (RMS) terbaru untuk gambar gelombang; 0 bila tidak merekam. */
+  const level = useCallback(() => stateRef.current?.level ?? 0, [])
+
   /** Rekaman sejauh ini (untuk teks sementara), atau null bila tidak sedang merekam. */
   const snapshot = useCallback(() => {
     const s = stateRef.current
@@ -114,5 +128,5 @@ export default function usePushToTalk({ onAutoStop } = {}) {
     return new Blob(s.chunks, { type: s.recorder.mimeType || 'audio/webm' })
   }, [])
 
-  return { start, stop, snapshot, isRecording }
+  return { start, stop, cancel, level, snapshot, isRecording }
 }

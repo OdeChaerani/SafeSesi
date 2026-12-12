@@ -23,25 +23,30 @@ export default function TranscriptPanel({ messages = [] }) {
   }
 
   return (
-    <div ref={containerRef} className="max-h-[min(60vh,30rem)] overflow-y-auto flex flex-col gap-3 pr-1">
+    <div ref={containerRef} className="max-h-[min(60vh,30rem)] overflow-y-auto flex flex-col gap-3 px-2">
       {messages.map((msg, index) => {
         const isCounselor = msg.sender === 'counselor'
         return (
           <div key={index} className={`flex flex-col w-full ${isCounselor ? 'items-end' : 'items-start'}`}>
             <div className="flex items-center gap-1.5 mb-1 px-1">
               <span className={`text-[10px] font-bold ${isCounselor ? 'text-brand' : 'text-amber-700'}`}>{msg.name}</span>
-              <span className="text-[9px] text-slate-400">
-                {msg.time}
+              <span className="text-[9px] text-slate-400" title="Menit:detik sejak sesi dimulai">
+                {msg.sentTime ? `mulai bicara ${msg.time} · dikirim ${msg.sentTime}` : msg.time}
                 {msg.isTyped && ' · diketik'}
               </span>
             </div>
             <div
-              className={`max-w-[88%] px-3.5 py-2.5 text-xs md:text-[13px] leading-relaxed rounded-2xl border ${
-                isCounselor
-                  ? 'bg-brand-muted border-brand-muted text-white rounded-tr-xs'
-                  : 'bg-brand-soft border-brand-soft text-ink rounded-tl-xs'
+              className={`relative max-w-[88%] px-3.5 py-2.5 text-xs md:text-[13px] leading-relaxed rounded-2xl ${
+                isCounselor ? 'bg-brand-muted text-white rounded-tr-none' : 'bg-brand-soft text-ink rounded-tl-none'
               }`}
             >
+              {/* Moncong di sudut atas, searah pembicara; mewarisi warna gelembung (termasuk mode gelap). */}
+              <span
+                aria-hidden="true"
+                className={`absolute top-0 w-2 h-2.5 bg-inherit ${
+                  isCounselor ? '-right-2 [clip-path:polygon(0_0,0_100%,100%_0)]' : '-left-2 [clip-path:polygon(100%_0,100%_100%,0_0)]'
+                }`}
+              />
               <span>{msg.text}</span>
               {msg.isTyping && (
                 <span className="inline-flex items-center">

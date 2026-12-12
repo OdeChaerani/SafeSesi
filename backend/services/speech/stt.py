@@ -6,12 +6,16 @@ membutuhkan response_format=verbose_json dan timestamp_granularities[]=word.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
 
 from core.config import Settings
+
+logger = logging.getLogger("safesesi.speech")
+UNAVAILABLE_MESSAGE = "Layanan suara sedang bermasalah. Coba lagi sebentar, atau ketik responsmu."
 
 GROQ_TRANSCRIPTION_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 MIN_AUDIO_BYTES = 1_500  # header webm tanpa isi suara hanya beberapa ratus byte
@@ -58,7 +62,8 @@ async def transcribe(
     if len(audio) > MAX_AUDIO_BYTES:
         raise UnusableAudioError("Rekaman terlalu panjang. Bagi ucapan menjadi beberapa giliran.")
     if not settings.GROQ_API_KEY:
-        raise SpeechServiceError("GROQ_API_KEY belum diatur di backend.")
+        logger.error("GROQ_API_KEY belum diatur di backend.")
+        raise SpeechServiceError(UNAVAILABLE_MESSAGE)
 
     owns_client = client is None
     client = client or httpx.AsyncClient(timeout=settings.SPEECH_TIMEOUT_S)
@@ -75,10 +80,17 @@ async def transcribe(
             files={"file": ("ucapan.webm", audio, content_type)},
         )
     except httpx.HTTPError as exc:
-        raise SpeechServiceError(f"Tidak dapat menghubungi Groq: {type(exc).__name__}") from exc
+        logger.warning("Tidak dapat menghubungi Groq: %s %s", type(exc).__name__, exc)
+        if isinstance(exc, httpx.TimeoutException):
+            raise SpeechServiceError("Layanan suara terlalu lama merespons. Coba lagi sebentar.") from exc
+        raise SpeechServiceError("Tidak dapat menghubungi layanan suara. Periksa koneksi internet, lalu coba lagi.") from exc
     finally:
         if owns_client:
             await client.aclose()
     if resp.status_code != 200:
-        raise SpeechServiceError(f"Groq menolak permintaan transkripsi ({resp.status_code}): {resp.text[:200]}")
+        # Isi balasan Groq hanya untuk log; mahasiswa menerima pesan ringkas.
+        logger.warning("Groq menolak permintaan transkripsi (%s): %s", resp.status_code, resp.text[:200])
+        if resp.status_code == 429:
+            raise SpeechServiceError("Layanan suara sedang penuh. Tunggu beberapa detik, lalu coba lagi.")
+        raise SpeechServiceError(UNAVAILABLE_MESSAGE)
     return parse_transcription(resp.json())
