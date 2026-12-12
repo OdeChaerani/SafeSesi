@@ -172,10 +172,12 @@ function Avatar({ url, getSpeech, getExpression, expression }) {
   const { animations: tenseClips } = useGLTF(TENSE_TALK_URL)
   const animations = useMemo(() => [...baseClips, ...tenseClips], [baseClips, tenseClips])
   // animations.glb punya track ke "Armature" dan tulang ujung (*_end) yang tidak ada di avatar; buang agar tidak memicu peringatan.
+  // Hanya rotasi yang dipakai: track posisi/skala memaksakan ukuran kerangka Ready Player Me standar ke avatar lain
+  // (mis. tulang mata man1 terdorong masuk ke kepala sehingga mata hilang).
   const clips = useMemo(
     () => animations.map((clip) => {
       const c = clip.clone()
-      c.tracks = c.tracks.filter((t) => scene.getObjectByName(t.name.split('.')[0]))
+      c.tracks = c.tracks.filter((t) => t.name.endsWith('.quaternion') && scene.getObjectByName(t.name.split('.')[0]))
       return c
     }),
     [animations, scene],
