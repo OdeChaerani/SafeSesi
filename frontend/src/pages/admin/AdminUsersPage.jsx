@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import OneTimeLinkCard from '../../components/admin/OneTimeLinkCard'
 import UserFormPanel from '../../components/admin/UserFormPanel'
 import UserTable from '../../components/admin/UserTable'
@@ -9,8 +9,17 @@ import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
 import Panel from '../../components/ui/Panel'
+import StatCards from '../../components/ui/StatCards'
+import { useRequest } from '../../hooks/useRequest'
 
 const PAGE_SIZE = 20
+
+// Jumlah akun per kelompok diambil dari total hasil daftar pengguna (satu baris per permintaan).
+const countUsers = (filter) => listUsers(`page=1&page_size=1&${filter}`).then((r) => r.total)
+const loadUserCounts = () =>
+  Promise.all([countUsers(''), countUsers('role=student'), countUsers('role=lecturer'), countUsers('status=menunggu')]).then(
+    ([all, students, lecturers, waiting]) => ({ all, students, lecturers, waiting }),
+  )
 const SEARCH_DELAY_MS = 300
 const HIGHLIGHT_MS = 3000
 
@@ -78,6 +87,18 @@ export default function AdminUsersPage({ user }) {
   const hasFilters = Boolean(filters.q || filters.role || filters.status)
 
   const reload = () => setReloadCount((count) => count + 1)
+
+  // Angka ikut dimuat ulang setelah akun dibuat atau diatur ulang (reloadCount berubah).
+  const loadCounts = useCallback(() => loadUserCounts(), [reloadCount]) // eslint-disable-line react-hooks/exhaustive-deps
+  const counts = useRequest(loadCounts)
+  const c = counts.data
+  const stat = (id, title, icon, value, subtitle) => ({ id, title, icon, value, subtitle, source: counts })
+  const stats = [
+    stat('total', 'Total akun', 'group', c?.all, 'Semua peran'),
+    stat('mahasiswa', 'Mahasiswa', 'school', c?.students, 'Akun mahasiswa'),
+    stat('dosen', 'Dosen', 'psychology', c?.lecturers, 'Akun dosen'),
+    stat('menunggu', 'Menunggu aktivasi', 'hourglass_top', c?.waiting, 'Belum membuat kata sandi'),
+  ]
   const setFilter = (key, value) => setFilters((prev) => ({ ...prev, [key]: value, page: 1 }))
 
   const onSearch = (value) => {
@@ -210,16 +231,11 @@ export default function AdminUsersPage({ user }) {
     <>
       <div className="flex flex-col gap-3 w-full -my-2">
         <div data-tour="admin-pengguna-header">
-          <PageHeader
-            title="Pengguna"
-            action={
-              <Button ref={addButtonRef} icon="add" onClick={openPanel} className="min-h-10">
-                Tambah
-              </Button>
-            }
-          >
-            Kelola akun mahasiswa dan dosen.
-          </PageHeader>
+          <PageHeader title="Pengguna">Kelola akun mahasiswa dan dosen.</PageHeader>
+        </div>
+
+        <div data-tour="admin-pengguna-statistik">
+          <StatCards stats={stats} />
         </div>
 
         {links.map((link) => (
@@ -240,6 +256,9 @@ export default function AdminUsersPage({ user }) {
               <option value="menunggu">Menunggu</option>
               <option value="kedaluwarsa">Kedaluwarsa</option>
             </Select>
+            <Button ref={addButtonRef} icon="add" onClick={openPanel} className="!h-11">
+              Tambah
+            </Button>
         </div>
 
         <Panel round="2xl" data-tour="admin-pengguna-tabel" className="overflow-hidden">
