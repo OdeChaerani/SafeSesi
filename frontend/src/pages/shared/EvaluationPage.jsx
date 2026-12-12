@@ -197,6 +197,10 @@ function SessionPage({ sessionId, isLecturer }) {
 
   const labels = buildTurnLabels(session?.turns)
   const panel = (id) => (tab === id ? 'flex flex-col gap-3' : 'hidden')
+  // Tinjauan hanya ada pada sesi kelas; sesi mandiri tidak pernah punya catatan dosen.
+  const side = session?.class_id && reviews.data && (isLecturer
+    ? <ReviewPanel sessionId={session.id} reviews={reviews.data.reviews} average={reviews.data.score_average} gradedElsewhere={reviews.data.graded_elsewhere} onChanged={reviews.reload} />
+    : <StudentNotes reviews={reviews.data.reviews} average={reviews.data.score_average} />)
 
   return (
     <TurnLabels.Provider value={labels}>
@@ -220,6 +224,7 @@ function SessionPage({ sessionId, isLecturer }) {
       ))}
 
       {session && (
+        <div className={`grid grid-cols-1 gap-3 ${side ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]' : ''}`}>
         <Panel as="header" round="2xl" data-tour="evaluasi-header" className="ss-fade-up overflow-hidden">
           <HeroBand
             media={<Avatar name={session.scenario.client_name} src={avatarThumb(session.scenario.client_avatar_file, session.scenario.client_gender)} className="w-20 h-20 text-lg ring-4 ring-white shadow-sm" />}
@@ -285,17 +290,15 @@ function SessionPage({ sessionId, isLecturer }) {
             </div>
           </div>
         </Panel>
+        {side}
+        </div>
       )}
 
       {session && (
         <>
-          {/* Tinjauan hanya ada pada sesi kelas; sesi mandiri tidak pernah punya catatan dosen. */}
           {session.class_id && reviews.error && (
             <ErrorState message={`Tinjauan dosen belum bisa dimuat. ${reviews.error.message}`} onRetry={reviews.reload} />
           )}
-          {session.class_id && reviews.data && (isLecturer
-            ? <ReviewPanel sessionId={session.id} reviews={reviews.data.reviews} onChanged={reviews.reload} />
-            : <StudentNotes reviews={reviews.data.reviews} />)}
 
           {ready && (
             <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-onpage-muted">

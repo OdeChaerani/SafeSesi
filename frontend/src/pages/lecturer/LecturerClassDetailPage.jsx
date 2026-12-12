@@ -61,7 +61,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
       onSaved={() => {
         const isEdit = Boolean(dialog.assignment)
         close()
-        addToast('success', isEdit ? 'Tenggat latihan diperbarui.' : 'Latihan ditambahkan ke kelas.')
+        addToast('success', isEdit ? 'Pengaturan latihan diperbarui.' : 'Latihan ditambahkan ke kelas.')
         onChanged()
       }}
     />
@@ -106,7 +106,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
               </Button>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" icon="event" className="flex-1 min-h-9" aria-describedby={`latihan-${sc.id}`} onClick={() => setDialog({ assignment: sc })}>
-                  Atur tenggat
+                  Atur latihan
                 </Button>
                 <Button variant="ghost" size="sm" icon="delete" className="min-h-9" aria-describedby={`latihan-${sc.id}`} onClick={() => remove(sc)}>
                   Hapus
@@ -115,10 +115,24 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
             </div>
           }
         >
-          <p className="text-[11px] text-slate-600">
-            {sc.due_at ? '' : 'Tanpa tenggat · '}
-            {completedStudents(students, sc.id)} dari {students.length} mahasiswa selesai
-          </p>
+          {!sc.due_at && (
+            <p className="flex w-fit items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] text-slate-700">
+              <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">event_available</span>
+              Tanpa tenggat
+            </p>
+          )}
+          <dl className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 text-center">
+            {[
+              [sc.max_attempts, 'maks. percobaan'],
+              [sc.required_sessions, 'sesi per percobaan'],
+              [`${completedStudents(students, sc.id)}/${students.length}`, 'mahasiswa selesai'],
+            ].map(([value, label]) => (
+              <div key={label} className="px-1.5 py-2 min-w-0">
+                <dd className="text-sm font-bold text-ink">{value}</dd>
+                <dt className="text-[10px] leading-tight text-slate-600">{label}</dt>
+              </div>
+            ))}
+          </dl>
         </ScenarioCardBase>
       ))}
     </ul>

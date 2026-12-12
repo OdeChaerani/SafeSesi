@@ -24,3 +24,8 @@ const dateTime = new Intl.DateTimeFormat('id-ID', {
 
 /** Tanggal dan jam di zona Asia/Jakarta. */
 export const formatDateTime = (value) => `${dateTime.format(new Date(value))} WIB`
+
+/** Nilai dosen dengan koma desimal bila perlu: 85 -> "85", 80.5 -> "80,5". */
+export function formatScore(score) {
+  return Number.isInteger(score) ? String(score) : score.toFixed(1).replace('.', ',')
+}

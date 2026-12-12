@@ -119,7 +119,14 @@ function Briefing({ scenarioId, classId, resumeId }) {
   const { scenario, className } = briefing.data
   // Hanya sesi terakhir tiap percobaan yang bisa dilanjutkan (ditegakkan juga di backend).
   const continuable = history.data?.filter((item) => item.status === 'completed' && item.has_turns !== false && !item.hasNext) ?? []
-  const mode = !resumeId && chosenMode === 'continue' && continuable.length > 0 ? 'continue' : 'new'
+  // Aturan dosen (latihan kelas saja). Batas habis: percobaan baru ditutup, sesi lanjutan tetap boleh.
+  const rules = classId && scenario.max_attempts != null
+    ? { used: scenario.attempts_used, max: scenario.max_attempts, sessions: scenario.required_sessions }
+    : null
+  const exhausted = rules !== null && rules.used >= rules.max
+  const wantContinue = chosenMode === 'continue' || exhausted
+  const mode = !resumeId && wantContinue && continuable.length > 0 ? 'continue' : 'new'
+  const startBlocked = exhausted && mode === 'new'
   const resumable = history.data?.find((item) => item.id === resumeId && item.status === 'in_progress')
   const parentId =
     mode === 'continue' ? (continuable.some((item) => item.id === chosenParent) ? chosenParent : continuable[0].id) : null
@@ -130,7 +137,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
   const openSimulation = (sessionId) => navigate(`/simulasi/${sessionId}`)
 
   const start = async () => {
-    if (startingRef.current || isWaitingHistory) return
+    if (startingRef.current || isWaitingHistory || startBlocked) return
     startingRef.current = true
     setIsStarting(true)
     try {
@@ -204,6 +211,8 @@ function Briefing({ scenarioId, classId, resumeId }) {
               onResume={askResume}
               onStart={askStart}
               isStarting={isStarting || isWaitingHistory}
+              rules={rules}
+              startBlocked={startBlocked}
               idleMinutes={scenario.idle_limit_minutes}
               onOpenFeedback={openFeedback}
             />
@@ -218,6 +227,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
           <Button
             iconRight="play_arrow"
             loading={isStarting || isWaitingHistory}
+            disabled={startBlocked && !resumeId}
             onClick={resumeId ? () => askResume(resumeId) : askStart}
             className="w-full min-h-12 !shadow-lg"
           >

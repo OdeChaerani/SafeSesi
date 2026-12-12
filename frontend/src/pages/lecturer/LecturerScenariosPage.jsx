@@ -43,18 +43,19 @@ export default function LecturerScenariosPage() {
                 titleId={`skenario-${s.id}`}
                 index={index}
                 badge={
-                  s.visibility === 'catalog'
-                    ? <Badge variant="success" icon="public">Katalog</Badge>
-                    : <Badge icon="school">Kelas</Badge>
+                  <span className="flex flex-wrap gap-1.5">
+                    {s.visibility === 'catalog'
+                      ? <Badge variant="success" icon="public">Katalog</Badge>
+                      : <Badge icon="school">Kelas</Badge>}
+                    <Badge icon="groups">{s.class_count ? `Dipakai ${s.class_count} kelas` : 'Belum dipakai kelas'}</Badge>
+                  </span>
                 }
                 action={
                   <Button to={`/dosen/skenario/${s.id}`} size="sm" iconRight="edit" className="w-full min-h-9" aria-describedby={`skenario-${s.id}`}>
                     Ubah
                   </Button>
                 }
-              >
-                <p className="text-[11px] text-slate-600">{s.class_count ? `Dipakai ${s.class_count} kelas` : 'Belum dipakai kelas'}</p>
-              </ScenarioCardBase>
+              />
             ))}
           </ul>
         </div>
