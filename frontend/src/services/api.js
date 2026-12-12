@@ -100,7 +100,7 @@ export async function request(path, options = {}) {
   try {
     res = await fetch(apiUrl(`/api/v1${path}`), fetchOptions)
   } catch {
-    throw new ApiError(0, 'Tidak dapat terhubung ke server. Pastikan backend sedang berjalan.')
+    throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi.')
   }
 
   // Interceptor 401: lakukan refresh token jika bukan endpoint auth
@@ -117,7 +117,7 @@ export async function request(path, options = {}) {
           headers: retryHeaders,
         })
       } catch {
-        throw new ApiError(0, 'Tidak dapat terhubung ke server. Pastikan backend sedang berjalan.')
+        throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi.')
       }
     }
   }

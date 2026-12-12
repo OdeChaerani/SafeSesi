@@ -18,7 +18,10 @@ const EVALUATION = {
 }
 const UNFINISHED = { tone: 'red', label: 'Belum selesai' }
 
-export function StatusBadge({ status, evaluationStatus }) {
+const EMPTY = { tone: 'red', label: 'Tanpa percakapan' } // berakhir otomatis sebelum ada giliran: tidak bisa dievaluasi
+
+export function StatusBadge({ status, evaluationStatus, empty = false }) {
+  if (status === 'completed' && empty) return <ToneBadge {...EMPTY} />
   return <ToneBadge {...(status === 'completed' ? EVALUATION[evaluationStatus] : UNFINISHED)} />
 }
 
@@ -35,7 +38,7 @@ function ToneBadge({ tone, label }) {
 // Sesi yang perlu perhatian di dalam satu grup riwayat.
 const PENDING = [
   ['red', 'gagal dinilai', (item) => item.status === 'completed' && item.evaluation_status === 'failed'],
-  ['purple', 'belum dinilai', (item) => item.status === 'completed' && item.evaluation_status === 'none'],
+  ['purple', 'belum dinilai', (item) => item.status === 'completed' && item.has_turns !== false && item.evaluation_status === 'none'],
   ['red', 'belum selesai', (item) => item.status !== 'completed'],
 ]
 
@@ -73,7 +76,7 @@ export function ScenarioRow({ sessions, exact, onOpen, delay = 0, index = 0 }) {
       <p className="text-xs text-ink break-words">{kind}</p>
       <div className="flex flex-wrap gap-1.5">
         {pending.length === 0 ? (
-          <StatusBadge status={latest.status} evaluationStatus={latest.evaluation_status} />
+          <StatusBadge status={latest.status} evaluationStatus={latest.evaluation_status} empty={latest.has_turns === false} />
         ) : (
           pending.map(([tone, label, count]) => <ToneBadge key={label} tone={tone} label={`${count} ${label}`} />)
         )}
@@ -93,7 +96,10 @@ export function ScenarioRow({ sessions, exact, onOpen, delay = 0, index = 0 }) {
 
 /** Satu sesi pada daftar riwayat terbaru: satu kolom di HP, berkolom di layar lebar (SESSION_COLUMNS). */
 export function SessionRow({ item, onOpen, delay = 0 }) {
-  const duration = item.status === 'completed' && item.duration_seconds != null && `Durasi ${formatDuration(item.duration_seconds)}`
+  const duration =
+    item.status === 'completed' &&
+    item.duration_seconds != null &&
+    `Durasi ${formatDuration(item.duration_seconds)}${item.end_reason === 'idle' ? ' · berakhir otomatis (tidak aktif)' : ''}`
 
   return (
     <li
@@ -114,7 +120,7 @@ export function SessionRow({ item, onOpen, delay = 0 }) {
         {duration && <span className="block text-slate-600">{duration}</span>}
       </p>
       <p className="text-xs text-ink break-words">{item.kind === 'class' ? item.class_name || 'Latihan kelas' : 'Mandiri'}</p>
-      <StatusBadge status={item.status} evaluationStatus={item.evaluation_status} />
+      <StatusBadge status={item.status} evaluationStatus={item.evaluation_status} empty={item.has_turns === false} />
       <Button
         variant="outline"
         size="sm"
