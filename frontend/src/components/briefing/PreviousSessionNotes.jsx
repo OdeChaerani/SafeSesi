@@ -46,7 +46,7 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
   }
 
   return (
-    <Panel as="section" round="2xl" aria-labelledby="catatan-sebelumnya" className="p-5 flex flex-col gap-4">
+    <Panel as="section" round="2xl" data-tour="briefing-catatan" aria-labelledby="catatan-sebelumnya" className="p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="catatan-sebelumnya" className="text-base font-bold font-display text-ink">Catatan dari {sessionLabel}</h2>
         <Button variant="outline" size="sm" icon="assessment" className="min-h-9" onClick={() => onOpenFeedback(sessionId)}>

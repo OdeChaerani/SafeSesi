@@ -76,7 +76,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
   }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-tour="dosen-detail-cari" className="flex flex-wrap items-center gap-2">
         <SearchInput className="flex-1 min-w-[14rem]" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari latihan" />
         <DueSortSelect value={order} onChange={setOrder} label="Urutkan latihan" />
         {addButton}
@@ -84,7 +84,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
       <p aria-live="polite" className="sr-only">{shown.length} latihan ditampilkan</p>
       {shown.length === 0 && <p className="text-sm text-onpage-muted">Tidak ada latihan yang cocok.</p>}
       {modal}
-    <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <ul data-tour="dosen-detail-latihan" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {shown.map((sc, index) => (
         <ScenarioCardBase
           key={sc.id}

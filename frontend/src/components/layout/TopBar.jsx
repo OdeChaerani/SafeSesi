@@ -15,7 +15,7 @@ export default function TopBar({ before, after, children, className = '' }) {
         </span>
         {after}
       </div>
-      <div className="flex items-center gap-3">
+      <div data-tour="topbar-kanan" className="flex items-center gap-3">
         <ThemeToggle />
         {children}
       </div>

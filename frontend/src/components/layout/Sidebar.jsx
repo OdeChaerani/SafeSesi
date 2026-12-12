@@ -77,6 +77,7 @@ export default function Sidebar({
 
   return (
     <aside
+      data-tour="sidebar"
       className={`fixed left-0 top-14 bottom-0 bg-white z-40 flex flex-col justify-between gap-3 py-4 overflow-y-auto transition-all duration-300 ease-in-out ${
         isOpen ? 'w-60 px-3' : 'w-24 items-center max-md:-translate-x-full max-md:invisible'
       }`}

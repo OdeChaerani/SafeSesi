@@ -13,6 +13,7 @@ const SPOTLIGHT_PAD = 8
 const TOP_SAFE = 68 // bilah atas 56px + jarak aman 12px
 const EDGE_MARGIN = 16
 const POPOVER_GAP = 12
+const MIN_SIDE_WIDTH = 224
 
 function isVisibleElement(el) {
   if (!el) return false
@@ -38,6 +39,22 @@ function computePopoverStyle(rect, popSize) {
 
   const spaceBelow = vh - (rect.bottom + SPOTLIGHT_PAD + POPOVER_GAP) - EDGE_MARGIN
   const spaceAbove = rect.top - SPOTLIGHT_PAD - POPOVER_GAP - TOP_SAFE
+
+  // Sasaran tinggi (mis. menu samping) tidak menyisakan ruang di atas atau bawah: kartu diletakkan di sisinya agar sasaran tidak tertutup.
+  if (Math.max(spaceBelow, spaceAbove) < height) {
+    const spaceRight = vw - (rect.right + SPOTLIGHT_PAD + POPOVER_GAP) - EDGE_MARGIN
+    const spaceLeft = rect.left - SPOTLIGHT_PAD - POPOVER_GAP - EDGE_MARGIN
+    // Layar sempit: kartu dipersempit (minimal 14rem) agar muat di sisi sasaran.
+    const sideWidth = Math.min(width, Math.max(spaceRight, spaceLeft))
+    if (sideWidth >= MIN_SIDE_WIDTH) {
+      const onRight = spaceRight >= sideWidth
+      return {
+        top: clamp(rect.top, TOP_SAFE, Math.max(TOP_SAFE, vh - height - EDGE_MARGIN)),
+        left: onRight ? rect.right + SPOTLIGHT_PAD + POPOVER_GAP : rect.left - SPOTLIGHT_PAD - POPOVER_GAP - sideWidth,
+        width: sideWidth,
+      }
+    }
+  }
 
   let top
   if (spaceBelow >= height || spaceBelow >= spaceAbove) {
@@ -216,7 +233,7 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
             className="ss-fade-in fixed z-[75] w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-white border border-slate-200 shadow-2xl p-4"
             style={
               popoverPos
-                ? { top: popoverPos.top, left: popoverPos.left }
+                ? { top: popoverPos.top, left: popoverPos.left, width: popoverPos.width }
                 : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }
             }
           >
