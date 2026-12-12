@@ -42,18 +42,9 @@ export default function AdminClassesPage() {
   return (
     <>
       <div className="flex flex-col gap-3 w-full -my-2">
-        <div data-tour="admin-kelas-header">
-          <PageHeader
-            title="Kelas"
-            action={
-              <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10">
-                Tambah kelas
-              </Button>
-            }
-          >
-            Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.
-          </PageHeader>
-        </div>
+        <PageHeader title="Kelas">
+          Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.
+        </PageHeader>
 
         {classes?.length > 0 && (
           <div data-tour="admin-kelas-ringkasan" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -70,6 +61,9 @@ export default function AdminClassesPage() {
               <option value="aktif">Aktif</option>
               <option value="nonaktif">Nonaktif</option>
             </Select>
+            <Button icon="add" onClick={() => setIsModalOpen(true)} className="!h-11">
+              Tambah kelas
+            </Button>
         </div>
 
         <Panel round="2xl" data-tour="admin-kelas-tabel" className="overflow-hidden">
