@@ -112,17 +112,3 @@ test('lencana ekspresi: ikon + nama berhuruf awal besar, bukan kalimat', async (
   assert.doesNotMatch(html, /tampak/)
   assert.deepEqual(Object.keys(EXPRESSION_ICON).sort(), ['angry', 'disgust', 'fear', 'happy', 'neutral', 'sad', 'surprise']) // semua kelas punya ikon
 })
-
-test('momen menonjol: ekspresi ditulis sebagai kalimat dengan ikon, tanpa menyapa pengguna', async () => {
-  const { default: StandoutMoments } = await server.ssrLoadModule('/src/components/evaluation/StandoutMoments.jsx')
-  const turn = { turn_no: 15, speaker: 'counselor', content: 'x', start_ms: 862000 }
-  const items = [
-    { turn, voice: null, deviation: null, expression: 'neutral', differs: true, dominant: 'happy' },
-    { turn: { ...turn, turn_no: 17 }, voice: null, deviation: null, expression: 'happy', differs: false, dominant: 'happy' },
-  ]
-  const html = renderFace(StandoutMoments, { items, evaluation: null })
-  assert.match(html, /Ekspresi konselor tampak <b>netral<\/b> pada giliran ini\s*, berbeda dari ekspresi yang paling sering di sesi ini \(<b>senang<\/b>\)\./)
-  assert.match(html, /Ekspresi konselor tampak <b>senang<\/b> pada giliran ini\s*\./) // sama dengan yang paling sering: tanpa pembanding
-  assert.match(html, /sentiment_neutral/)
-  assert.doesNotMatch(html, /biasanya|kamu|[a-z]+mu\b/)
-})

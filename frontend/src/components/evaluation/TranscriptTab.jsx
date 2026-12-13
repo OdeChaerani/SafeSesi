@@ -102,7 +102,7 @@ export function TranscriptTab({ sessionId, evaluation, turns, clientName, focusT
                       </li>
                     )}
                     {voice && (
-                      <li className="text-[11px] font-semibold rounded-md px-2 py-0.5 bg-white/15 text-white" title="Perbandingan dengan rata-rata suara pada sesi ini; bukan penilaian.">
+                      <li className="text-[11px] font-semibold rounded-md px-2 py-0.5 bg-white/15 text-white" title="Hasil ukur suara pada giliran ini; bukan penilaian.">
                         Suara: {voice}
                       </li>
                     )}
