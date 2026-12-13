@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { requestPasswordReset } from '../../services/auth'
+import AdminContact from './AdminContact'
 import Button from '../ui/Button'
 import Input from '../ui/Input'
 
@@ -42,7 +43,7 @@ export default function ForgotPasswordForm({ onBack, adminContact }) {
           <p className="font-semibold text-ink mb-1">Permintaan diterima.</p>
           <p>
             Bila email itu terdaftar, tautan dikirim ke sana. Periksa juga folder spam.
-            {adminContact && <> Bila tidak kunjung masuk, hubungi {adminContact}.</>}
+            {adminContact && <> Bila tidak kunjung masuk, hubungi <AdminContact value={adminContact} />.</>}
           </p>
         </div>
       ) : (

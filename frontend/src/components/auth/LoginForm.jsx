@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AdminContact from './AdminContact'
 import Button from '../ui/Button'
 import Input from '../ui/Input'
 
@@ -32,7 +33,7 @@ export default function LoginForm({ onSubmit, onForgot, adminContact, isLoading 
       <div className="mb-6">
         <h2 className="text-xl sm:text-2xl text-ink mb-1.5 font-bold font-display">Masuk</h2>
         <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Gunakan akun universitas yang sudah terdaftar.
+          Gunakan akun yang sudah terdaftar.
         </p>
       </div>
 
@@ -110,6 +111,15 @@ export default function LoginForm({ onSubmit, onForgot, adminContact, isLoading 
               </span>
             </button>
           </div>
+          <div className="text-right">
+            <button
+              type="button"
+              onClick={onForgot}
+              className="min-h-8 text-[11px] font-semibold text-primary underline hover:text-brand-deep transition cursor-pointer"
+            >
+              Lupa kata sandi?
+            </button>
+          </div>
         </div>
 
         <Button type="submit" size="lg" loading={isLoading} iconRight="arrow_forward" className="w-full mt-2">
@@ -121,15 +131,7 @@ export default function LoginForm({ onSubmit, onForgot, adminContact, isLoading 
       <div className="mt-5 pt-3.5 border-t border-slate-100 text-center">
         <p className="text-[11px] text-slate-500 leading-relaxed">
           Akun dibuatkan oleh Pengelola / Admin.
-          {adminContact && <> Hubungi {adminContact}.</>}
-          <br />
-          <button
-            type="button"
-            onClick={onForgot}
-            className="font-semibold text-primary underline hover:text-brand-deep transition cursor-pointer"
-          >
-            Lupa kata sandi?
-          </button>
+          {adminContact && <> Hubungi <AdminContact value={adminContact} />.</>}
         </p>
       </div>
     </div>
