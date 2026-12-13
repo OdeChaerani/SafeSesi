@@ -141,8 +141,13 @@ async def start_evaluation(
         conn, session_id, GUIDELINE_VERSION, model_version_string(evaluator_llm_configs(settings), agents)
     )
     if should_run:
-        spawn_background(run_evaluation_job(request.app.state.db_pool, session, evaluation["id"]), name=f"evaluation-{session_id}")
-        response.status_code = status.HTTP_202_ACCEPTED
+        job = run_evaluation_job(request.app.state.db_pool, session, evaluation["id"])
+        if settings.EVALUATION_MODE == "inline":
+            await job
+            evaluation = await get_evaluation_by_session(conn, session_id)
+        else:
+            spawn_background(job, name=f"evaluation-{session_id}")
+            response.status_code = status.HTTP_202_ACCEPTED
     return status_payload(evaluation)
 
 

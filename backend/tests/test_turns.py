@@ -10,6 +10,7 @@ from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySing
 from services.simulation.notes_updater import TopicNoteUpdate
 from services.simulation.orchestrator import get_session_lock
 from services.simulation.responder import generate_client_response_llm
+from core.config import get_settings
 from tests.base import BaseTestCase, passthrough_llm
 
 
@@ -182,6 +183,9 @@ class TestTurns(BaseTestCase):
         mock_state_llm,
     ):
         """Memastikan aliran turn substantif memanggil Peran A, B, C dan mengosongkan hidden facts saat guarded."""
+        mode = patch.object(get_settings(), "STATE_UPDATE_MODE", "combined")
+        mode.start()
+        self.addCleanup(mode.stop)
         self.mock_conn.fetchrow.return_value = self.mock_session
         mock_get_state.return_value = self.mock_session["scenario_snapshot"][
             "initial_state"

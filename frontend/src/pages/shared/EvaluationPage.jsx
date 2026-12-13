@@ -141,7 +141,7 @@ function SessionPage({ sessionId, isLecturer }) {
       else {
         setEvaluation(started)
         wasRunning.current = started.status === 'running'
-        addToast('warning', 'Evaluasi sedang diproses.')
+        if (started.status === 'running') addToast('warning', 'Evaluasi sedang diproses.')
       }
     } catch (err) {
       setEvaluationError(err.message)

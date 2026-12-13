@@ -35,8 +35,8 @@ class Settings(BaseSettings):
     GEMINI_THINKING_BUDGET_RESPONDER: int | None = None  # flash-lite menolak budget 0
     GEMINI_THINKING_BUDGET_NOTES: int | None = None  # flash-lite menolak budget 0
     # Mode split: State Decision Agent (ditunggu Peran B) dan State Detail Agent (background).
-    GEMINI_MODEL_STATE_DECISION: str = "gemini-3.8-flash"
-    GEMINI_MODEL_STATE_DETAIL: str = "gemini-3.8-flash"
+    GEMINI_MODEL_STATE_DECISION: str = "gemini-3-flash-preview"
+    GEMINI_MODEL_STATE_DETAIL: str = "gemini-3-flash-preview"
     GEMINI_THINKING_BUDGET_STATE_DECISION: int | None = 0
     GEMINI_THINKING_BUDGET_STATE_DETAIL: int | None = 0
     # Evaluasi MITI (setelah sesi selesai). Budget None = thinking bawaan model.
@@ -51,9 +51,9 @@ class Settings(BaseSettings):
     # combined: Peran A satu panggilan sebelum Peran B. split: State Decision Agent sebelum
     # Peran B, State Detail Agent setelah respons (bersama Peran C, di lock giliran).
     # Mode dipilih eksplisit; tidak ada perpindahan mode otomatis.
-    STATE_UPDATE_MODE: Literal["combined", "split"] = "combined"
+    STATE_UPDATE_MODE: Literal["combined", "split"] = "split"
     # single: satu ekspresi per giliran ({reply, expression}). per_sentence: satu ekspresi per kalimat.
-    EXPRESSION_MODE: Literal["single", "per_sentence"] = "single"
+    EXPRESSION_MODE: Literal["single", "per_sentence"] = "per_sentence"
     # Saat startup, uji setiap kombinasi model + budget dengan satu panggilan ringan;
     # startup gagal jika Gemini menolak. Matikan untuk tes / tanpa akses jaringan.
     GEMINI_VALIDATE_ON_STARTUP: bool = True
@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     # background: respons dikirim setelah turn & state tersimpan, Peran C berjalan setelahnya
     # (giliran berikutnya & end session menunggu Peran C lewat advisory lock per sesi).
     NOTES_UPDATE_MODE: Literal["inline", "background"] = "background"
+    # background: POST evaluasi langsung dijawab 202 dan evaluasi berjalan sesudahnya. inline: dijawab setelah
+    # evaluasi selesai, untuk hosting serverless (mis. Vercel) yang tidak menjamin proses jalan setelah respons.
+    EVALUATION_MODE: Literal["inline", "background"] = "background"
     NOTES_TIMEOUT_S: float = 20.0  # batas waktu tahap background (Peran C, State Detail Agent)
     TURN_LOCK_TIMEOUT_S: float = 30.0  # batas tunggu lock giliran sebelumnya
     # Batas waktu satu panggilan LLM di jalur depan (Peran A dan B), termasuk percobaan ulang; lock giliran
@@ -151,6 +154,12 @@ class Settings(BaseSettings):
         if v is None or (isinstance(v, str) and v.strip().lower() in ("", "none", "null", "default")):
             return None
         return v
+
+    @field_validator("JWT_SECRET", mode="before")
+    @classmethod
+    def empty_secret_means_unset(cls, v: Any) -> Any:
+        # Baris "JWT_SECRET=" dari .env.example tidak boleh menjadi kunci kosong; production tetap menolak default.
+        return v or DEV_JWT_SECRET
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

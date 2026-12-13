@@ -128,6 +128,9 @@ class TestAuthSettingsGuards(BaseTestCase):
                 settings(APP_ENV="production", JWT_SECRET=secret).validate_auth_settings()
         settings(APP_ENV="production", JWT_SECRET=SECRET).validate_auth_settings()
 
+    def test_empty_secret_is_treated_as_unset(self):
+        self.assertEqual(settings(JWT_SECRET="").JWT_SECRET, DEV_JWT_SECRET)
+
     def test_wildcard_cors_origin_rejected(self):
         with self.assertRaises(ValueError):
             settings(CORS_ORIGINS="*")

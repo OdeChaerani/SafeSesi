@@ -18,6 +18,7 @@ from services.simulation.disclosure import (
 )
 from services.simulation.responder import generate_client_response_llm
 from services.simulation.state_updater import update_client_state_llm
+from core.config import get_settings
 from tests.base import BaseTestCase, passthrough_llm
 
 FACT_MEDIUM = {
@@ -285,6 +286,9 @@ class TestFirstTurnMediumScenario(BaseTestCase):
         mock_get_state,
         mock_notes_llm,
     ):
+        mode = patch.object(get_settings(), "STATE_UPDATE_MODE", "combined")
+        mode.start()
+        self.addCleanup(mode.stop)
         snapshot = rina_snapshot()
         session = {**self.get_sample_session(session_id=300), "scenario_id": 3, "scenario_snapshot": snapshot}
         conn = self.create_mock_connection()
