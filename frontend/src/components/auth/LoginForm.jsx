@@ -3,6 +3,18 @@ import AdminContact from './AdminContact'
 import Button from '../ui/Button'
 import Input from '../ui/Input'
 
+const REQUEST_SUBJECT = 'Permintaan akun mahasiswa SafeSesi'
+const REQUEST_BODY = `Halo Admin SafeSesi,
+
+Mohon dibuatkan akun mahasiswa SafeSesi dengan data berikut.
+
+Nama lengkap:
+Email untuk akun:
+NPM (kosongkan bila tidak berasal dari Universitas Padjadjaran):
+Asal institusi:
+
+Terima kasih.`
+
 export default function LoginForm({ onSubmit, onForgot, adminContact, isLoading = false, error: propError = '' }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -131,7 +143,7 @@ export default function LoginForm({ onSubmit, onForgot, adminContact, isLoading 
       <div className="mt-5 pt-3.5 border-t border-slate-100 text-center">
         <p className="text-[11px] text-slate-500 leading-relaxed">
           Akun dibuatkan oleh Pengelola / Admin.
-          {adminContact && <> Hubungi <AdminContact value={adminContact} />.</>}
+          {adminContact && <> Hubungi <AdminContact value={adminContact} subject={REQUEST_SUBJECT} body={REQUEST_BODY} />.</>}
         </p>
       </div>
     </div>
