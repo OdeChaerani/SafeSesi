@@ -116,18 +116,11 @@ class TestEnsureSessionLive(BaseTestCase):
 
 
 class TestCloseIdleLocked(BaseTestCase):
-    def test_closes_as_idle_and_summary_failure_does_not_block(self):
-        with patch("services.simulation.idle.end_session", AsyncMock(return_value=ended("idle"))) as end, \
-             patch("services.simulation.idle.finalize_vocal_summary", AsyncMock(side_effect=RuntimeError("db"))):
+    def test_closes_as_idle(self):
+        with patch("services.simulation.idle.end_session", AsyncMock(return_value=ended("idle"))) as end:
             result = self.run_async(close_idle_locked(self.create_mock_connection(), 5))
         self.assertEqual(end.await_args.args[1:], (5, "idle"))
         self.assertEqual(result["end_reason"], "idle")
-
-    def test_already_closed_session_is_not_summarised_again(self):
-        with patch("services.simulation.idle.end_session", AsyncMock(return_value=None)), \
-             patch("services.simulation.idle.finalize_vocal_summary", AsyncMock()) as summary:
-            self.assertIsNone(self.run_async(close_idle_locked(self.create_mock_connection(), 5)))
-        summary.assert_not_awaited()
 
 
 class TestSweep(BaseTestCase):

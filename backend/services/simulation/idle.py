@@ -12,7 +12,6 @@ from typing import Any
 import asyncpg
 
 from core.config import get_settings
-from repositories.observations import finalize_vocal_summary
 from repositories.sessions import end_session, get_session_by_id, idle_session_ids
 from services.simulation.turn_lock import try_acquire_turn_lock
 
@@ -33,13 +32,7 @@ def is_idle(session: dict[str, Any], grace_seconds: int = 0) -> bool:
 
 async def close_idle_locked(conn: asyncpg.Connection, session_id: int) -> dict[str, Any] | None:
     """Menutup sesi sebagai 'idle'. Pemanggil harus sudah memegang lock giliran sesi ini."""
-    closed = await end_session(conn, session_id, "idle")
-    if closed:
-        try:
-            await finalize_vocal_summary(conn, session_id)
-        except Exception:  # pengamatan tambahan tidak boleh menggagalkan akhir sesi
-            logger.exception("Rata-rata vokal sesi #%s gagal dihitung", session_id)
-    return closed
+    return await end_session(conn, session_id, "idle")
 
 
 async def ensure_session_live(conn: asyncpg.Connection, session: dict[str, Any]) -> dict[str, Any]:

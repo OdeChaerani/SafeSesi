@@ -1,8 +1,7 @@
 """Pengamatan vokal (Rubrik SafeSesi 2.6): laju bicara, tinggi nada, dan kekuatan suara per giliran.
 
 Satu giliran = satu rekaman. Jeda 0,5 detik atau lebih memisahkan ujaran dan tidak dihitung dalam durasi
-bicara. Tiap giliran dibandingkan dengan rata-rata mahasiswa itu sendiri dalam sesi yang sama (rata-rata
-sederhana antargiliran). Nilai yang tidak layak dibiarkan kosong (bukan 0). Hasil tidak memengaruhi MITI.
+bicara. Tiap giliran ditampilkan apa adanya, tanpa rata-rata atau perbandingan. Nilai yang tidak layak dibiarkan kosong (bukan 0). Hasil tidak memengaruhi MITI.
 Audio hanya diproses di memori dan tidak disimpan.
 
 Keterbatasan kekuatan suara (RMS): nilainya dipengaruhi derau ruangan, mikrofon dan jarak bicara, serta
@@ -15,7 +14,6 @@ from __future__ import annotations
 
 import io
 import re
-from statistics import fmean
 from typing import Any
 
 import av
@@ -25,7 +23,6 @@ import parselmouth
 from services.observations.thresholds import (
     MIN_SPEECH_S,
     MIN_SYLLABLES,
-    MIN_TURNS_FOR_RATIO,
     MIN_VOICED_FRACTION,
     MIN_VOICED_S,
 )
@@ -36,7 +33,6 @@ PAUSE_S = 0.5  # Rubrik 2.6 (Tao dkk., 2022)
 PITCH_FLOOR_HZ, PITCH_CEILING_HZ, PITCH_STEP_S = 75.0, 600.0, 0.01
 
 MEASURES = ("speaking_rate", "mean_pitch", "mean_energy")
-RATIO_OF = {"speaking_rate": "rate_ratio", "mean_pitch": "pitch_ratio", "mean_energy": "energy_ratio"}
 
 _DIGITS = ("nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan")
 
@@ -144,23 +140,3 @@ def measure_vocal(audio: bytes, words: list[dict[str, Any]], text: str) -> dict[
         "usable": True,
         "note": " ".join(notes) or None,
     }
-
-
-def session_summary(rows: list[dict[str, Any]]) -> tuple[dict[str, float | None], list[dict[str, Any]]]:
-    """(rata-rata sesi, rasio per baris). Rata-rata sederhana antargiliran yang punya nilai.
-
-    Rata-rata dan rasio kosong bila giliran bernilai kurang dari MIN_TURNS_FOR_RATIO.
-    """
-    averages: dict[str, float | None] = {}
-    for measure in MEASURES:
-        values = [float(r[measure]) for r in rows if r["usable"] and r[measure] is not None]
-        averages[measure] = fmean(values) if len(values) >= MIN_TURNS_FOR_RATIO else None
-    ratios = []
-    for r in rows:
-        ratio = {"id": r["id"]}
-        for measure, name in RATIO_OF.items():
-            average = averages[measure]
-            ok = r["usable"] and r[measure] is not None and average
-            ratio[name] = round(float(r[measure]) / average, 3) if ok else None
-        ratios.append(ratio)
-    return averages, ratios

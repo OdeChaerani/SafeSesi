@@ -30,9 +30,7 @@ from repositories.scenarios import (
 from repositories.classes import get_class
 from repositories.evaluations import get_evaluation_by_session
 from repositories.observations import (
-    finalize_vocal_summary,
     get_face_frames,
-    get_vocal_averages,
     get_vocal_observations,
     latest_consent,
 )
@@ -60,7 +58,6 @@ from schemas.session import (
     TurnResponse,
 )
 from services.observations.face import summarize_face
-from services.observations.thresholds import MIN_TURNS_FOR_RATIO
 from services.simulation.idle import close_idle_locked, ensure_session_live, idle_message, is_idle, sweep_idle_sessions
 from services.simulation.orchestrator import get_session_lock, process_turn
 from services.simulation.timing import log_turn_lock_timeout
@@ -405,13 +402,10 @@ async def get_session_observations(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sesi tidak ditemukan.")
     session = await ensure_session_live(conn, session)
     await ensure_can_view_session(conn, session, user)
-    turns = await get_vocal_observations(conn, session_id)
     return {
         "session_id": session_id,
         "vocal": {
-            "averages": await get_vocal_averages(conn, session_id),
-            "min_turns_for_ratio": MIN_TURNS_FOR_RATIO,
-            "turns": [{k: v for k, v in t.items() if k != "id"} for t in turns],
+            "turns": await get_vocal_observations(conn, session_id),
         },
         "face": {
             # Persetujuan kamera milik pemilik sesi: True/False, atau None bila belum pernah dicatat.
@@ -578,11 +572,6 @@ async def end_active_session(
     turn_lock = await _acquire_turn_lock_or_409(session_id)
     try:
         updated = await end_session(conn, session_id)
-        if updated:
-            try:
-                await finalize_vocal_summary(conn, session_id)
-            except Exception:  # pengamatan tambahan tidak boleh menggagalkan akhir sesi
-                logger.exception("Rata-rata vokal sesi #%s gagal dihitung", session_id)
     finally:
         await turn_lock.release()
 

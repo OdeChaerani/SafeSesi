@@ -147,7 +147,6 @@ class TestEndpoints(BaseTestCase):
     def test_observations_response_has_face_summary(self):
         with patch("api.sessions.get_session_by_id", AsyncMock(return_value={**self.session, "class_id": None})), \
              patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[])), \
-             patch("api.sessions.get_vocal_averages", AsyncMock(return_value=None)), \
              patch("api.sessions.latest_consent", AsyncMock(return_value=False)), \
              patch("api.sessions.get_face_frames", AsyncMock(return_value=[good(1500)])), \
              patch("api.sessions.get_session_turns", AsyncMock(return_value=TURNS)):

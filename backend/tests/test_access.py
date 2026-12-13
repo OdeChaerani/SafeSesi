@@ -113,7 +113,7 @@ class TestAccessMatrix(BaseTestCase):
 
         mock_get_sess.return_value = self.session_class
         mock_manages.return_value = True
-        with patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[])),              patch("api.sessions.get_vocal_averages", AsyncMock(return_value=None)),              patch("api.sessions.latest_consent", AsyncMock(return_value=True)),              patch("api.sessions.get_face_frames", AsyncMock(return_value=[])),              patch("api.sessions.get_session_turns", AsyncMock(return_value=[])):
+        with patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[])),              patch("api.sessions.latest_consent", AsyncMock(return_value=True)),              patch("api.sessions.get_face_frames", AsyncMock(return_value=[])),              patch("api.sessions.get_session_turns", AsyncMock(return_value=[])):
             self.assertEqual(self.run_async(call(102))["session_id"], 102)
 
         for session, manages in ((self.session_class, False), (self.session_independent, True)):
