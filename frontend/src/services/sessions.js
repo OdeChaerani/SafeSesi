@@ -20,7 +20,7 @@ export const getSession = (sessionId) => request(`/sessions/${sessionId}`)
 export const getBriefingTopics = (sessionId) => request(`/sessions/${sessionId}/briefing-topics`)
 
 /** POST /sessions/{id}/turns. turn = { content, start_ms, end_ms, sent_ms, words? }; words hanya untuk suara. */
-/** Pengamatan vokal sesi: { vocal: { averages, min_turns_for_ratio, turns } }. */
+/** Pengamatan vokal sesi: { vocal: { turns }, face }. */
 // Tab Suara & wajah dan tab Transkrip memakai data yang sama: satu permintaan dibagi, dibuang setelah gagal atau 30 detik.
 // shortcut: cache per halaman tanpa invalidasi lain; cukup karena sesi yang dievaluasi sudah selesai (data tidak bertambah).
 const OBSERVATIONS_TTL_MS = 30_000

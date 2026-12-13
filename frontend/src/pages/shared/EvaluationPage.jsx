@@ -352,7 +352,7 @@ function SessionPage({ sessionId, isLecturer }) {
           )}
           {ready && visited.has('vokal') && (
             <div className={panel('vokal')}>
-              <VocalTab sessionId={session.id} turns={session.turns} labels={labels} evaluation={ready ? evaluation : null} />
+              <VocalTab sessionId={session.id} turns={session.turns} labels={labels} onOpenTurn={openTurn} />
             </div>
           )}
           {tab === 'transkrip' && (

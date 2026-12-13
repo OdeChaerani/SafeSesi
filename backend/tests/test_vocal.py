@@ -1,4 +1,4 @@
-"""Pengamatan vokal: pengukuran (audio buatan), rata-rata sesi, token, dan penyimpanan. Tanpa layanan luar."""
+"""Pengamatan vokal: pengukuran (audio buatan), token, dan penyimpanan. Tanpa layanan luar."""
 from __future__ import annotations
 
 import io
@@ -8,15 +8,13 @@ import av
 import numpy as np
 from fastapi import HTTPException
 
-from api.sessions import end_active_session, get_session_observations
+from api.sessions import get_session_observations
 from api.speech import transcribe_counselor_audio
 from core.security import create_vocal_token, decode_access_token, decode_vocal_token
-from repositories.observations import finalize_vocal_summary
 from schemas.session import CreateTurnRequest
 from services.observations.vocal import (
     count_syllables,
     measure_vocal,
-    session_summary,
     speech_segments,
     spell_number,
 )
@@ -106,27 +104,6 @@ class TestMeasure(BaseTestCase):
         self.assertFalse(measure_vocal(b"", [], TEXT)["usable"])
 
 
-def row(i: int, rate, pitch=200.0, energy=0.1, usable=True) -> dict:
-    return {"id": i, "speaking_rate": rate, "mean_pitch": pitch, "mean_energy": energy, "usable": usable}
-
-
-class TestSessionSummary(BaseTestCase):
-    def test_simple_mean_over_turns_and_ratios(self):
-        averages, ratios = session_summary([row(1, 3.0), row(2, 4.0), row(3, 5.0), row(4, 99.0, usable=False)])
-        self.assertEqual(averages["speaking_rate"], 4.0)  # giliran tidak layak tidak ikut
-        self.assertEqual([r["rate_ratio"] for r in ratios], [0.75, 1.0, 1.25, None])
-
-    def test_missing_value_is_skipped_not_zero(self):
-        averages, ratios = session_summary([row(1, 4.0, None), row(2, 4.0, 100.0), row(3, 4.0, 200.0), row(4, 4.0, 300.0)])
-        self.assertEqual(averages["mean_pitch"], 200.0)
-        self.assertIsNone(ratios[0]["pitch_ratio"])
-
-    def test_fewer_than_three_turns_has_no_average(self):
-        averages, ratios = session_summary([row(1, 3.0), row(2, 5.0)])
-        self.assertEqual(averages, {"speaking_rate": None, "mean_pitch": None, "mean_energy": None})
-        self.assertIsNone(ratios[0]["rate_ratio"])
-
-
 class TestVocalToken(BaseTestCase):
     def test_bound_to_session_and_text(self):
         token = create_vocal_token(5, "Halo", {"usable": True}, SETTINGS)
@@ -194,41 +171,15 @@ class TestPersistence(BaseTestCase):
         self.run_async(_save_turn_pair(self.create_mock_connection(), 5, "Halo", "Iya", {}, 0, 0))
         save_vocal.assert_not_called()
 
-    def test_finalize_writes_ratios_and_average(self):
-        conn = self.create_mock_connection()
-        conn.fetch.return_value = [row(1, 3.0), row(2, 4.0), row(3, 5.0)]
-        self.run_async(finalize_vocal_summary(conn, 5))
-        self.assertEqual([r[1] for r in conn.executemany.call_args.args[1]], [0.75, 1.0, 1.25])
-        self.assertEqual(conn.execute.call_args.args[1:3], (5, 4.0))
-
-    def test_finalize_without_observations_writes_nothing(self):
-        conn = self.create_mock_connection()
-        conn.fetch.return_value = []
-        self.run_async(finalize_vocal_summary(conn, 5))
-        conn.execute.assert_not_called()
-
-    def test_summary_failure_does_not_block_ending_session(self):
-        session = {"id": 5, "student_id": 10, "status": "in_progress"}
-        done = {"id": 5, "status": "completed", "duration_seconds": 60, "ended_at": "2026-12-02T00:00:00Z"}
-        with patch("api.sessions.get_session_by_id", AsyncMock(return_value=session)), \
-             patch("api.sessions._acquire_turn_lock_or_409", AsyncMock(return_value=AsyncMock())), \
-             patch("api.sessions.end_session", AsyncMock(return_value=done)), \
-             patch("api.sessions.finalize_vocal_summary", AsyncMock(side_effect=RuntimeError("db"))) as finalize:
-            res = self.run_async(end_active_session(5, user=self.get_sample_user(), conn=AsyncMock()))
-        finalize.assert_awaited_once()
-        self.assertEqual(res["status"], "completed")
-
-
 class TestObservationsEndpoint(BaseTestCase):
     def call(self, user, session):
         with patch("api.sessions.get_session_by_id", AsyncMock(return_value=session)), \
-             patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[{"id": 1, "turn_no": 1, "usable": True}])), \
-             patch("api.sessions.get_vocal_averages", AsyncMock(return_value=None)):
+             patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[{"turn_no": 1, "usable": True}])):
             return self.run_async(get_session_observations(5, user=user, conn=AsyncMock()))
 
-    def test_owner_sees_turns_without_internal_ids(self):
+    def test_owner_sees_turns_without_averages(self):
         res = self.call(self.get_sample_user(user_id=10), {"id": 5, "student_id": 10, "class_id": None})
-        self.assertEqual(res["vocal"]["turns"], [{"turn_no": 1, "usable": True}])
+        self.assertEqual(res["vocal"], {"turns": [{"turn_no": 1, "usable": True}]})
 
     def test_other_student_forbidden(self):
         with self.assertRaises(HTTPException) as ctx:
