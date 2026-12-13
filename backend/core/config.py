@@ -101,6 +101,13 @@ class Settings(BaseSettings):
     # Alamat frontend untuk menyusun tautan aktivasi akun.
     FRONTEND_URL: str = "http://localhost:5173"
 
+    # Email tautan aktivasi dan atur ulang kata sandi. SMTP_HOST kosong = email tidak dikirim.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587  # 465 = TLS langsung; selain itu STARTTLS
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""  # mis. SafeSesi <akun@gmail.com>
+
     # Pembatasan percobaan endpoint auth (angka batasnya ada di core/rate_limit.py). Matikan hanya di tes/dev.
     RATE_LIMIT_ENABLED: bool = True
     # Nyalakan HANYA bila API berada tepat di belakang satu reverse proxy tepercaya (nginx, Caddy,

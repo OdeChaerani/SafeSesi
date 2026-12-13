@@ -35,7 +35,7 @@ from repositories.users import (
     update_profile_fields,
     update_user_identity,
 )
-from services import storage
+from services import mail, storage
 from schemas.admin import AccountStatusFilter, AdminUserList, BulkCreateUsers
 from schemas.auth import CreateUserRequest, Role, UpdateUserRequest
 
@@ -120,6 +120,13 @@ async def _create_one(
     return _activation_response(user, token, expires_at, settings)
 
 
+async def _mail_activations(items: list[dict[str, Any]], settings: Settings) -> None:
+    """Mengirim tautan aktivasi dan mencatat hasilnya di email_sent (None = email tidak diaktifkan)."""
+    messages = [mail.activation_mail(settings, i["user"], i["activation_url"]) for i in items]
+    for item, sent in zip(items, await mail.deliver(settings, messages)):
+        item["email_sent"] = sent
+
+
 @router.post("/users", status_code=status.HTTP_201_CREATED)
 async def create_user(
     payload: CreateUserRequest,
@@ -128,13 +135,16 @@ async def create_user(
 ) -> Any:
     """Membuat akun belum aktif, baris profilnya, dan tautan aktivasi dalam satu transaksi.
 
-    Tautan hanya ditampilkan sekali di respons ini (yang tersimpan hanya hash token); admin
-    menyampaikannya sendiri ke pengguna karena pengiriman email belum tersedia.
+    Tautan dikirim ke email pengguna bila SMTP diisi, dan selalu ditampilkan sekali di respons ini
+    (yang tersimpan hanya hash token) sebagai cadangan.
     """
+    settings = get_settings()
     try:
-        return await _create_one(conn, admin["id"], payload, get_settings())
+        result = await _create_one(conn, admin["id"], payload, settings)
     except _RowError as exc:
         return _field_error(exc.status_code, exc.field, exc.detail)
+    await _mail_activations([result], settings)
+    return result
 
 
 _BULK_LIMIT = 200
@@ -206,6 +216,7 @@ async def create_users_bulk(
             failed.append({"row": number, "field": field, "detail": detail})
         except _RowError as exc:
             failed.append({"row": number, "field": exc.field, "detail": exc.detail})
+    await _mail_activations(created, settings)
     return {"created": created, "failed": failed}
 
 
@@ -238,7 +249,9 @@ async def resend_activation(
             await log_admin_action(conn, admin["id"], user_id, "resend_activation", None)
     if user is None:  # berubah di antara pemeriksaan dan penerbitan (mis. baru saja diaktifkan)
         raise already_active
-    return _activation_response(user, token, expires_at, settings)
+    result = _activation_response(user, token, expires_at, settings)
+    await _mail_activations([result], settings)
+    return result
 
 
 @router.post("/users/{user_id}/reset-password")
@@ -283,11 +296,9 @@ async def reset_user_password(
             await close_requests_for_user(conn, user_id, admin["id"], "link_issued")
     if user is None:  # berubah di antara pemeriksaan dan penerbitan (mis. baru dihapus)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Akun tidak ditemukan.")
-    return {
-        "user": user,
-        "reset_url": f"{settings.FRONTEND_URL.rstrip('/')}/reset-password#token={token}",
-        "expires_at": expires_at,
-    }
+    url = mail.reset_link(settings, token)
+    [sent] = await mail.deliver(settings, [mail.reset_mail(settings, user, url)])
+    return {"user": user, "reset_url": url, "expires_at": expires_at, "email_sent": sent}
 
 
 @router.get("/reset-requests")
