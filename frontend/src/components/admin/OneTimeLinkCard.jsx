@@ -43,6 +43,11 @@ export default function OneTimeLinkCard({ link, onDismiss }) {
           <h2 className="text-sm md:text-base font-bold text-ink break-words">
             {link.title} untuk {link.name}
           </h2>
+          {link.emailSent != null && (
+            <p className={`text-xs font-semibold mt-0.5 ${link.emailSent ? 'text-emerald-700' : 'text-rose-700'}`}>
+              {link.emailSent ? 'Sudah dikirim ke email pengguna.' : 'Email gagal terkirim. Salin tautan dan sampaikan langsung.'}
+            </p>
+          )}
           <p className="text-xs text-amber-900 mt-0.5">
             Tautan hanya ditampilkan sekali dan tidak akan ditampilkan lagi setelah kartu ini ditutup atau halaman
             dimuat ulang. Berlaku sampai {new Date(link.expiresAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}.

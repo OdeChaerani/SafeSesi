@@ -29,6 +29,13 @@ function download(name, content) {
   URL.revokeObjectURL(url)
 }
 
+/** Ringkasan pengiriman email; email_sent null = email tidak diaktifkan di server. */
+function emailNote(created) {
+  if (created[0].email_sent == null) return 'Sampaikan tautan ke tiap pengguna.'
+  const failed = created.filter((c) => !c.email_sent).length
+  return failed ? `${failed} email gagal terkirim, sampaikan tautannya langsung.` : 'Semua email sudah dikirim.'
+}
+
 /**
  * Isi panel "Tambah pengguna" untuk banyak akun sekaligus, dari teks tempelan atau berkas CSV. Langkah: isi, periksa
  * pratinjau, buat, lalu simpan CSV tautan aktivasi (tautan hanya tampil sekali, sama seperti akun tunggal).
@@ -155,7 +162,7 @@ export default function BulkUserForm({ onClose, onDone, onGuard }) {
           {result.created.length > 0 && (
             <div className="rounded-xl border-2 border-accent bg-amber-50 p-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-amber-900 min-w-0">
-                Tautan aktivasi hanya tampil sekali. Simpan sekarang, lalu sampaikan ke tiap pengguna. Berlaku sampai {formatDateTime(result.created[0].expires_at)}.
+                {emailNote(result.created)} Tautan aktivasi hanya tampil sekali, jadi simpan sekarang. Berlaku sampai {formatDateTime(result.created[0].expires_at)}.
               </p>
               <Button icon="download" onClick={saveCsv}>Simpan CSV tautan</Button>
             </div>

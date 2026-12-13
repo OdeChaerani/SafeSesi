@@ -34,7 +34,7 @@ function fieldOfApiError(err) {
  * Formulir ganti kata sandi. onSuccess dipanggil hanya setelah server menerima;
  * onBusyChange(true/false) agar pemasang tidak menutupnya di tengah pengiriman.
  */
-export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef }) {
+export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef, currentExtra }) {
   const [values, setValues] = useState(EMPTY)
   const [visible, setVisible] = useState({})
   const [isLoading, setIsLoading] = useState(false)
@@ -135,6 +135,7 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef }
                 {fieldError}
               </p>
             )}
+            {index === 0 && currentExtra}
           </div>
         )
       })}

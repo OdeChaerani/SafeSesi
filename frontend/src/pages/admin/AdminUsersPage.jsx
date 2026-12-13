@@ -121,9 +121,9 @@ export default function AdminUsersPage({ user }) {
     setFilters({ q: '', role: '', status: '', page: 1 })
   }
 
-  const addLink = (title, name, url, expiresAt) => {
+  const addLink = (title, name, url, expiresAt, emailSent) => {
     const id = ++nextId.current
-    setLinks((prev) => [{ id, title, name, url, expiresAt }, ...prev])
+    setLinks((prev) => [{ id, title, name, url, expiresAt, emailSent }, ...prev])
   }
 
   const openPanel = (e) => {
@@ -142,7 +142,7 @@ export default function AdminUsersPage({ user }) {
 
   const handleCreated = (res) => {
     closePanel()
-    addLink('Tautan aktivasi', res.user.name, res.activation_url, res.expires_at)
+    addLink('Tautan aktivasi', res.user.name, res.activation_url, res.expires_at, res.email_sent)
     addToast('success', `Akun ${res.user.name} dibuat.`)
     if (res.photoError) addToast('warning', `Akun sudah dibuat, tetapi foto belum terunggah. ${res.photoError} Foto bisa ditambahkan lewat menu Ubah akun.`)
     setHighlightId(res.user.id)
@@ -154,7 +154,7 @@ export default function AdminUsersPage({ user }) {
     setBusyIds((prev) => [...prev, row.id])
     try {
       const res = await call(row.id)
-      addLink(title, row.name, res[urlKey], res.expires_at)
+      addLink(title, row.name, res[urlKey], res.expires_at, res.email_sent)
       addToast('success', `${title} untuk ${row.name} dibuat.`)
     } catch (err) {
       addToast('error', err.message)
