@@ -55,6 +55,46 @@ class TestForgotPassword(BaseTestCase):
         self.assertEqual((unknown.status_code, unknown.json()), (known.status_code, known.json()))
         self.assertEqual(self.open.await_count, 1)
 
+    def _with_smtp(self, sent):
+        settings = _settings(RATE_LIMIT_ENABLED=True, SMTP_HOST="smtp.contoh.id")
+        issue = AsyncMock(return_value={"id": 20, "name": "Mhs", "email": "m@s.ac.id"})
+        deliver = AsyncMock(return_value=[sent])
+        for p in (
+            patch("api.auth.get_settings", return_value=settings),
+            patch("api.auth.issue_reset_token", issue),
+            patch("api.auth.mail.deliver", deliver),
+            patch("api.auth._FORGOT_MIN_S", 0),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+        return issue, deliver
+
+    def test_smtp_sends_link_to_owner_without_bothering_admin(self):
+        issue, deliver = self._with_smtp(True)
+        res = self._ask()
+        self.assertEqual(res.status_code, 202)
+        message = deliver.await_args.args[1][0]
+        self.assertEqual(message["To"], "m@s.ac.id")
+        self.assertIn("/reset-password#token=", message.get_content())
+        self.assertNotIn("token", res.text)
+        self.open.assert_not_awaited()
+
+    def test_failed_send_falls_back_to_admin_list(self):
+        self._with_smtp(False)
+        self.assertEqual(self._ask().status_code, 202)
+        self.open.assert_awaited_once()
+
+    def test_unknown_email_issues_and_sends_nothing(self):
+        issue, deliver = self._with_smtp(True)
+        self.find.return_value = None
+        self.assertEqual(self._ask().status_code, 202)
+        issue.assert_not_awaited()
+        deliver.assert_not_awaited()
+
+    def test_one_inbox_cannot_be_flooded(self):
+        self._with_smtp(True)
+        self.assertEqual([self._ask().status_code for _ in range(4)], [202, 202, 202, 429])
+
     def test_bad_email_format_rejected(self):
         self.assertEqual(self._ask("bukan-email").status_code, 422)
         self.open.assert_not_awaited()

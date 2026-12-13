@@ -3,7 +3,7 @@ import { requestPasswordReset } from '../../services/auth'
 import Button from '../ui/Button'
 import Input from '../ui/Input'
 
-/** Pengguna yang lupa kata sandi meminta admin menerbitkan tautan atur ulang; tidak ada email otomatis. */
+/** Pengguna yang lupa kata sandi meminta tautan atur ulang; dikirim ke email akun, atau lewat admin bila gagal. */
 export default function ForgotPasswordForm({ onBack, adminContact }) {
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -33,7 +33,7 @@ export default function ForgotPasswordForm({ onBack, adminContact }) {
       <div className="mb-6">
         <h2 className="text-xl sm:text-2xl text-ink mb-1.5 font-bold font-display">Lupa kata sandi</h2>
         <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          Permintaan diteruskan ke admin, yang akan menyampaikan tautan untuk membuat kata sandi baru.
+          Tautan untuk membuat kata sandi baru dikirim ke email akun.
         </p>
       </div>
 
@@ -41,8 +41,8 @@ export default function ForgotPasswordForm({ onBack, adminContact }) {
         <div role="status" className="rounded-xl bg-brand-faint border border-brand-line px-4 py-3 text-xs text-slate-700 leading-relaxed">
           <p className="font-semibold text-ink mb-1">Permintaan diterima.</p>
           <p>
-            Bila email itu terdaftar, admin akan menyampaikan tautan atur ulang kata sandi lewat kontak yang biasa dipakai.
-            {adminContact && <> Untuk keperluan mendesak, hubungi {adminContact}.</>}
+            Bila email itu terdaftar, tautan dikirim ke sana. Periksa juga folder spam.
+            {adminContact && <> Bila tidak kunjung masuk, hubungi {adminContact}.</>}
           </p>
         </div>
       ) : (
@@ -67,7 +67,7 @@ export default function ForgotPasswordForm({ onBack, adminContact }) {
             />
           </div>
           <Button type="submit" size="lg" loading={isLoading} iconRight="send" className="w-full">
-            {isLoading ? 'Mengirim...' : 'Kirim permintaan'}
+            {isLoading ? 'Mengirim...' : 'Kirim tautan'}
           </Button>
         </form>
       )}

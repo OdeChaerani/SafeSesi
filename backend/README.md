@@ -27,6 +27,14 @@ Skrip menolak berjalan bila akun tidak ditemukan atau sudah dihapus, lalu mencet
 diubah sebagai konfirmasi. Untuk pengguna biasa, admin memakai tombol/endpoint
 `POST /api/v1/admin/users/{id}/reset-password`, bukan skrip ini.
 
+## Email
+
+Gmail: `SMTP_HOST=smtp.gmail.com`, `SMTP_USER` alamat Gmail, `SMTP_PASSWORD` app password,
+`SMTP_FROM=SafeSesi <alamat@gmail.com>`. Port bawaan 587.
+
+Lokal (penampung Supabase, kotak masuk di http://127.0.0.1:54324): `SMTP_HOST=127.0.0.1`,
+`SMTP_PORT=54325`, `SMTP_FROM=SafeSesi <no-reply@safesesi.local>`, tanpa user dan kata sandi.
+
 ## Env opsional
 
 `.env.example` hanya memuat yang wajib. Pengaturan lain punya default di `core/config.py`.

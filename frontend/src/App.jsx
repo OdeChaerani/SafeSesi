@@ -117,13 +117,9 @@ function AppRoutes() {
 
   if (isInitializing) {
     return (
-      <div className="w-full min-h-screen flex flex-col items-center justify-center bg-brand text-white">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-3 border-amber-400 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-medium tracking-wide text-slate-200">
-            Memuat SafeSesi...
-          </span>
-        </div>
+      <div role="status" className="w-full min-h-screen flex items-center justify-center bg-brand">
+        <div className="w-10 h-10 border-3 border-amber-400 border-t-transparent rounded-full animate-spin" />
+        <span className="sr-only">Memuat...</span>
       </div>
     )
   }
@@ -160,16 +156,8 @@ function AppRoutes() {
           )
         }
       />
-      <Route
-        path="/reset-password"
-        element={
-          isAuthenticated ? (
-            <Navigate to={getRoleHome(user.role)} replace />
-          ) : (
-            <ActivationPage mode="reset" />
-          )
-        }
-      />
+      {/* Terbuka juga saat masih masuk: tautannya bisa diminta dari halaman Profil. */}
+      <Route path="/reset-password" element={<ActivationPage mode="reset" />} />
 
       {/* 3. Sesi simulasi real-time (layar penuh, tanpa kerangka dasbor) */}
       <Route path="/simulasi/:sessionId" element={only(['student'], <SimulationPage user={user} />)} />

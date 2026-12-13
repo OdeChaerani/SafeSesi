@@ -4,7 +4,7 @@ import AuthShell from '../../components/auth/AuthShell'
 import Button from '../../components/ui/Button'
 import Panel from '../../components/ui/Panel'
 import { controlClass } from '../../components/ui/controlClass'
-import { activate } from '../../services/auth'
+import { activate, logout } from '../../services/auth'
 import { markJustActivated } from '../../components/tour/featureTourSteps'
 
 // Halaman yang sama dipakai untuk aktivasi akun baru dan atur ulang kata sandi (endpoint backend-nya sama).
@@ -42,6 +42,13 @@ export default function ActivationPage({ mode = 'activate' }) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(() => (token ? '' : copy.invalidLink))
   const [isSuccess, setIsSuccess] = useState(false)
+
+  const goToLogin = async () => {
+    if (mode !== 'reset' || !isSuccess) return navigate('/login')
+    // Sesi di perangkat ini sudah dicabut server; muat ulang agar aplikasi tidak menganggapnya masih masuk.
+    await logout()
+    window.location.assign('/login')
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -109,7 +116,7 @@ export default function ActivationPage({ mode = 'activate' }) {
                 {copy.successBody}
               </p>
             </div>
-            <Button size="lg" iconRight="arrow_forward" className="w-full" onClick={() => navigate('/login')}>
+            <Button size="lg" iconRight="arrow_forward" className="w-full" onClick={goToLogin}>
               Menuju Halaman Masuk
             </Button>
           </div>
@@ -188,7 +195,7 @@ export default function ActivationPage({ mode = 'activate' }) {
         <div className="mt-5 pt-3.5 border-t border-slate-100 text-center">
           <button
             type="button"
-            onClick={() => navigate('/login')}
+            onClick={goToLogin}
             className="text-xs text-brand hover:underline font-semibold"
           >
             Kembali ke Halaman Masuk

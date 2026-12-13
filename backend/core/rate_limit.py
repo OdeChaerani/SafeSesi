@@ -28,6 +28,7 @@ RULES: dict[str, tuple[int, int]] = {
     "activate": (100, 900),  # per IP; alasan sama dengan login_ip
     "change_password": (5, 900),  # percobaan GAGAL per pengguna + IP
     "forgot_password": (10, 900),  # per IP; tiap permintaan dihitung, berhasil atau tidak, agar tidak bisa dipakai menebak email
+    "forgot_password_email": (3, 900),  # per email, agar kotak masuk orang lain tidak bisa dibanjiri
     "refresh": (120, 60),  # per IP; dipanggil otomatis frontend (single-flight)
 }
 

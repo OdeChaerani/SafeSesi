@@ -10,7 +10,7 @@ import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
 import CopyButton from '../../components/ui/CopyButton'
 import { useToasts } from '../../hooks/useToasts'
-import { getMe, getRoleLabel } from '../../services/auth'
+import { getMe, getRoleLabel, requestPasswordReset } from '../../services/auth'
 
 const cardClass = 'bg-white p-4 rounded-2xl shadow-xs border border-slate-200'
 const TILE_TONES = ['bg-brand-soft', 'bg-cream', 'bg-pink-soft']
@@ -91,7 +91,42 @@ function AccountCard({ me, onCopyError }) {
   )
 }
 
-function SecurityCard({ onChanged }) {
+function ForgotCurrentPassword({ email }) {
+  const [isSending, setIsSending] = useState(false)
+  const [result, setResult] = useState(null) // { ok, message }
+
+  const send = async () => {
+    setIsSending(true)
+    try {
+      await requestPasswordReset(email)
+      setResult({ ok: true, message: 'Permintaan diterima. Periksa email akun, termasuk folder spam. Bila belum masuk, hubungi admin.' })
+    } catch (err) {
+      setResult({ ok: false, message: err.message || 'Permintaan gagal dikirim. Silakan coba lagi.' })
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  return (
+    <div className="text-right">
+      {!result?.ok && (
+        <button
+          type="button"
+          onClick={send}
+          disabled={isSending}
+          className="min-h-8 text-xs font-semibold text-brand hover:underline disabled:opacity-60 cursor-pointer"
+        >
+          {isSending ? 'Mengirim tautan...' : 'Lupa kata sandi saat ini?'}
+        </button>
+      )}
+      <p role="status" className={`text-[11px] ${result?.ok ? 'text-emerald-700' : 'text-rose-700'}`}>
+        {result?.message}
+      </p>
+    </div>
+  )
+}
+
+function SecurityCard({ resetEmail, onChanged }) {
   const [isOpen, setIsOpen] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
   // Ganti key = formulir baru, jadi isian lama tidak tertinggal saat panel dibuka lagi.
@@ -134,8 +169,13 @@ function SecurityCard({ onChanged }) {
         </Button>
       </div>
       <Collapse open={isOpen} id="password-panel">
-        <div className="pt-2">
-          <ChangePasswordForm key={formKey} inputRef={inputRef} onBusyChange={setIsBusy} onSuccess={handleSuccess} />
+        <div key={formKey} className="pt-2">
+          <ChangePasswordForm
+            inputRef={inputRef}
+            onBusyChange={setIsBusy}
+            onSuccess={handleSuccess}
+            currentExtra={resetEmail && <ForgotCurrentPassword email={resetEmail} />}
+          />
         </div>
       </Collapse>
     </Card>
@@ -231,7 +271,7 @@ export default function ProfilePage() {
 
           <div data-tour="profil-data" className="grid gap-3 lg:grid-cols-2 items-start">
             <AccountCard me={me} onCopyError={copyError} />
-            <SecurityCard onChanged={() => addToast('success', 'Kata sandi berhasil diganti. Perangkat lain perlu masuk kembali.')} />
+            <SecurityCard resetEmail={me.role === 'admin' ? null : me.email} onChanged={() => addToast('success', 'Kata sandi berhasil diganti. Perangkat lain perlu masuk kembali.')} />
           </div>
 
           {me.classes && <div data-tour="profil-kelas"><ClassCards me={me} /></div>}
