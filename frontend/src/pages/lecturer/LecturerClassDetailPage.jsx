@@ -1,3 +1,5 @@
+import Paged from '../../components/ui/Paged'
+import UserAvatar from '../../components/ui/UserAvatar'
 import { useCallback, useState } from 'react'
 import Table from '../../components/ui/Table'
 import { useParams, useSearchParams } from 'react-router-dom'
@@ -152,11 +154,17 @@ function StudentsTab({ scenarios, students }) {
       <div className="p-3 border-b border-slate-100">
         <SearchInput value={search} onChange={setSearch} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
       </div>
-      <div className="overflow-auto rounded-b-2xl">
+      <Paged items={shown} noun="mahasiswa" resetKey={needle}>{(visible) => (
+      <div className="overflow-auto">
         <Table caption="Daftar mahasiswa dan progres keseluruhan" headers={['Nama', 'NPM', 'Latihan selesai']} className="min-w-[480px]">
-          {shown.map((s) => (
+          {visible.map((s) => (
             <tr key={s.user_id}>
-              <th scope="row" className="px-4 py-3 font-semibold text-ink">{s.name}</th>
+              <th scope="row" className="px-4 py-3 font-semibold text-ink">
+                <span className="flex items-center gap-2.5">
+                  <UserAvatar user={{ id: s.user_id, name: s.name, photo_v: s.photo_v }} className="w-8 h-8 text-xs" />
+                  {s.name}
+                </span>
+              </th>
               <td className="px-4 py-3 text-slate-700">{s.npm || '-'}</td>
               <td className="px-4 py-3 text-slate-700">
                 {s.progress.filter((p) => p.status === 'completed').length} dari {scenarios.length}
@@ -166,6 +174,7 @@ function StudentsTab({ scenarios, students }) {
         </Table>
         {shown.length === 0 && <p className="p-4 text-xs text-slate-600">Tidak ada mahasiswa yang cocok.</p>}
       </div>
+      )}</Paged>
     </Panel>
   )
 }

@@ -1,3 +1,4 @@
+import Paged from '../../components/ui/Paged'
 import { useCallback, useEffect, useState } from 'react'
 import Table from '../../components/ui/Table'
 import { Link, useNavigate } from 'react-router-dom'
@@ -87,9 +88,10 @@ export default function AdminClassesPage() {
               <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10 mt-1">Tambah kelas</Button>
             </div>
           ) : (
+            <Paged items={shown} noun="kelas" resetKey={`${needle}|${status}`}>{(visible) => (
             <div className="overflow-auto">
               <Table caption="Daftar kelas" headers={['Kelas', 'Tahun akademik', 'Dosen', 'Mahasiswa', 'Status']} actions className="min-w-[560px]">
-                {shown.map((c) => (
+                {visible.map((c) => (
                   <tr key={c.id} onClick={() => navigate(`/admin/kelas/${c.id}`)} className="cursor-pointer hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold text-ink">
                       <Link to={`/admin/kelas/${c.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline focus-visible:ring-2 focus-visible:ring-brand outline-none rounded">
@@ -103,20 +105,15 @@ export default function AdminClassesPage() {
                       <Badge variant={c.active ? 'success' : 'warning'}>{c.active ? 'Aktif' : 'Nonaktif'}</Badge>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Link
-                        to={`/admin/kelas/${c.id}`}
-                        onClick={(e) => e.stopPropagation()}
-                        aria-label={`Lihat detail kelas ${c.name}`}
-                        className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-brand font-bold outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                      >
-                        Lihat detail
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
-                      </Link>
+                      <Button variant="outline" size="sm" to={`/admin/kelas/${c.id}`} onClick={(e) => e.stopPropagation()} aria-label={`Detail kelas ${c.name}`} className="min-h-8">
+                        Detail
+                      </Button>
                     </td>
                   </tr>
                 ))}
               </Table>
             </div>
+            )}</Paged>
           )}
         </Panel>
       </div>

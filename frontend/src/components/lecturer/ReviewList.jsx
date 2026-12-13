@@ -56,6 +56,7 @@ export default function ReviewList({ items }) {
               <div className="min-w-0">
                 <p className="text-sm font-bold text-ink break-words">{s.student_name}</p>
                 <p className="text-xs text-slate-600">{s.scenario_title}</p>
+                {s.student_inactive && <p className="text-[11px] font-semibold text-slate-500">Akun tidak aktif</p>}
               </div>
             </div>
             <p className="text-xs text-ink">

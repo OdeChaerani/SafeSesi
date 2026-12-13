@@ -336,6 +336,11 @@ const TOURS = [
         description: 'Jumlah akun, mahasiswa, dosen, dan akun yang belum diaktifkan.',
       },
       {
+        target: 'admin-pengguna-permintaan',
+        title: 'Permintaan Atur Ulang',
+        description: 'Pengguna yang lupa kata sandi muncul di sini. Klik Terbitkan tautan lalu sampaikan tautannya ke pengguna, atau Tolak bila tidak perlu.',
+      },
+      {
         target: 'admin-pengguna-filter',
         title: 'Cari, Filter, dan Tambah',
         description: 'Cari akun berdasarkan nama, email, NPM/NIP, peran, atau status. Tombol Tambah membuat akun baru dan menghasilkan satu tautan aktivasi.',
@@ -343,7 +348,7 @@ const TOURS = [
       {
         target: 'admin-pengguna-tabel',
         title: 'Daftar Akun',
-        description: 'Lihat status tiap akun. Menu di ujung baris untuk kirim ulang aktivasi atau atur ulang kata sandi.',
+        description: 'Lihat status tiap akun. Menu di ujung baris untuk ubah data dan foto, kirim ulang aktivasi, atur ulang kata sandi, atau hapus akun.',
       },
       ...LAYOUT_STEPS,
     ],

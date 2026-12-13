@@ -1,3 +1,4 @@
+import Paged from '../../components/ui/Paged'
 import Tabs from '../../components/ui/Tabs'
 import BackLink from '../../components/ui/BackLink'
 import Table from '../../components/ui/Table'
@@ -122,9 +123,10 @@ function ClassDetail({ cls, onChanged, addToast }) {
               return (
                 <div key={role}>
                   <h3 className="px-3 pt-3 pb-2 text-xs font-bold text-ink">{role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} ({group.length})</h3>
+                  <Paged items={group} noun={role === 'lecturer' ? 'dosen' : 'mahasiswa'}>{(visible) => (
                   <div className="overflow-auto">
                     <Table caption={`${role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} kelas ini`} headers={['Nama', role === 'lecturer' ? 'NIP' : 'NPM', 'Email']} actions cell="px-3" cols={['w-[34%]', 'w-[22%]', 'w-[36%]', 'w-[8%]']} className="min-w-[560px] table-fixed">
-                      {group.map((m) => (
+                      {visible.map((m) => (
                         <tr key={m.user_id} className="hover:bg-slate-50">
                           <td className="px-3 py-2 font-semibold text-ink">{m.name}</td>
                           <td className="px-3 py-2 text-slate-700">{(role === 'lecturer' ? m.nip : m.npm) || '-'}</td>
@@ -138,6 +140,7 @@ function ClassDetail({ cls, onChanged, addToast }) {
                       ))}
                     </Table>
                   </div>
+                  )}</Paged>
                 </div>
               )
             })

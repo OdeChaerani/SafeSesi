@@ -249,6 +249,7 @@ function SessionPage({ sessionId, isLecturer }) {
               {isLecturer && reviews.data?.student && (
                 <p className="text-[11px] text-slate-600">
                   Mahasiswa: <b>{reviews.data.student.name}</b> ({reviews.data.student.npm || 'tanpa NPM'}) · Kelas: <b>{reviews.data.student.class_name}</b>
+                  {reviews.data.student.inactive && ' · Akun tidak aktif'}
                 </p>
               )}
               {!isLecturer && (session.class_id || (exact && record?.parentNumber)) && (

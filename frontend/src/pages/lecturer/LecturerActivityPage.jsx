@@ -1,9 +1,11 @@
+import Paged from '../../components/ui/Paged'
 import { useCallback, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
 import { EvaluationBadge, ReviewLink, ReviewStatus } from '../../components/lecturer/ReviewList'
 import { avatarThumb } from '../../components/simulation/avatarModels'
 import Avatar from '../../components/ui/Avatar'
+import UserAvatar from '../../components/ui/UserAvatar'
 import BackLink from '../../components/ui/BackLink'
 import Badge from '../../components/ui/Badge'
 import OverrideDialog from '../../components/lecturer/OverrideDialog'
@@ -74,11 +76,12 @@ function StudentBlock({ entry, scenario, override, onOverride }) {
       <details className="group/student">
         <summary className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3 cursor-pointer list-none hover:bg-slate-50 rounded-xl">
           <span className="material-symbols-outlined !text-[20px] text-slate-500 transition group-open/student:rotate-90" aria-hidden="true">chevron_right</span>
+          <UserAvatar user={{ id: entry.studentId, name: entry.name, photo_v: entry.photo_v }} className="w-8 h-8 text-xs" />
           <span className="min-w-[10rem] flex-1">
             <span className="block text-sm font-bold text-ink">{entry.name}</span>
             <span className="block text-[11px] text-slate-600">
               {entry.npm || '-'}
-              {entry.leftClass && ' · tidak lagi di kelas'}
+              {entry.leftClass && (entry.inactive ? ' · akun tidak aktif' : ' · tidak lagi di kelas')}
             </span>
           </span>
           <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${progress.className}`}>{progress.text}</span>
@@ -193,9 +196,11 @@ export default function LecturerActivityPage() {
           {shown.length === 0 ? (
             <p className="p-6 text-sm text-slate-600">{entries.length === 0 ? 'Belum ada mahasiswa di kelas ini.' : 'Tidak ada yang cocok dengan pencarian atau filter.'}</p>
           ) : (
-            <ul className="flex flex-col gap-1 p-1">
-              {shown.map((entry) => <StudentBlock key={entry.key} entry={entry} scenario={scenario} override={overrideOf(entry.studentId)} onOverride={setDialog} />)}
-            </ul>
+            <Paged items={shown} noun="mahasiswa" resetKey={`${search}|${filter}`}>{(visible) => (
+              <ul className="flex flex-col gap-1 p-1">
+                {visible.map((entry) => <StudentBlock key={entry.key} entry={entry} scenario={scenario} override={overrideOf(entry.studentId)} onOverride={setDialog} />)}
+              </ul>
+            )}</Paged>
           )}
         </Panel>
 

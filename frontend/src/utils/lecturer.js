@@ -72,12 +72,12 @@ export function activityStudents(students, scenario, sessions) {
   }
   const members = new Set(students.map((s) => s.user_id))
   const current = students.map((s) =>
-    build({ studentId: s.user_id, name: s.name, npm: s.npm }, sessions.filter((x) => x.student_id === s.user_id), progressOf(s, scenario.id)),
+    build({ studentId: s.user_id, name: s.name, npm: s.npm, photo_v: s.photo_v }, sessions.filter((x) => x.student_id === s.user_id), progressOf(s, scenario.id)),
   )
   const leftIds = [...new Set(sessions.filter((x) => !members.has(x.student_id)).map((x) => x.student_id))]
   const left = leftIds.map((id) => {
     const own = sessions.filter((x) => x.student_id === id)
-    return { ...build({ studentId: id, name: own[0].student_name, npm: own[0].student_npm }, own, 'completed'), leftClass: true }
+    return { ...build({ studentId: id, name: own[0].student_name, npm: own[0].student_npm }, own, 'completed'), leftClass: true, inactive: Boolean(own[0].student_inactive) }
   })
   return [...current, ...left]
 }

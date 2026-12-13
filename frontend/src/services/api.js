@@ -75,6 +75,8 @@ export async function doRefreshToken() {
 
 /** Panggil /api/v1{path}. Mengembalikan body JSON; melempar ApiError berisi `detail` dari backend. */
 export async function request(path, options = {}) {
+  const { as, ...init } = options // as: 'blob' = kembalikan isi berkas, bukan JSON
+  options = init
   // Endpoint auth yang butuh login: 401 (access token habis) tetap ditangani refresh seperti endpoint biasa.
   const isAuthEndpoint = path.startsWith('/auth/') && !['/auth/me', '/auth/change-password'].includes(path)
   const headers = { ...options.headers }
@@ -127,6 +129,7 @@ export async function request(path, options = {}) {
     return null
   }
 
+  if (as === 'blob' && res.ok) return res.blob()
   const body = await res.json().catch(() => null)
   if (!res.ok) {
     // detail berupa daftar = kesalahan validasi skema (FastAPI); ambil pesan dan nama isian pertama.

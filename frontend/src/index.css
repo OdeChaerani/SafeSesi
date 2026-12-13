@@ -105,9 +105,11 @@ body {
   height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
+  overflow: hidden; /* yang di-scroll hanya isi formulir; kepala dan tombol tetap */
   box-shadow: -12px 0 32px -12px rgb(30 26 52 / 0.35);
   animation: ss-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.ss-drawer-wide { width: min(52rem, 100vw); } /* tabel pratinjau akun massal */
 .ss-drawer::backdrop { background: rgb(30 26 52 / 0.55); animation: ss-fade-in 0.22s ease-out; }
 .ss-drawer-closing { animation: ss-drawer-out 0.18s ease-in forwards; }
 .ss-drawer-closing::backdrop { animation: ss-fade-out 0.18s ease-in forwards; }
@@ -183,7 +185,8 @@ body {
 .dark .ss-app .focus\:bg-slate-100:focus,
 .dark .ss-app .focus-visible\:bg-slate-100:focus-visible { background-color: #302b46; }
 .dark .ss-app .bg-brand-soft,
-.dark .ss-app .hover\:bg-brand-soft:hover { background-color: #302a55; }
+.dark .ss-app .hover\:bg-brand-soft:hover,
+.dark .ss-app .group:hover .group-hover\:bg-brand-soft { background-color: #302a55; }
 .dark .ss-app .bg-brand-line,
 .dark .ss-app .hover\:bg-brand-line:hover { background-color: #3d3570; }
 .dark .ss-app .bg-brand { background-color: #584b96; }

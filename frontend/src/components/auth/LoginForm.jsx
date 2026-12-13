@@ -2,11 +2,10 @@ import { useState } from 'react'
 import Button from '../ui/Button'
 import Input from '../ui/Input'
 
-export default function LoginForm({ onSubmit, isLoading = false, error: propError = '' }) {
+export default function LoginForm({ onSubmit, onForgot, adminContact, isLoading = false, error: propError = '' }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [showResetHint, setShowResetHint] = useState(false)
   const [localError, setLocalError] = useState('')
 
   const error = propError || localError
@@ -122,22 +121,16 @@ export default function LoginForm({ onSubmit, isLoading = false, error: propErro
       <div className="mt-5 pt-3.5 border-t border-slate-100 text-center">
         <p className="text-[11px] text-slate-500 leading-relaxed">
           Akun dibuatkan oleh Pengelola / Admin.
+          {adminContact && <> Hubungi {adminContact}.</>}
           <br />
-          Lupa kata sandi?
           <button
             type="button"
-            aria-expanded={showResetHint}
-            onClick={() => setShowResetHint((prev) => !prev)}
-            className="font-semibold text-primary underline hover:text-brand-deep transition ml-1 cursor-pointer"
+            onClick={onForgot}
+            className="font-semibold text-primary underline hover:text-brand-deep transition cursor-pointer"
           >
-            Hubungi Admin
+            Lupa kata sandi?
           </button>
         </p>
-        {showResetHint && (
-          <p className="mt-2.5 rounded-xl bg-brand-faint border border-brand-line px-3 py-2 text-[11px] text-slate-600 leading-relaxed">
-            Silakan hubungi staf admin laboratorium konseling untuk meminta tautan atur ulang kata sandi.
-          </p>
-        )}
       </div>
     </div>
   )

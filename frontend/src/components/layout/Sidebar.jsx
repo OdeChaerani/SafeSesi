@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useResetRequests } from '../../hooks/useResetRequests'
 
 const STUDENT_NAV_ITEMS = [
   { id: 'beranda', label: 'Beranda', icon: 'home', path: '/beranda' },
@@ -25,7 +26,7 @@ const ADMIN_NAV_ITEMS = [
 
 const GUIDE_ITEM = { id: 'panduan-miti', label: 'Panduan MITI', icon: 'auto_stories', path: '/panduan-miti' }
 
-function NavButton({ item, isActive, isOpen, onClick, tour }) {
+function NavButton({ item, isActive, isOpen, onClick, tour, badge = 0 }) {
   return (
     <button
       type="button"
@@ -37,13 +38,19 @@ function NavButton({ item, isActive, isOpen, onClick, tour }) {
         isOpen ? 'pr-3' : 'justify-center'
       } ${isActive ? 'font-bold text-brand' : 'text-slate-600 hover:text-brand'} ${isActive && isOpen ? '!text-white bg-brand' : isOpen ? 'hover:bg-brand-soft' : ''}`}
     >
-      <span aria-hidden="true" className={`h-12 w-12 shrink-0 flex items-center justify-center rounded-full transition ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : !isOpen ? 'group-hover:bg-brand-soft' : ''}`}>
+      <span aria-hidden="true" className={`relative h-12 w-12 shrink-0 flex items-center justify-center rounded-full transition ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : !isOpen ? 'group-hover:bg-brand-soft' : ''}`}>
+        {badge > 0 && (
+          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-4 text-center ring-2 ring-white">
+            {badge > 9 ? '9+' : badge}
+          </span>
+        )}
         {/* Ikon dibungkus: kelas ikon memaksa inline-block sehingga tidak bisa jadi flex penengah. */}
         <span className="material-symbols-outlined !text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}>
           {item.icon}
         </span>
       </span>
       {isOpen ? <span className="truncate">{item.label}</span> : <span className="sr-only">{item.label}</span>}
+      {badge > 0 && <span className="sr-only">, {badge} permintaan menunggu</span>}
     </button>
   )
 }
@@ -56,6 +63,7 @@ export default function Sidebar({
 }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const resetRequests = useResetRequests(user?.role === 'admin')
 
   let navItems = STUDENT_NAV_ITEMS
   if (user?.role === 'lecturer') {
@@ -105,6 +113,7 @@ export default function Sidebar({
               tour={`nav-${item.id}`} // sasaran Panduan Fitur
               isActive={isItemActive(item)}
               isOpen={isOpen}
+              badge={item.id === 'pengguna' ? resetRequests.total : 0}
               onClick={() => navigate(item.path)}
             />
           ))}
