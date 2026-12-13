@@ -114,7 +114,7 @@ function ForgotCurrentPassword({ email }) {
           type="button"
           onClick={send}
           disabled={isSending}
-          className="min-h-8 text-xs font-semibold text-brand hover:underline disabled:opacity-60 cursor-pointer"
+          className="min-h-8 text-[11px] font-semibold text-primary underline hover:text-brand-deep transition cursor-pointer disabled:opacity-60"
         >
           {isSending ? 'Mengirim tautan...' : 'Lupa kata sandi saat ini?'}
         </button>
