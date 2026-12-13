@@ -58,7 +58,7 @@ async def get_session_student(conn: asyncpg.Connection, session_id: int) -> dict
     """Identitas mahasiswa pemilik sesi dan nama kelasnya, untuk tampilan dosen."""
     row = await conn.fetchrow(
         """
-        SELECT u.name, s.npm, cl.name AS class_name
+        SELECT u.name, s.npm, cl.name AS class_name, u.deleted_at IS NOT NULL AS inactive
         FROM sessions se
         JOIN users u ON u.id = se.student_id
         LEFT JOIN students s ON s.user_id = u.id

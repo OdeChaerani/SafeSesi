@@ -213,3 +213,22 @@ async def remove_class_member(conn: asyncpg.Connection, class_id: int, user_id: 
         user_id,
     )
     return row is not None
+
+
+async def lecturer_teaches_student(conn: asyncpg.Connection, lecturer_id: int, student_id: int) -> bool:
+    """Dosen dan mahasiswa itu sama-sama anggota aktif satu kelas yang masih aktif."""
+    return bool(
+        await conn.fetchval(
+            """
+            SELECT EXISTS (
+                SELECT 1
+                FROM class_members lm
+                JOIN class_members sm ON sm.class_id = lm.class_id AND sm.deleted_at IS NULL AND sm.user_id = $2
+                JOIN classes c ON c.id = lm.class_id AND c.deleted_at IS NULL
+                WHERE lm.user_id = $1 AND lm.deleted_at IS NULL
+            )
+            """,
+            lecturer_id,
+            student_id,
+        )
+    )

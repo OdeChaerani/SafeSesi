@@ -37,8 +37,9 @@ from repositories.auth import (
     set_password_hash,
 )
 from repositories.classes import list_user_classes
+from repositories.password_reset import find_requestable_user, open_request
 from repositories.profiles import get_profile
-from schemas.auth import ActivateRequest, ChangePasswordRequest, LoginRequest, TokenResponse
+from schemas.auth import ActivateRequest, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, TokenResponse
 from schemas.profile import AdminMe, LecturerMe, StudentMe
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -82,6 +83,24 @@ def _token_response(user: dict[str, Any], settings: Settings) -> dict[str, Any]:
         "expires_in": settings.ACCESS_TOKEN_MINUTES * 60,
         "user": {k: user[k] for k in ("id", "name", "email", "role")},
     }
+
+
+# Jawaban yang sama untuk email terdaftar maupun tidak, agar keberadaan akun tidak bisa ditebak.
+_FORGOT_ACCEPTED = "Permintaan diterima. Admin akan menyampaikan tautan atur ulang kata sandi."
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    payload: ForgotPasswordRequest, request: Request, conn: asyncpg.Connection = Depends(get_db)
+) -> Any:
+    """Pengguna yang lupa kata sandi meminta admin menerbitkan tautan atur ulang. Tidak mengirim apa pun ke email."""
+    settings = get_settings()
+    if settings.RATE_LIMIT_ENABLED:
+        enforce(get_store(settings), f"forgot:ip:{client_ip(request, settings)}", "forgot_password")
+    user = await find_requestable_user(conn, payload.email)
+    if user:
+        await open_request(conn, user["id"])
+    return {"detail": _FORGOT_ACCEPTED}
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -234,7 +253,7 @@ async def me(
     Tidak menerima parameter id: hanya data milik sendiri. Baris profil yang belum ada menjadi nilai kosong.
     """
     # status selalu "active": akun yang belum aktif atau dihapus sudah ditolak get_current_user.
-    base = {k: user[k] for k in ("id", "name", "email", "role", "created_at", "activated_at")} | {"status": "active"}
+    base = {k: user[k] for k in ("id", "name", "email", "role", "created_at", "activated_at")} | {"status": "active", "photo_v": user.get("photo_v")}
     if user["role"] == "admin":
         return AdminMe(**base)
     profile = await get_profile(conn, user["id"], user["role"])

@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # development | production. Skrip yang memanggil Gemini menolak jalan di production.
     APP_ENV: str = "development"
     DATABASE_URL: str = ""
+    # Supabase Storage untuk foto profil. Kuncinya harus service_role (bucket privat); rahasia, hanya di backend.
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_PHOTO_BUCKET: str = "profile-photos"
     GEMINI_API_KEY: str = ""
     # Model dan thinking budget per peran (A = state, B = responder, C = notes).
     # Thinking budget: 0 = thinking dimatikan; kosong/"none" = thinking_config tidak dikirim

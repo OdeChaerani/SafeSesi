@@ -57,6 +57,7 @@ class StudentProgress(BaseModel):
     user_id: int
     name: str
     npm: str | None = None
+    photo_v: int | None = None
     progress: list[ProgressCell]
 
 
@@ -72,6 +73,7 @@ class ReviewSessionItem(BaseModel):
     parent_session_id: int | None = None  # sesi yang dilanjutkan; kosong untuk sesi pertama sebuah percobaan
     student_name: str
     student_npm: str | None = None
+    student_inactive: bool = False  # akunnya sudah dihapus admin
     class_id: int
     class_name: str
     scenario_id: int
@@ -119,6 +121,7 @@ class SessionStudent(BaseModel):
     name: str
     npm: str | None = None
     class_name: str | None = None
+    inactive: bool = False  # akunnya sudah dihapus admin
 
 
 class GradedElsewhere(BaseModel):

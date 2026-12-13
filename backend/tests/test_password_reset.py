@@ -42,11 +42,13 @@ class TestAdminResetEndpoint(BaseTestCase):
 
         self.issue = AsyncMock(return_value={"id": 20, "name": "Mhs", "email": "m@s.ac.id", "role": "student"})
         self.audit = AsyncMock()
+        self.close = AsyncMock()
         for p in (
             patch("api.admin.get_settings", return_value=self.settings),
             patch("api.admin.get_user_for_admin_reset", find_target),
             patch("api.admin.issue_reset_token", self.issue),
             patch("api.admin.log_admin_action", self.audit),
+            patch("api.admin.close_requests_for_user", self.close),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -109,6 +111,15 @@ class TestAdminResetEndpoint(BaseTestCase):
         logged = " ".join(str(a) for a in self.audit.call_args.args[1:])
         for secret in (token, hash_token(token), body["reset_url"]):
             self.assertNotIn(secret, logged)
+
+    def test_reset_closes_open_request_with_link_issued(self):
+        self._reset()
+        self.assertEqual(self.close.await_args.args[1:], (20, 1, "link_issued"))
+
+    def test_open_request_stays_open_when_token_could_not_be_issued(self):
+        self.issue.return_value = None
+        self._reset()
+        self.close.assert_not_awaited()
 
     def test_no_audit_row_when_token_could_not_be_issued(self):
         self.issue.return_value = None

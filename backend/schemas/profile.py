@@ -27,6 +27,7 @@ class _MeBase(BaseModel):
     status: Literal["active"]
     created_at: datetime
     activated_at: datetime | None
+    photo_v: int | None = None
 
 
 class StudentMe(_MeBase):

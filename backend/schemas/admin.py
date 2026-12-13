@@ -1,13 +1,15 @@
 """Respons pengelolaan akun untuk admin. Kolom eksplisit: hash dan token tidak pernah ikut terkirim."""
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from schemas.auth import Role
 
-AccountStatus = Literal["aktif", "menunggu", "kedaluwarsa"]
+AccountStatus = Literal["aktif", "menunggu", "kedaluwarsa", "dihapus"]
+# Saringan daftar: salah satu status, atau "semua" termasuk yang dihapus. Tanpa saringan = hanya akun yang belum dihapus.
+AccountStatusFilter = Literal["aktif", "menunggu", "kedaluwarsa", "dihapus", "semua"]
 
 
 class AdminUserRow(BaseModel):
@@ -18,6 +20,7 @@ class AdminUserRow(BaseModel):
     npm: str | None
     asal_institusi: str | None
     nip: str | None
+    photo_v: int | None = None
     status: AccountStatus
     classes: list[str]
 
@@ -81,3 +84,9 @@ class AddMembersRequest(BaseModel):
 
 class NpmLookupRequest(BaseModel):
     npms: list[str] = Field(..., min_length=1, max_length=500)
+
+
+class BulkCreateUsers(BaseModel):
+    """Baris dikirim apa adanya agar tiap baris divalidasi sendiri dan galatnya dilaporkan per baris."""
+
+    users: list[dict[str, Any]] = Field(..., min_length=1, max_length=200)

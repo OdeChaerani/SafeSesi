@@ -131,7 +131,7 @@ async def get_class_progress(conn: asyncpg.Connection, class_id: int, lecturer_i
     ]
     students = await conn.fetch(
         """
-        SELECT u.id AS user_id, u.name, s.npm
+        SELECT u.id AS user_id, u.name, s.npm, extract(epoch FROM u.photo_updated_at)::bigint AS photo_v
         FROM class_members cm
         JOIN users u ON u.id = cm.user_id AND u.deleted_at IS NULL AND u.role = 'student'
         LEFT JOIN students s ON s.user_id = u.id
@@ -202,7 +202,7 @@ async def list_review_sessions(
 
     rows = await conn.fetch(
         f"""
-        SELECT se.id, se.student_id, se.parent_session_id, u.name AS student_name, st.npm AS student_npm,
+        SELECT se.id, se.student_id, se.parent_session_id, u.name AS student_name, st.npm AS student_npm, u.deleted_at IS NOT NULL AS student_inactive,
                se.class_id, cl.name AS class_name, se.scenario_id,
                se.scenario_snapshot #>> '{{scenario,title}}' AS scenario_title,
                se.ended_at, se.duration_seconds,

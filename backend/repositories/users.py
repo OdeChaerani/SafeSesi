@@ -9,6 +9,7 @@ async def get_user_by_id(conn: asyncpg.Connection, user_id: int) -> dict[str, An
     row = await conn.fetchrow(
         """
         SELECT u.id, u.name, u.email, u.role, u.activated_at, u.created_at,
+               extract(epoch FROM u.photo_updated_at)::bigint AS photo_v,
                COALESCE(l.is_reviewer, false) AS is_reviewer
         FROM users u
         LEFT JOIN lecturers l ON l.user_id = u.id
@@ -30,11 +31,13 @@ END"""
 _FILTERED_USERS = f"""
     WITH akun AS (
         SELECT u.id, u.name, u.email, u.role::text AS role, s.npm, s.asal_institusi, l.nip,
-               {ACCOUNT_STATUS_SQL} AS status
+               CASE WHEN u.deleted_at IS NULL THEN extract(epoch FROM u.photo_updated_at)::bigint END AS photo_v,
+               CASE WHEN u.deleted_at IS NOT NULL THEN 'dihapus' ELSE {ACCOUNT_STATUS_SQL} END AS status
         FROM users u
         LEFT JOIN students s ON s.user_id = u.id
         LEFT JOIN lecturers l ON l.user_id = u.id
-        WHERE u.deleted_at IS NULL
+        -- akun terhapus hanya bila diminta: status 'dihapus', atau 'semua' (halaman Pengguna)
+        WHERE ($4::text IS NOT DISTINCT FROM 'semua' OR (u.deleted_at IS NOT NULL) = ($4::text IS NOT DISTINCT FROM 'dihapus'))
           AND ($1::text IS NULL OR u.name ILIKE $1 OR u.email ILIKE $1
                OR s.npm ILIKE replace($1, ' ', '') OR l.nip ILIKE replace($1, ' ', ''))
           AND ($2::text IS NULL OR u.role::text = $2)
@@ -43,7 +46,7 @@ _FILTERED_USERS = f"""
                 JOIN classes c ON c.id = cm.class_id AND c.deleted_at IS NULL
                 WHERE cm.user_id = u.id AND cm.class_id = $3 AND cm.deleted_at IS NULL))
     ),
-    tersaring AS (SELECT * FROM akun WHERE $4::text IS NULL OR status = $4)
+    tersaring AS (SELECT * FROM akun WHERE $4::text IS NULL OR $4 = 'semua' OR status = $4)
 """
 
 
@@ -89,3 +92,95 @@ async def list_users(
     )
     return [dict(row) for row in rows], total
 
+
+
+async def get_photo_path(conn: asyncpg.Connection, user_id: int) -> str | None:
+    """Nama objek foto pengguna yang belum dihapus; None bila tidak ada foto atau akunnya tidak ada."""
+    return await conn.fetchval("SELECT photo_path FROM users WHERE id = $1 AND deleted_at IS NULL", user_id)
+
+
+async def swap_photo(conn: asyncpg.Connection, user_id: int, new_path: str | None) -> tuple[bool, str | None, int | None]:
+    """Mengganti (atau mengosongkan, bila new_path None) foto. Mengembalikan (akun ada, nama objek lama, versi baru)."""
+    row = await conn.fetchrow("SELECT photo_path FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", user_id)
+    if row is None:
+        return False, None, None
+    version = await conn.fetchval(
+        """
+        UPDATE users SET photo_path = $2::text, photo_updated_at = CASE WHEN $2::text IS NULL THEN NULL ELSE now() END
+        WHERE id = $1
+        RETURNING extract(epoch FROM photo_updated_at)::bigint
+        """,
+        user_id,
+        new_path,
+    )
+    return True, row["photo_path"], version
+
+
+async def get_user_for_admin_edit(conn: asyncpg.Connection, user_id: int) -> dict[str, Any] | None:
+    """Akun yang belum dihapus beserta profilnya, dikunci untuk diubah."""
+    row = await conn.fetchrow(
+        """
+        SELECT u.id, u.name, u.email, u.role::text AS role, s.npm, s.asal_institusi, l.nip
+        FROM users u
+        LEFT JOIN students s ON s.user_id = u.id
+        LEFT JOIN lecturers l ON l.user_id = u.id
+        WHERE u.id = $1 AND u.deleted_at IS NULL
+        FOR UPDATE OF u
+        """,
+        user_id,
+    )
+    return dict(row) if row else None
+
+
+async def update_user_identity(conn: asyncpg.Connection, user_id: int, name: str, email: str) -> None:
+    await conn.execute("UPDATE users SET name = $2, email = $3 WHERE id = $1", user_id, name.strip(), email.strip())
+
+
+async def update_profile_fields(conn: asyncpg.Connection, user_id: int, role: str, npm: str | None, asal_institusi: str | None, nip: str | None) -> None:
+    if role == "student":
+        await conn.execute("UPDATE students SET npm = $2, asal_institusi = $3 WHERE user_id = $1", user_id, npm, asal_institusi)
+    elif role == "lecturer":
+        await conn.execute("UPDATE lecturers SET nip = $2 WHERE user_id = $1", user_id, nip)
+
+
+async def soft_delete_user(conn: asyncpg.Connection, user_id: int) -> None:
+    """Menghapus lunak akun, membatalkan tautan yang belum dipakai, dan mencabut semua sesi masuknya.
+    Foto tetap disimpan agar ikut kembali saat dipulihkan (selama terhapus tidak bisa dibuka).
+    LookupError bila akunnya tidak ada atau sudah dihapus."""
+    row = await conn.fetchrow("SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", user_id)
+    if row is None:
+        raise LookupError(user_id)
+    await conn.execute(
+        "UPDATE users SET deleted_at = now(), activation_token_hash = NULL, activation_token_expires_at = NULL WHERE id = $1",
+        user_id,
+    )
+    await conn.execute("UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL", user_id)
+
+
+async def restore_user(conn: asyncpg.Connection, user_id: int) -> bool:
+    """Mengaktifkan lagi akun yang dihapus (bukan admin). False bila tidak ada akun terhapus dengan id itu.
+
+    Kata sandi lama dan foto tetap ada; sesi masuk dan tautan yang dibatalkan saat dihapus tidak dikembalikan.
+    """
+    row = await conn.fetchrow(
+        "UPDATE users SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL AND role <> 'admin' RETURNING id",
+        user_id,
+    )
+    return row is not None
+
+
+async def find_taken(
+    conn: asyncpg.Connection, emails: list[str], npms: list[str], nips: list[str]
+) -> set[tuple[str, str]]:
+    """(isian, nilai huruf kecil) yang sudah dipakai. Cakupannya sama dengan indeks unik: email hanya akun aktif."""
+    rows = await conn.fetch(
+        """
+        SELECT 'email' AS field, lower(email) AS value FROM users WHERE deleted_at IS NULL AND lower(email) = ANY($1::text[])
+        UNION ALL SELECT 'npm', lower(npm) FROM students WHERE lower(npm) = ANY($2::text[])
+        UNION ALL SELECT 'nip', lower(nip) FROM lecturers WHERE lower(nip) = ANY($3::text[])
+        """,
+        [v.lower() for v in emails],
+        [v.lower() for v in npms],
+        [v.lower() for v in nips],
+    )
+    return {(r["field"], r["value"]) for r in rows}
