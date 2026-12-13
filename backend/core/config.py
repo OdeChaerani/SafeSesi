@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from pydantic import ValidationInfo, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Jalur berkas .env di direktori backend
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
@@ -89,7 +89,8 @@ class Settings(BaseSettings):
     SPEECH_TIMEOUT_S: float = 30.0
 
     # Origin frontend yang boleh memanggil API dengan cookie (allow_credentials). Harus spesifik, bukan "*".
-    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    # NoDecode: tanpa ini nilai env wajib JSON dan teks biasa gagal sebelum sampai ke validator di bawah.
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # Autentikasi. JWT_SECRET wajib diisi nilai acak panjang di luar development (startup gagal bila tidak).
     JWT_SECRET: str = DEV_JWT_SECRET
