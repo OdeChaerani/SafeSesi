@@ -11,9 +11,9 @@ import { groupByContext } from '../../utils/sessionNumbers'
 import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
+import Pagination from '../../components/ui/Pagination'
 import Panel from '../../components/ui/Panel'
 
-const PAGE_SIZE = 10
 const KINDS = [
   { value: 'all', label: 'Semua jenis' },
   { value: 'independent', label: 'Mandiri' },
@@ -29,6 +29,7 @@ export default function HistoryPage() {
   const [kind, setKind] = useState('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   const isTruncated = data !== undefined && data.total > data.items.length
   const query = search.trim().toLowerCase()
@@ -39,9 +40,9 @@ export default function HistoryPage() {
       group.some((item) => `${item.scenario_title} ${item.client_name}`.toLowerCase().includes(query)),
   )
   const sessionCount = matches.reduce((sum, group) => sum + group.length, 0)
-  const totalPages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(matches.length / pageSize))
   const currentPage = Math.min(page, totalPages)
-  const visible = matches.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const visible = matches.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
   const filterBy = (setter) => (value) => {
     setter(value)
@@ -152,31 +153,19 @@ export default function HistoryPage() {
 
       <div data-tour="riwayat-daftar">{content}</div>
 
-      {totalPages > 1 && (
-        <nav aria-label="Halaman riwayat" className="flex items-center justify-between gap-3">
-          <span className="text-xs text-onpage-muted">Halaman {currentPage} dari {totalPages}</span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              icon="chevron_left"
-              aria-label="Halaman sebelumnya"
-              title="Sebelumnya"
-              className="w-8 h-8 !px-0"
-              disabled={currentPage <= 1}
-              onClick={() => setPage(currentPage - 1)}
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              icon="chevron_right"
-              aria-label="Halaman berikutnya"
-              title="Berikutnya"
-              className="w-8 h-8 !px-0"
-              disabled={currentPage >= totalPages}
-              onClick={() => setPage(currentPage + 1)}
-            />
-          </div>
+      {matches.length > 0 && (
+        <nav aria-label="Halaman riwayat" className="text-onpage-muted">
+          <Pagination
+            page={currentPage}
+            pageSize={pageSize}
+            total={matches.length}
+            noun="latihan"
+            onPage={setPage}
+            onPageSize={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
+          />
         </nav>
       )}
     </div>

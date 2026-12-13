@@ -17,7 +17,9 @@ export function ReviewStatus({ session }) {
   const others = session.reviewer_count - (session.reviewed_by_me ? 1 : 0)
   return (
     <>
-      <Badge variant={session.reviewed_by_me ? 'success' : 'warning'}>{session.reviewed_by_me ? 'Sudah ditinjau' : 'Perlu tinjauan'}</Badge>
+      <Badge variant={session.reviewed_by_me ? 'success' : 'warning'}>
+        {session.reviewed_by_me ? (session.my_score != null ? `Dinilai: ${session.my_score}` : 'Sudah dinilai') : 'Perlu tinjauan'}
+      </Badge>
       {others > 0 && <span className="block text-[11px] text-slate-600 mt-0.5">{others} dosen lain sudah meninjau</span>}
     </>
   )
@@ -54,6 +56,7 @@ export default function ReviewList({ items }) {
               <div className="min-w-0">
                 <p className="text-sm font-bold text-ink break-words">{s.student_name}</p>
                 <p className="text-xs text-slate-600">{s.scenario_title}</p>
+                {s.student_inactive && <p className="text-[11px] font-semibold text-slate-500">Akun tidak aktif</p>}
               </div>
             </div>
             <p className="text-xs text-ink">

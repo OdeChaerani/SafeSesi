@@ -1,0 +1,10 @@
+venv
+evals
+tests
+scripts
+logs
+graphify-out
+supabase
+__pycache__
+.env
+.env.*

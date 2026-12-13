@@ -146,7 +146,7 @@ export const STEPS = [
   },
   {
     id: 'tinjau', label: 'Tinjau dan simpan', icon: 'task_alt',
-    intro: 'Baca ulang seluruh isian sebelum menyimpan. Mahasiswa hanya melihat isi panel "Yang dilihat mahasiswa".',
+    intro: 'Baca ulang seluruh isian sebelum menyimpan. Mahasiswa hanya melihat isi panel Pratinjau.',
     sections: [],
   },
 ]

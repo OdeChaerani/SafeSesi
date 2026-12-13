@@ -20,7 +20,7 @@ from repositories.users import get_user_by_id
 from services.simulation.idle import idle_message
 
 ROLES = ("student", "lecturer", "admin")
-_FORBIDDEN_SESSION = "Anda tidak memiliki izin untuk mengakses sesi simulasi ini."
+_FORBIDDEN_SESSION = "Tidak ada izin untuk mengakses sesi simulasi ini."
 
 
 async def get_db(request: Request) -> AsyncGenerator[asyncpg.Connection, None]:
@@ -81,7 +81,7 @@ def require_role(*roles: str) -> Callable[..., Awaitable[dict[str, Any]]]:
 
     async def checker(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         if user.get("role") not in roles:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Peran akun Anda tidak diizinkan untuk tindakan ini.")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Peran akun tidak diizinkan untuk tindakan ini.")
         return user
 
     return checker

@@ -60,11 +60,13 @@ function AppRoutes() {
   useEffect(() => {
     // Daftarkan listener saat refresh token kedaluwarsa di tengah jalan
     setOnAuthExpired(() => {
+      // Pengunjung yang belum pernah masuk (tanpa data tersimpan) tidak punya sesi yang bisa "berakhir".
+      const hadSession = Boolean(getSavedUser())
       saveUser(null)
       setUser(null)
       // Halaman tautan sekali pakai memang dibuka tanpa login; pindah ke /login akan menghilangkan tokennya.
       if (['/aktivasi', '/reset-password'].some((path) => window.location.pathname.startsWith(path))) return
-      addToast('error', 'Sesi masuk telah berakhir. Silakan masuk lagi.')
+      if (hadSession) addToast('error', 'Sesi masuk telah berakhir. Silakan masuk lagi.')
       navigate('/login', { replace: true })
     })
 
@@ -88,6 +90,17 @@ function AppRoutes() {
         })
     }
   }, [navigate, addToast])
+
+  useEffect(() => {
+    const lost = () => addToast('warning', 'Koneksi internet terputus. Perubahan belum bisa disimpan sampai tersambung lagi.')
+    const back = () => addToast('success', 'Koneksi internet tersambung kembali.')
+    window.addEventListener('offline', lost)
+    window.addEventListener('online', back)
+    return () => {
+      window.removeEventListener('offline', lost)
+      window.removeEventListener('online', back)
+    }
+  }, [addToast])
 
   const handleLoginSuccess = (userData) => {
     saveUser(userData)

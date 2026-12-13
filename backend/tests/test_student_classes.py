@@ -177,7 +177,7 @@ class TestScenarioBriefingEndpoint(BaseTestCase):
             set(res.json()),
             {"id", "title", "change_target", "client_name", "client_age", "client_gender", "client_avatar_file",
              "client_role", "initial_summary", "attempt_status", "total_attempts", "completed_attempts", "last_completed_session_id",
-             "active_session_id", "due_at", "lock_after_due", "idle_limit_minutes"},
+             "active_session_id", "due_at", "lock_after_due", "attempts_used", "max_attempts", "required_sessions", "idle_limit_minutes"},
         )
         for key in HIDDEN_KEYS:
             self.assertNotIn(key, res.json())

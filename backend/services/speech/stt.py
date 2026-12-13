@@ -15,7 +15,7 @@ import httpx
 from core.config import Settings
 
 logger = logging.getLogger("safesesi.speech")
-UNAVAILABLE_MESSAGE = "Layanan suara sedang bermasalah. Coba lagi sebentar, atau ketik responsmu."
+UNAVAILABLE_MESSAGE = "Layanan suara sedang bermasalah. Coba lagi sebentar, atau ketik respons."
 
 GROQ_TRANSCRIPTION_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 MIN_AUDIO_BYTES = 1_500  # header webm tanpa isi suara hanya beberapa ratus byte

@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useResetRequests } from '../../hooks/useResetRequests'
 
 const STUDENT_NAV_ITEMS = [
   { id: 'beranda', label: 'Beranda', icon: 'home', path: '/beranda' },
@@ -25,24 +26,31 @@ const ADMIN_NAV_ITEMS = [
 
 const GUIDE_ITEM = { id: 'panduan-miti', label: 'Panduan MITI', icon: 'auto_stories', path: '/panduan-miti' }
 
-function NavButton({ item, isActive, isOpen, onClick }) {
+function NavButton({ item, isActive, isOpen, onClick, tour, badge = 0 }) {
   return (
     <button
       type="button"
+      data-tour={tour}
       onClick={onClick}
       title={isOpen ? undefined : item.label}
       aria-current={isActive ? 'page' : undefined}
-      className={`flex items-center gap-3 rounded-full text-left text-sm cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+      className={`group flex items-center gap-3 rounded-full text-left text-sm cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${
         isOpen ? 'pr-3' : 'justify-center'
-      } ${isActive ? 'font-bold text-brand' : 'text-slate-600 hover:text-brand'} ${isActive && isOpen ? '!text-white bg-brand' : isOpen ? 'hover:bg-white' : ''}`}
+      } ${isActive ? 'font-bold text-brand' : 'text-slate-600 hover:text-brand'} ${isActive && isOpen ? '!text-white bg-brand' : isOpen ? 'hover:bg-brand-soft' : ''}`}
     >
-      <span aria-hidden="true" className={`h-12 w-12 shrink-0 flex items-center justify-center rounded-full ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : ''}`}>
+      <span aria-hidden="true" className={`relative h-12 w-12 shrink-0 flex items-center justify-center rounded-full transition ${isActive && !isOpen ? 'bg-brand text-white shadow-md' : !isOpen ? 'group-hover:bg-brand-soft' : ''}`}>
+        {badge > 0 && (
+          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-4 text-center ring-2 ring-white">
+            {badge > 9 ? '9+' : badge}
+          </span>
+        )}
         {/* Ikon dibungkus: kelas ikon memaksa inline-block sehingga tidak bisa jadi flex penengah. */}
         <span className="material-symbols-outlined !text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}>
           {item.icon}
         </span>
       </span>
       {isOpen ? <span className="truncate">{item.label}</span> : <span className="sr-only">{item.label}</span>}
+      {badge > 0 && <span className="sr-only">, {badge} permintaan menunggu</span>}
     </button>
   )
 }
@@ -55,6 +63,7 @@ export default function Sidebar({
 }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const resetRequests = useResetRequests(user?.role === 'admin')
 
   let navItems = STUDENT_NAV_ITEMS
   if (user?.role === 'lecturer') {
@@ -76,6 +85,7 @@ export default function Sidebar({
 
   return (
     <aside
+      data-tour="sidebar"
       className={`fixed left-0 top-14 bottom-0 bg-white z-40 flex flex-col justify-between gap-3 py-4 overflow-y-auto transition-all duration-300 ease-in-out ${
         isOpen ? 'w-60 px-3' : 'w-24 items-center max-md:-translate-x-full max-md:invisible'
       }`}
@@ -88,7 +98,7 @@ export default function Sidebar({
           aria-label={isOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
           aria-expanded={isOpen}
           title={isOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
-          className="h-12 w-12 flex items-center justify-center rounded-full text-brand cursor-pointer transition hover:bg-white outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="h-12 w-12 flex items-center justify-center rounded-full text-brand cursor-pointer transition hover:bg-brand-soft outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">{isOpen ? 'menu_open' : 'menu'}</span>
         </button>
@@ -100,8 +110,10 @@ export default function Sidebar({
             <NavButton
               key={item.id}
               item={item}
+              tour={`nav-${item.id}`} // sasaran Panduan Fitur
               isActive={isItemActive(item)}
               isOpen={isOpen}
+              badge={item.id === 'pengguna' ? resetRequests.total : 0}
               onClick={() => navigate(item.path)}
             />
           ))}

@@ -110,7 +110,7 @@ async def get_class_progress(conn: asyncpg.Connection, class_id: int, lecturer_i
         dict(r)
         for r in await conn.fetch(
             f"""
-            SELECT sc.id, sc.title, cs.due_at, cs.lock_after_due,
+            SELECT sc.id, sc.title, cs.due_at, cs.lock_after_due, cs.max_attempts, cs.required_sessions,
                    -- ringkasan publik saja (seperti fetch_public_scenarios)
                    p.name AS client_name, p.age AS client_age, p.gender AS client_gender, p.avatar_file AS client_avatar_file,
                    COALESCE(NULLIF(p.occupation, ''), NULLIF(p.education, ''), 'Klien Virtual') AS client_role,
@@ -131,7 +131,7 @@ async def get_class_progress(conn: asyncpg.Connection, class_id: int, lecturer_i
     ]
     students = await conn.fetch(
         """
-        SELECT u.id AS user_id, u.name, s.npm
+        SELECT u.id AS user_id, u.name, s.npm, extract(epoch FROM u.photo_updated_at)::bigint AS photo_v
         FROM class_members cm
         JOIN users u ON u.id = cm.user_id AND u.deleted_at IS NULL AND u.role = 'student'
         LEFT JOIN students s ON s.user_id = u.id
@@ -202,7 +202,7 @@ async def list_review_sessions(
 
     rows = await conn.fetch(
         f"""
-        SELECT se.id, se.student_id, u.name AS student_name, st.npm AS student_npm,
+        SELECT se.id, se.student_id, se.parent_session_id, u.name AS student_name, st.npm AS student_npm, u.deleted_at IS NOT NULL AS student_inactive,
                se.class_id, cl.name AS class_name, se.scenario_id,
                se.scenario_snapshot #>> '{{scenario,title}}' AS scenario_title,
                se.ended_at, se.duration_seconds,
@@ -210,6 +210,8 @@ async def list_review_sessions(
                vm.pct_cr, vm.reflection_question_ratio,
                {_reviewed_by_me('se')} AS reviewed_by_me,
                (SELECT count(*) FROM session_reviews r WHERE r.session_id = se.id) AS reviewer_count,
+               (SELECT r.score FROM session_reviews r WHERE r.session_id = se.id AND r.reviewer_id = $1) AS my_score,
+               (SELECT round(avg(r.score), 1) FROM session_reviews r WHERE r.session_id = se.id) AS score_average,
                COUNT(*) OVER () AS total_count
         {_MANAGED_SESSIONS}
         JOIN users u ON u.id = se.student_id

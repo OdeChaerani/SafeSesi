@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ChangePasswordForm from '../../components/auth/ChangePasswordForm'
 import Avatar from '../../components/ui/Avatar'
+import UserAvatar from '../../components/ui/UserAvatar'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Collapse from '../../components/ui/Collapse'
@@ -211,7 +212,7 @@ export default function ProfilePage() {
       {me && (
         <div className="ss-fade-up flex flex-col gap-3">
           <Panel as="header" round="2xl" data-tour="profil-header" className="overflow-hidden">
-            <HeroBand media={<Avatar name={me.name} className="w-20 h-20 text-2xl ring-4 ring-white shadow-sm" />}>
+            <HeroBand media={<UserAvatar user={me} className="w-20 h-20 text-2xl ring-4 ring-white shadow-sm" />}>
               <h1 className="text-xl md:text-2xl font-bold font-display text-ink break-words">{me.name}</h1>
               <div className="flex items-center gap-1">
                 <span className="text-xs text-slate-600 break-all">{me.email}</span>

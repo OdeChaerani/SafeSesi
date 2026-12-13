@@ -34,7 +34,7 @@ async def list_class_scenarios(
     if not class_info:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kelas tidak ditemukan.")
     if not await is_class_member(conn, class_id, user["id"]):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Anda bukan anggota kelas ini.")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Bukan anggota kelas ini.")
     items = await fetch_public_scenarios(conn, user["id"], class_id=class_id)
     completed = sum(1 for item in items if item["completed_attempts"] > 0)
     return {"class_info": {**class_info, "scenario_count": len(items), "completed_count": completed}, "items": items}

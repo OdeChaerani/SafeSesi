@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import AuthShell from '../../components/auth/AuthShell'
+import ForgotPasswordForm from '../../components/auth/ForgotPasswordForm'
 import LoginForm from '../../components/auth/LoginForm'
 import Panel from '../../components/ui/Panel'
 import { avatarThumb } from '../../components/simulation/avatarModels'
 import { login } from '../../services/auth'
 
 // girl2 tidak dipakai: potretnya mirip girl1.
-const CLIENT_AVATARS = ['girl1.glb', 'woman1.glb', 'girl3.glb', 'girl_default.glb']
+const ADMIN_CONTACT = (import.meta.env.VITE_ADMIN_CONTACT || '').trim()
+const CLIENT_AVATARS = ['girl1.glb', 'woman1.glb', 'girl3.glb', 'man1.glb']
 
 export default function LoginPage({ onLoginSuccess }) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [isForgot, setIsForgot] = useState(false)
 
   const handleLoginSubmit = async ({ email, password }) => {
     setIsLoading(true)
@@ -54,7 +57,11 @@ export default function LoginPage({ onLoginSuccess }) {
           </div>
 
           <Panel round="2xl" className="w-full max-w-md mx-auto md:mx-0 md:ml-auto">
-            <LoginForm onSubmit={handleLoginSubmit} isLoading={isLoading} error={error} />
+            {isForgot ? (
+              <ForgotPasswordForm onBack={() => setIsForgot(false)} adminContact={ADMIN_CONTACT} />
+            ) : (
+              <LoginForm onSubmit={handleLoginSubmit} onForgot={() => setIsForgot(true)} adminContact={ADMIN_CONTACT} isLoading={isLoading} error={error} />
+            )}
           </Panel>
         </div>
       </div>

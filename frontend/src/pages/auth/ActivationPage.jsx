@@ -11,11 +11,11 @@ import { markJustActivated } from '../../components/tour/featureTourSteps'
 const COPY = {
   activate: {
     title: 'Aktivasi Akun',
-    subtitle: 'Buat kata sandi baru untuk mengaktifkan akun praktikum konseling.',
+    subtitle: 'Buat kata sandi baru untuk mengaktifkan akun.',
     invalidLink: 'Tautan aktivasi tidak valid atau tidak memuat token aktivasi.',
     failed: 'Aktivasi akun gagal. Tautan mungkin telah kedaluwarsa atau sudah digunakan.',
     successTitle: 'Akun Berhasil Diaktifkan!',
-    successBody: 'Kata sandi telah disimpan. Silakan masuk ke aplikasi menggunakan email dan kata sandi baru Anda.',
+    successBody: 'Kata sandi telah disimpan. Silakan masuk ke aplikasi menggunakan email dan kata sandi baru.',
     submit: 'Aktifkan Akun',
     loading: 'Mengaktifkan Akun...',
   },
@@ -25,7 +25,7 @@ const COPY = {
     invalidLink: 'Tautan atur ulang tidak valid atau tidak memuat token.',
     failed: 'Kata sandi gagal diatur ulang. Tautan mungkin telah kedaluwarsa atau sudah digunakan.',
     successTitle: 'Kata Sandi Berhasil Diatur Ulang!',
-    successBody: 'Silakan masuk ke aplikasi menggunakan email dan kata sandi baru Anda.',
+    successBody: 'Silakan masuk ke aplikasi menggunakan email dan kata sandi baru.',
     submit: 'Simpan Kata Sandi',
     loading: 'Menyimpan...',
   },

@@ -45,7 +45,7 @@ export default function DashboardPage({ user }) {
       id: 'kelas',
       title: 'Kelas aktif',
       icon: 'school',
-      subtitle: 'Kelas praktikum aktif',
+      subtitle: 'Kelas aktif',
       source: classes,
       value: classes.data?.length,
     },

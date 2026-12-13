@@ -30,7 +30,7 @@ class TestCreateSessionRules(BaseTestCase):
         }
         return {**base, **kw}
 
-    def create(self, payload: CreateSessionRequest, *, visibility="catalog", source=None, class_access=True, continued=False, locked=False):
+    def create(self, payload: CreateSessionRequest, *, visibility="catalog", source=None, class_access=True, continued=False, locked=False, exhausted=False):
         async def fake_create_session(**kw: Any) -> dict[str, Any]:
             return {"id": 200, "status": "in_progress", "started_at": "2026-11-21T10:00:00Z", "ended_at": None,
                     "duration_seconds": None, **kw}
@@ -40,6 +40,7 @@ class TestCreateSessionRules(BaseTestCase):
             "source": AsyncMock(return_value=source),
             "access": AsyncMock(return_value=class_access),
             "locked": AsyncMock(return_value=locked),
+            "exhausted": AsyncMock(return_value=exhausted),
             "build": AsyncMock(return_value=self.snapshot),
             "create": AsyncMock(side_effect=fake_create_session),
             "state": AsyncMock(return_value=None),
@@ -52,6 +53,7 @@ class TestCreateSessionRules(BaseTestCase):
              patch("api.sessions.has_continuation", m["continued"]), \
              patch("api.sessions.validate_class_access", m["access"]), \
              patch("api.sessions.is_class_scenario_locked", m["locked"]), \
+             patch("api.sessions.class_attempts_exhausted", m["exhausted"]), \
              patch("api.sessions.build_scenario_snapshot", m["build"]), \
              patch("api.sessions.create_session", m["create"]), \
              patch("api.sessions.create_session_topics_from_snapshot", AsyncMock(return_value=[{"id": 1}])), \
@@ -81,8 +83,26 @@ class TestCreateSessionRules(BaseTestCase):
 
     def test_class_session_refused_after_due_date_when_lecturer_locked_it(self):
         self.assertEqual(self.status_of(CreateSessionRequest(scenario_id=1, class_id=3), locked=True), 403)
-        self.mocks["locked"].assert_awaited_once_with(self.conn, 1, 3)
+        self.mocks["locked"].assert_awaited_once_with(self.conn, 1, 3, STUDENT)
         self.mocks["create"].assert_not_called()
+
+    def test_new_class_attempt_refused_when_attempt_limit_is_used_up(self):
+        self.assertEqual(self.status_of(CreateSessionRequest(scenario_id=1, class_id=3), exhausted=True), 403)
+        self.mocks["exhausted"].assert_awaited_once_with(self.conn, 1, 3, STUDENT)
+        self.mocks["create"].assert_not_called()
+
+    def test_repeat_of_class_session_also_counts_as_new_attempt(self):
+        payload = CreateSessionRequest(scenario_id=1, mode="repeat", repeat_of_session_id=50)
+        self.assertEqual(self.status_of(payload, source=self.source(class_id=3, status="completed"), exhausted=True), 403)
+
+    def test_continue_never_checks_attempt_limit(self):
+        payload = CreateSessionRequest(scenario_id=1, mode="continue", parent_session_id=50)
+        self.create(payload, source=self.source(class_id=3, status="completed"), exhausted=True)
+        self.mocks["exhausted"].assert_not_called()
+
+    def test_independent_practice_has_no_attempt_limit(self):
+        self.create(CreateSessionRequest(scenario_id=1), exhausted=True)
+        self.mocks["exhausted"].assert_not_called()
 
     def test_independent_practice_never_checks_due_date(self):
         self.create(CreateSessionRequest(scenario_id=1))

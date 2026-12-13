@@ -1,3 +1,4 @@
+import Paged from '../../components/ui/Paged'
 import Tabs from '../../components/ui/Tabs'
 import BackLink from '../../components/ui/BackLink'
 import Table from '../../components/ui/Table'
@@ -5,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import MemberPicker from '../../components/admin/MemberPicker'
+import { ErrorState } from '../../components/dashboard/SectionState'
 import Button from '../../components/ui/Button'
 import { useToasts } from '../../hooks/useToasts'
 import {
@@ -25,14 +27,17 @@ const TABS = [
 
 function ClassDetail({ cls, onChanged, addToast }) {
   const [members, setMembers] = useState(null)
+  const [membersError, setMembersError] = useState(null)
   const [tab, setTab] = useState('anggota')
   const [isEditOpen, setIsEditOpen] = useState(false)
 
   const fail = useCallback((message) => addToast('error', message), [addToast])
 
   const loadMembers = useCallback(() => {
-    listClassMembers(cls.id).then(setMembers).catch((err) => fail(err.message))
-  }, [cls.id, fail])
+    listClassMembers(cls.id)
+      .then((list) => { setMembers(list); setMembersError(null) })
+      .catch((err) => setMembersError(err.message))
+  }, [cls.id])
 
   useEffect(() => {
     loadMembers()
@@ -42,6 +47,11 @@ function ClassDetail({ cls, onChanged, addToast }) {
     if (message) addToast('success', message)
     loadMembers()
     onChanged()
+  }
+
+  const added = (n, noun) => {
+    if (n === 0) addToast('warning', `Semua ${noun} yang dimasukkan sudah menjadi anggota kelas.`)
+    else changed(`${n} ${noun} dimasukkan.`)
   }
 
   const toggleActive = async () => {
@@ -100,7 +110,9 @@ function ClassDetail({ cls, onChanged, addToast }) {
       <Panel round="2xl" data-tour="admin-detail-isi" className="overflow-hidden">
       {(tab === 'anggota' || !cls.active) && (
         <div role="tabpanel">
-          {members === null ? (
+          {membersError ? (
+            <div className="p-3"><ErrorState message={`Anggota belum bisa dimuat. ${membersError}`} onRetry={loadMembers} /></div>
+          ) : members === null ? (
             <p className="p-3 text-xs text-slate-600">Memuat anggota...</p>
           ) : members.length === 0 ? (
             <p className="p-6 text-center text-xs text-slate-600">Belum ada anggota. Buka tab Tambah mahasiswa atau Tambah dosen.</p>
@@ -111,9 +123,10 @@ function ClassDetail({ cls, onChanged, addToast }) {
               return (
                 <div key={role}>
                   <h3 className="px-3 pt-3 pb-2 text-xs font-bold text-ink">{role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} ({group.length})</h3>
+                  <Paged items={group} noun={role === 'lecturer' ? 'dosen' : 'mahasiswa'}>{(visible) => (
                   <div className="overflow-auto">
                     <Table caption={`${role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} kelas ini`} headers={['Nama', role === 'lecturer' ? 'NIP' : 'NPM', 'Email']} actions cell="px-3" cols={['w-[34%]', 'w-[22%]', 'w-[36%]', 'w-[8%]']} className="min-w-[560px] table-fixed">
-                      {group.map((m) => (
+                      {visible.map((m) => (
                         <tr key={m.user_id} className="hover:bg-slate-50">
                           <td className="px-3 py-2 font-semibold text-ink">{m.name}</td>
                           <td className="px-3 py-2 text-slate-700">{(role === 'lecturer' ? m.nip : m.npm) || '-'}</td>
@@ -127,6 +140,7 @@ function ClassDetail({ cls, onChanged, addToast }) {
                       ))}
                     </Table>
                   </div>
+                  )}</Paged>
                 </div>
               )
             })
@@ -135,10 +149,10 @@ function ClassDetail({ cls, onChanged, addToast }) {
       )}
 
       {cls.active && tab === 'mahasiswa' && (
-        <div role="tabpanel"><MemberPicker classId={cls.id} role="student" memberIds={memberIds} onAdded={(n, noun) => changed(`${n} ${noun} dimasukkan.`)} onError={fail} /></div>
+        <div role="tabpanel"><MemberPicker classId={cls.id} role="student" memberIds={memberIds} onAdded={added} onError={fail} /></div>
       )}
       {cls.active && tab === 'dosen' && (
-        <div role="tabpanel"><MemberPicker classId={cls.id} role="lecturer" memberIds={memberIds} onAdded={(n, noun) => changed(`${n} ${noun} dimasukkan.`)} onError={fail} /></div>
+        <div role="tabpanel"><MemberPicker classId={cls.id} role="lecturer" memberIds={memberIds} onAdded={added} onError={fail} /></div>
       )}
       </Panel>
       {isEditOpen && (

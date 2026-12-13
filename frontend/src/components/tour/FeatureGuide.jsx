@@ -13,6 +13,7 @@ const SPOTLIGHT_PAD = 8
 const TOP_SAFE = 68 // bilah atas 56px + jarak aman 12px
 const EDGE_MARGIN = 16
 const POPOVER_GAP = 12
+const MIN_SIDE_WIDTH = 224
 
 function isVisibleElement(el) {
   if (!el) return false
@@ -38,6 +39,22 @@ function computePopoverStyle(rect, popSize) {
 
   const spaceBelow = vh - (rect.bottom + SPOTLIGHT_PAD + POPOVER_GAP) - EDGE_MARGIN
   const spaceAbove = rect.top - SPOTLIGHT_PAD - POPOVER_GAP - TOP_SAFE
+
+  // Sasaran tinggi (mis. menu samping) tidak menyisakan ruang di atas atau bawah: kartu diletakkan di sisinya agar sasaran tidak tertutup.
+  if (Math.max(spaceBelow, spaceAbove) < height) {
+    const spaceRight = vw - (rect.right + SPOTLIGHT_PAD + POPOVER_GAP) - EDGE_MARGIN
+    const spaceLeft = rect.left - SPOTLIGHT_PAD - POPOVER_GAP - EDGE_MARGIN
+    // Layar sempit: kartu dipersempit (minimal 14rem) agar muat di sisi sasaran.
+    const sideWidth = Math.min(width, Math.max(spaceRight, spaceLeft))
+    if (sideWidth >= MIN_SIDE_WIDTH) {
+      const onRight = spaceRight >= sideWidth
+      return {
+        top: clamp(rect.top, TOP_SAFE, Math.max(TOP_SAFE, vh - height - EDGE_MARGIN)),
+        left: onRight ? rect.right + SPOTLIGHT_PAD + POPOVER_GAP : rect.left - SPOTLIGHT_PAD - POPOVER_GAP - sideWidth,
+        width: sideWidth,
+      }
+    }
+  }
 
   let top
   if (spaceBelow >= height || spaceBelow >= spaceAbove) {
@@ -175,10 +192,11 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
           type="button"
           onClick={startTour}
           aria-label={`Buka panduan fitur halaman ${tour.label}`}
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3.5 py-2 shadow-lg hover:shadow-xl hover:border-brand/40 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="group fixed bottom-5 right-5 z-40 inline-flex items-center rounded-full bg-white border border-slate-200 p-2 shadow-lg hover:shadow-xl hover:border-brand/40 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <span className="material-symbols-outlined !text-[18px] text-brand" aria-hidden="true">help</span>
-          <span className="text-xs font-bold text-ink">Panduan Fitur</span>
+          <span className="material-symbols-outlined !text-[22px] text-brand" aria-hidden="true">help</span>
+          {/* Tulisan muncul saat disorot atau difokus; ikon saja di keadaan biasa. */}
+          <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs font-bold text-ink opacity-0 transition-all duration-200 group-hover:max-w-[8rem] group-hover:pl-2 group-hover:pr-1 group-hover:opacity-100 group-focus-visible:max-w-[8rem] group-focus-visible:pl-2 group-focus-visible:pr-1 group-focus-visible:opacity-100">Panduan Fitur</span>
         </button>
       )}
 
@@ -215,7 +233,7 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
             className="ss-fade-in fixed z-[75] w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-white border border-slate-200 shadow-2xl p-4"
             style={
               popoverPos
-                ? { top: popoverPos.top, left: popoverPos.left }
+                ? { top: popoverPos.top, left: popoverPos.left, width: popoverPos.width }
                 : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }
             }
           >

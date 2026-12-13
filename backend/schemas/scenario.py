@@ -136,6 +136,9 @@ class CatalogScenarioItem(PublicScenarioInfo):
     active_session_id: int | None = None
     due_at: datetime | None = None  # tenggat latihan kelas; kosong untuk latihan mandiri
     lock_after_due: bool = False
+    attempts_used: int = 0  # percobaan (sesi pertama dengan percakapan) pada konteks ini
+    max_attempts: int | None = None  # batas dari dosen; kosong untuk latihan mandiri
+    required_sessions: int | None = None  # jumlah sesi per percobaan menurut dosen; kosong untuk latihan mandiri
 
 
 class ScenarioBriefing(CatalogScenarioItem):

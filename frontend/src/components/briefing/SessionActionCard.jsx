@@ -11,12 +11,12 @@ const MODES = [
 ]
 
 /** Pilihan dua tombol (radio asli, jadi bisa dipakai dengan panah keyboard). */
-function ModeSwitch({ mode, onChange, canContinue }) {
+function ModeSwitch({ mode, onChange, canContinue, canStartNew }) {
   return (
     <fieldset className="grid grid-cols-2 gap-1 p-1 rounded-full bg-slate-100">
       <legend className="sr-only">Mode latihan</legend>
       {MODES.map(({ value, label }) => {
-        const disabled = value === 'continue' && !canContinue
+        const disabled = value === 'continue' ? !canContinue : !canStartNew
         return (
           <label
             key={value}
@@ -56,7 +56,7 @@ function sessionMeta(item) {
  * hanya sesi terakhirnya yang bisa dipilih, sesi sebelumnya tampil redup sebagai konteks.
  * all = seluruh sesi bernomor pada konteks ini; continuable = yang boleh dipilih (terbaru dulu).
  */
-function SessionList({ all, continuable, selectedId, onSelect, onOpenFeedback }) {
+function SessionList({ all, continuable, selectedId, onSelect, onOpenFeedback, requiredSessions }) {
   const pickable = new Set(continuable.map((item) => item.id))
   const attempts = new Map()
   for (const item of [...all].reverse()) {
@@ -73,7 +73,14 @@ function SessionList({ all, continuable, selectedId, onSelect, onOpenFeedback })
         {groups.map((sessions, index) => (
           <div key={sessions[0].rootId}>
             <p className="flex items-center justify-between gap-2 text-xs font-semibold text-ink mb-1.5">
-              Percobaan {sessions[0].attempt}
+              <span>
+                Percobaan {sessions[0].attempt}
+                {requiredSessions != null && (
+                  <span className="font-normal text-slate-600">
+                    {' '}· {Math.min(sessions.filter((item) => item.status === 'completed').length, requiredSessions)} dari {requiredSessions} sesi
+                  </span>
+                )}
+              </span>
               {index === 0 && <Badge>Terbaru</Badge>}
             </p>
             <div className="ml-2 pl-3 border-l-2 border-slate-200 flex flex-col gap-1.5">
@@ -134,6 +141,8 @@ export default function SessionActionCard({
   isStarting,
   idleMinutes,
   onOpenFeedback,
+  rules,
+  startBlocked,
 }) {
   const canContinue = continuable.length > 0
 
@@ -141,6 +150,7 @@ export default function SessionActionCard({
     mode === 'continue' ? 'Hanya sesi terakhir tiap percobaan yang bisa dilanjutkan.' : 'Dari kondisi awal skenario.'
   if (history.data === undefined) hint = history.error ? 'Riwayat sesi belum bisa dimuat.' : 'Memeriksa riwayat sesi...'
   else if (!canContinue) hint = 'Belum ada sesi yang bisa dilanjutkan.'
+  const exhausted = rules !== null && rules !== undefined && rules.used >= rules.max
 
   return (
     <Panel as="section" round="2xl" aria-labelledby="mulai-latihan" className="ss-fade-up p-5 flex flex-col gap-3">
@@ -155,7 +165,22 @@ export default function SessionActionCard({
         </div>
       )}
 
-      <ModeSwitch mode={mode} onChange={onModeChange} canContinue={canContinue} />
+      {rules && (
+        <div className={`rounded-xl border p-3 text-xs ${exhausted ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-brand-faint border-transparent text-ink'}`}>
+          <p>
+            <b>Percobaan terpakai: {rules.used} dari {rules.max}.</b> Satu percobaan terdiri dari {rules.sessions} sesi
+            (sesi pertama, ditambah sesi lanjutan bila diperlukan).
+          </p>
+          {exhausted && (
+            <p className="mt-1">
+              {canContinue
+                ? 'Batas percobaan habis, jadi tidak bisa mulai dari awal lagi. Sesi lanjutan tetap bisa dibuat.'
+                : 'Batas percobaan habis. Hubungi dosen bila perlu kesempatan tambahan.'}
+            </p>
+          )}
+        </div>
+      )}
+      <ModeSwitch mode={mode} onChange={onModeChange} canContinue={canContinue} canStartNew={!exhausted} />
       <p className="text-[11px] text-slate-600">{hint}</p>
 
       {history.error && history.data === undefined && (
@@ -165,12 +190,12 @@ export default function SessionActionCard({
       )}
 
       <Collapse open={mode === 'continue' && canContinue}>
-        <SessionList all={history.data ?? []} continuable={continuable} selectedId={parentId} onSelect={onParentChange} onOpenFeedback={onOpenFeedback} />
+        <SessionList all={history.data ?? []} continuable={continuable} selectedId={parentId} onSelect={onParentChange} onOpenFeedback={onOpenFeedback} requiredSessions={rules?.sessions} />
       </Collapse>
 
       <PrivacyNote isClass={Boolean(className)} idleMinutes={idleMinutes} />
 
-      <Button size="sm" iconRight="play_arrow" loading={isStarting} onClick={onStart} className="hidden lg:inline-flex w-full min-h-11">
+      <Button size="sm" iconRight="play_arrow" loading={isStarting} disabled={startBlocked} onClick={onStart} className="hidden lg:inline-flex w-full min-h-11">
         {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
       </Button>
     </Panel>

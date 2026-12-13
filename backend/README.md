@@ -26,3 +26,16 @@ cukup dengan menerbitkan tautan reset. Dengan skrip, pemulihan admin mengharuska
 Skrip menolak berjalan bila akun tidak ditemukan atau sudah dihapus, lalu mencetak email akun yang
 diubah sebagai konfirmasi. Untuk pengguna biasa, admin memakai tombol/endpoint
 `POST /api/v1/admin/users/{id}/reset-password`, bukan skrip ini.
+
+## Env opsional
+
+`.env.example` hanya memuat yang wajib. Pengaturan lain punya default di `core/config.py`.
+Di hosting serverless (Vercel) tambahkan:
+
+```
+EVALUATION_MODE=inline
+NOTES_UPDATE_MODE=inline
+GEMINI_VALIDATE_ON_STARTUP=false
+SIMULATION_TIMING_LOG_FILE=/tmp/simulation_timing.jsonl
+TRUST_PROXY_HEADERS=true
+```

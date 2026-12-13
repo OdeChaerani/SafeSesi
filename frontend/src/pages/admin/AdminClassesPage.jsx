@@ -1,9 +1,11 @@
+import Paged from '../../components/ui/Paged'
 import { useCallback, useEffect, useState } from 'react'
 import Table from '../../components/ui/Table'
 import { Link, useNavigate } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
+import { ErrorState } from '../../components/dashboard/SectionState'
 import { useToasts } from '../../hooks/useToasts'
 import { listClasses } from '../../services/admin'
 import InfoCard from '../../components/ui/InfoCard'
@@ -18,11 +20,14 @@ export default function AdminClassesPage() {
   const [status, setStatus] = useState('') // '' = semua, 'aktif', 'nonaktif'
   const [classes, setClasses] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [loadError, setLoadError] = useState(null)
   const { addToast } = useToasts()
 
   const reload = useCallback(() => {
-    listClasses(true).then(setClasses).catch((err) => addToast('error', err.message))
-  }, [addToast])
+    listClasses(true)
+      .then((list) => { setClasses(list); setLoadError(null) })
+      .catch((err) => setLoadError(err.message))
+  }, [])
 
   useEffect(() => {
     reload()
@@ -38,18 +43,9 @@ export default function AdminClassesPage() {
   return (
     <>
       <div className="flex flex-col gap-3 w-full -my-2">
-        <div data-tour="admin-kelas-header">
-          <PageHeader
-            title="Kelas"
-            action={
-              <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10">
-                Tambah kelas
-              </Button>
-            }
-          >
-            Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.
-          </PageHeader>
-        </div>
+        <PageHeader title="Kelas">
+          Pilih kelas untuk mengelola dosen dan mahasiswanya. Mahasiswa luar institusi (tanpa NPM) hanya memakai jalur mandiri.
+        </PageHeader>
 
         {classes?.length > 0 && (
           <div data-tour="admin-kelas-ringkasan" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -66,11 +62,16 @@ export default function AdminClassesPage() {
               <option value="aktif">Aktif</option>
               <option value="nonaktif">Nonaktif</option>
             </Select>
+            <Button icon="add" onClick={() => setIsModalOpen(true)} className="!h-11">
+              Tambah kelas
+            </Button>
         </div>
 
         <Panel round="2xl" data-tour="admin-kelas-tabel" className="overflow-hidden">
           <p aria-live="polite" className="sr-only">{classes ? `${shown.length} kelas ditemukan` : ''}</p>
-          {classes === null ? (
+          {loadError ? (
+            <div className="p-3"><ErrorState message={`Kelas belum bisa dimuat. ${loadError}`} onRetry={reload} /></div>
+          ) : classes === null ? (
             <p className="p-6 text-sm text-slate-600">Memuat kelas...</p>
           ) : classes.length > 0 && shown.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
@@ -87,9 +88,10 @@ export default function AdminClassesPage() {
               <Button icon="add" onClick={() => setIsModalOpen(true)} className="min-h-10 mt-1">Tambah kelas</Button>
             </div>
           ) : (
+            <Paged items={shown} noun="kelas" resetKey={`${needle}|${status}`}>{(visible) => (
             <div className="overflow-auto">
               <Table caption="Daftar kelas" headers={['Kelas', 'Tahun akademik', 'Dosen', 'Mahasiswa', 'Status']} actions className="min-w-[560px]">
-                {shown.map((c) => (
+                {visible.map((c) => (
                   <tr key={c.id} onClick={() => navigate(`/admin/kelas/${c.id}`)} className="cursor-pointer hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold text-ink">
                       <Link to={`/admin/kelas/${c.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline focus-visible:ring-2 focus-visible:ring-brand outline-none rounded">
@@ -103,20 +105,15 @@ export default function AdminClassesPage() {
                       <Badge variant={c.active ? 'success' : 'warning'}>{c.active ? 'Aktif' : 'Nonaktif'}</Badge>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Link
-                        to={`/admin/kelas/${c.id}`}
-                        onClick={(e) => e.stopPropagation()}
-                        aria-label={`Lihat detail kelas ${c.name}`}
-                        className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-brand font-bold outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                      >
-                        Lihat detail
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
-                      </Link>
+                      <Button variant="outline" size="sm" to={`/admin/kelas/${c.id}`} onClick={(e) => e.stopPropagation()} aria-label={`Detail kelas ${c.name}`} className="min-h-8">
+                        Detail
+                      </Button>
                     </td>
                   </tr>
                 ))}
               </Table>
             </div>
+            )}</Paged>
           )}
         </Panel>
       </div>

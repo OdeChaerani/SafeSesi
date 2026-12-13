@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { addClassMembers, listUsers, lookupNpm } from '../../services/admin'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
+import Pagination from '../ui/Pagination'
 import SearchInput from '../ui/SearchInput'
-import { controlClass } from '../ui/controlClass'
+import Table from '../ui/Table'
+import Textarea from '../ui/Textarea'
 
 function NpmImport({ classId, onAdded, onError }) {
   const [text, setText] = useState('')
@@ -43,7 +45,7 @@ function NpmImport({ classId, onAdded, onError }) {
   return (
     <div className="p-3 border-t border-slate-200 flex flex-col gap-2">
       <label className="text-xs font-bold text-ink" htmlFor="npm-list">Daftar NPM</label>
-      <textarea
+      <Textarea
         id="npm-list"
         value={text}
         onChange={(e) => {
@@ -52,7 +54,7 @@ function NpmImport({ classId, onAdded, onError }) {
         }}
         rows={3}
         placeholder="Tempel daftar NPM, dipisah baris, spasi, atau koma"
-        className={controlClass('sm', '!h-auto py-2 resize-y')}
+        className="resize-y"
       />
       <div>
         <Button variant="outline" size="sm" icon="fact_check" loading={busy} disabled={!text.trim()} onClick={check} className="min-h-9">
@@ -84,8 +86,6 @@ function NpmImport({ classId, onAdded, onError }) {
   )
 }
 
-const PICKER_PAGE_SIZE = 20
-
 /** Daftar semua mahasiswa atau dosen dengan kotak centang. Pilihan bertahan antar halaman dan pencarian. */
 export default function MemberPicker({ classId, role, memberIds, onAdded, onError }) {
   const isStudent = role === 'student'
@@ -95,8 +95,9 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
   const [result, setResult] = useState(null)
   const [selected, setSelected] = useState(() => new Map())
   const [busy, setBusy] = useState(false)
+  const [pageSize, setPageSize] = useState(20)
 
-  const params = new URLSearchParams({ role, page: filters.page, page_size: PICKER_PAGE_SIZE })
+  const params = new URLSearchParams({ role, page: filters.page, page_size: pageSize })
   if (filters.q) params.set('q', filters.q)
   const query = params.toString()
 
@@ -125,7 +126,6 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
   const loading = result?.key !== query
   const rows = result?.data?.items ?? []
   const total = result?.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PICKER_PAGE_SIZE))
 
   // Mahasiswa luar institusi (tanpa NPM) tidak boleh masuk kelas; backend yang menolak, di sini hanya dicerminkan.
   const blockedReason = (u) => {
@@ -185,19 +185,17 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
       </p>
 
       <div className="overflow-auto max-h-[24rem] border-y border-slate-100" tabIndex={0} role="region" aria-label={`Tabel ${noun}`}>
-        <table className="w-full min-w-[640px] text-left text-xs" aria-busy={loading}>
-          <caption className="sr-only">Daftar {noun} yang bisa dimasukkan ke kelas</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="sticky top-0 z-10 bg-brand-soft text-brand w-10 px-3 h-9">
-                <input type="checkbox" checked={allPicked} disabled={pickable.length === 0} onChange={togglePage} aria-label={`Pilih semua ${noun} di halaman ini`} />
-              </th>
-              {['Nama', isStudent ? 'NPM' : 'NIP', 'Email', 'Keterangan'].map((h) => (
-                <th key={h} scope="col" className="sticky top-0 z-10 bg-brand-soft text-brand px-3 h-9 font-bold">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
+        <Table
+          caption={`Daftar ${noun} yang bisa dimasukkan ke kelas`}
+          headers={[
+            <input type="checkbox" checked={allPicked} disabled={pickable.length === 0} onChange={togglePage} aria-label={`Pilih semua ${noun} di halaman ini`} />,
+            'Nama', isStudent ? 'NPM' : 'NIP', 'Email', 'Keterangan',
+          ]}
+          cell="px-3"
+          sticky
+          className="min-w-[640px]"
+          aria-busy={loading}
+        >
             {rows.length === 0 && !loading && (
               <tr><td colSpan={5} className="px-3 py-8 text-center text-slate-600">{filters.q ? `Tidak ada ${noun} yang cocok.` : `Belum ada akun ${noun}.`}</td></tr>
             )}
@@ -217,15 +215,23 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
                 </tr>
               )
             })}
-          </tbody>
-        </table>
+        </Table>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-t border-slate-100">
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" icon="chevron_left" aria-label="Halaman sebelumnya" className="w-8 h-8 !px-0" disabled={filters.page <= 1 || loading} onClick={() => setFilters((p) => ({ ...p, page: p.page - 1 }))} />
-          <span className="text-[11px] text-slate-600 px-1">Halaman {filters.page} dari {totalPages}</span>
-          <Button variant="outline" size="sm" icon="chevron_right" aria-label="Halaman berikutnya" className="w-8 h-8 !px-0" disabled={filters.page >= totalPages || loading} onClick={() => setFilters((p) => ({ ...p, page: p.page + 1 }))} />
+        <div className="text-slate-600">
+          <Pagination
+            page={filters.page}
+            pageSize={pageSize}
+            total={total}
+            noun={noun}
+            disabled={loading}
+            onPage={(page) => setFilters((p) => ({ ...p, page }))}
+            onPageSize={(size) => {
+              setPageSize(size)
+              setFilters((p) => ({ ...p, page: 1 }))
+            }}
+          />
         </div>
         <div className="flex items-center gap-2">
           {selected.size > 0 && (

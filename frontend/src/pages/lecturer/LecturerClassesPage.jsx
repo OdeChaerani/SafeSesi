@@ -32,7 +32,7 @@ export default function LecturerClassesPage() {
             <InfoCard icon="rate_review" tone="pink" label="Perlu tinjauan">{sum('pending_review_count')}</InfoCard>
           </div>
           {data.length > 1 && (
-            <div className="flex justify-end">
+            <div data-tour="dosen-kelas-urut" className="flex justify-end">
               <DueSortSelect value={order} onChange={setOrder} label="Urutkan kelas" />
             </div>
           )}

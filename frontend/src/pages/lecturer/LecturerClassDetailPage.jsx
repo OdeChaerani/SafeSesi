@@ -1,3 +1,5 @@
+import Paged from '../../components/ui/Paged'
+import UserAvatar from '../../components/ui/UserAvatar'
 import { useCallback, useState } from 'react'
 import Table from '../../components/ui/Table'
 import { useParams, useSearchParams } from 'react-router-dom'
@@ -61,7 +63,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
       onSaved={() => {
         const isEdit = Boolean(dialog.assignment)
         close()
-        addToast('success', isEdit ? 'Tenggat latihan diperbarui.' : 'Latihan ditambahkan ke kelas.')
+        addToast('success', isEdit ? 'Pengaturan latihan diperbarui.' : 'Latihan ditambahkan ke kelas.')
         onChanged()
       }}
     />
@@ -76,7 +78,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
   }
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-tour="dosen-detail-cari" className="flex flex-wrap items-center gap-2">
         <SearchInput className="flex-1 min-w-[14rem]" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari latihan" />
         <DueSortSelect value={order} onChange={setOrder} label="Urutkan latihan" />
         {addButton}
@@ -84,7 +86,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
       <p aria-live="polite" className="sr-only">{shown.length} latihan ditampilkan</p>
       {shown.length === 0 && <p className="text-sm text-onpage-muted">Tidak ada latihan yang cocok.</p>}
       {modal}
-    <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <ul data-tour="dosen-detail-latihan" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {shown.map((sc, index) => (
         <ScenarioCardBase
           key={sc.id}
@@ -106,7 +108,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
               </Button>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" icon="event" className="flex-1 min-h-9" aria-describedby={`latihan-${sc.id}`} onClick={() => setDialog({ assignment: sc })}>
-                  Atur tenggat
+                  Atur latihan
                 </Button>
                 <Button variant="ghost" size="sm" icon="delete" className="min-h-9" aria-describedby={`latihan-${sc.id}`} onClick={() => remove(sc)}>
                   Hapus
@@ -115,10 +117,24 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
             </div>
           }
         >
-          <p className="text-[11px] text-slate-600">
-            {sc.due_at ? '' : 'Tanpa tenggat · '}
-            {completedStudents(students, sc.id)} dari {students.length} mahasiswa selesai
-          </p>
+          {!sc.due_at && (
+            <p className="flex w-fit items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] text-slate-700">
+              <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">event_available</span>
+              Tanpa tenggat
+            </p>
+          )}
+          <dl className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 text-center">
+            {[
+              [sc.max_attempts, 'maks. percobaan'],
+              [sc.required_sessions, 'sesi per percobaan'],
+              [`${completedStudents(students, sc.id)}/${students.length}`, 'mahasiswa selesai'],
+            ].map(([value, label]) => (
+              <div key={label} className="px-1.5 py-2 min-w-0">
+                <dd className="text-sm font-bold text-ink">{value}</dd>
+                <dt className="text-[10px] leading-tight text-slate-600">{label}</dt>
+              </div>
+            ))}
+          </dl>
         </ScenarioCardBase>
       ))}
     </ul>
@@ -138,11 +154,17 @@ function StudentsTab({ scenarios, students }) {
       <div className="p-3 border-b border-slate-100">
         <SearchInput value={search} onChange={setSearch} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
       </div>
-      <div className="overflow-auto rounded-b-2xl">
+      <Paged items={shown} noun="mahasiswa" resetKey={needle}>{(visible) => (
+      <div className="overflow-auto">
         <Table caption="Daftar mahasiswa dan progres keseluruhan" headers={['Nama', 'NPM', 'Latihan selesai']} className="min-w-[480px]">
-          {shown.map((s) => (
+          {visible.map((s) => (
             <tr key={s.user_id}>
-              <th scope="row" className="px-4 py-3 font-semibold text-ink">{s.name}</th>
+              <th scope="row" className="px-4 py-3 font-semibold text-ink">
+                <span className="flex items-center gap-2.5">
+                  <UserAvatar user={{ id: s.user_id, name: s.name, photo_v: s.photo_v }} className="w-8 h-8 text-xs" />
+                  {s.name}
+                </span>
+              </th>
               <td className="px-4 py-3 text-slate-700">{s.npm || '-'}</td>
               <td className="px-4 py-3 text-slate-700">
                 {s.progress.filter((p) => p.status === 'completed').length} dari {scenarios.length}
@@ -152,6 +174,7 @@ function StudentsTab({ scenarios, students }) {
         </Table>
         {shown.length === 0 && <p className="p-4 text-xs text-slate-600">Tidak ada mahasiswa yang cocok.</p>}
       </div>
+      )}</Paged>
     </Panel>
   )
 }

@@ -1,4 +1,5 @@
 // Label, ringkasan, dan penyusunan baris untuk area dosen. Fungsi murni agar bisa diuji.
+import { numberSessions } from './sessionNumbers.js'
 
 export const EVALUATION_LABELS = {
   none: { text: 'Belum dievaluasi', variant: 'warning' },
@@ -29,36 +30,88 @@ const progressOf = (student, scenarioId) => student.progress.find((p) => p.scena
 /** Jumlah mahasiswa kelas yang sudah menyelesaikan latihan ini. */
 export const completedStudents = (students, scenarioId) => students.filter((s) => progressOf(s, scenarioId) === 'completed').length
 
+const mean = (values) => (values.length ? Math.round((values.reduce((sum, v) => sum + v, 0) / values.length) * 10) / 10 : null)
+
 /**
- * Baris daftar mahasiswa pada satu latihan: satu baris per sesi selesai (bisa lebih dari satu per mahasiswa),
- * dan satu baris berstatus saja untuk mahasiswa tanpa sesi selesai. Sesi milik mahasiswa yang sudah keluar
- * dari kelas tetap ditampilkan agar tidak hilang dari tinjauan.
+ * Satu entri per mahasiswa pada satu latihan, berisi percobaannya (terbaru dulu) dan sesi tiap percobaan.
+ * `sessions` = sesi selesai berpercakapan dari API (terbaru dulu). Percobaan lengkap bila jumlah sesinya sudah
+ * mencapai `scenario.required_sessions`; percobaan yang belum lengkap tetap bisa dinilai.
+ * myScore: nilai dosen ini pada salah satu sesi mahasiswa itu (satu dosen hanya menilai satu sesi per latihan).
+ * average: rata-rata nilai semua dosen, dibobot jumlah penilai tiap sesi. Mahasiswa yang sudah keluar dari kelas
+ * tetap ditampilkan agar sesinya tidak hilang dari tinjauan.
  */
-export function activityRows(students, scenarioId, sessions) {
-  const rows = students.flatMap((s) => {
-    const own = sessions.filter((session) => session.student_id === s.user_id)
-    const base = { studentId: s.user_id, name: s.name, npm: s.npm }
-    if (own.length === 0) return [{ ...base, key: `m${s.user_id}`, status: progressOf(s, scenarioId), session: null }]
-    return own.map((session) => ({ ...base, key: `s${session.id}`, status: 'completed', session }))
-  })
+export function activityStudents(students, scenario, sessions) {
+  const build = (base, own, status) => {
+    const numbered = numberSessions(own)
+    const byAttempt = new Map()
+    for (const item of [...numbered].reverse()) byAttempt.set(item.attempt, [...(byAttempt.get(item.attempt) ?? []), item])
+    const attempts = [...byAttempt.entries()]
+      .map(([attempt, list]) => ({
+        attempt,
+        sessions: list,
+        complete: list.length >= scenario.required_sessions,
+        graded: list.some((item) => item.my_score != null),
+      }))
+      .reverse()
+    const mine = own.find((item) => item.my_score != null)
+    const reviewers = own.reduce((sum, item) => sum + item.reviewer_count, 0)
+    const weighted = own.reduce((sum, item) => sum + (item.score_average ?? 0) * item.reviewer_count, 0)
+    return {
+      ...base,
+      key: `m${base.studentId}`,
+      status: own.length ? 'completed' : status,
+      attempts,
+      sessionCount: own.length,
+      myScore: mine?.my_score ?? null,
+      gradedSessionId: mine?.id ?? null,
+      reviewerCount: reviewers,
+      average: reviewers ? Math.round((weighted / reviewers) * 10) / 10 : null,
+      needsReview: own.length > 0 && !own.some((item) => item.reviewed_by_me),
+      evaluationPending: own.some((item) => item.evaluation_status !== 'completed'),
+    }
+  }
   const members = new Set(students.map((s) => s.user_id))
-  const left = sessions
-    .filter((session) => !members.has(session.student_id))
-    .map((session) => ({
-      key: `s${session.id}`, studentId: session.student_id, name: session.student_name, npm: session.student_npm,
-      status: 'completed', session, leftClass: true,
-    }))
-  return [...rows, ...left]
+  const current = students.map((s) =>
+    build({ studentId: s.user_id, name: s.name, npm: s.npm, photo_v: s.photo_v }, sessions.filter((x) => x.student_id === s.user_id), progressOf(s, scenario.id)),
+  )
+  const leftIds = [...new Set(sessions.filter((x) => !members.has(x.student_id)).map((x) => x.student_id))]
+  const left = leftIds.map((id) => {
+    const own = sessions.filter((x) => x.student_id === id)
+    return { ...build({ studentId: id, name: own[0].student_name, npm: own[0].student_npm }, own, 'completed'), leftClass: true, inactive: Boolean(own[0].student_inactive) }
+  })
+  return [...current, ...left]
+}
+
+/** Ringkasan nilai dosen ini pada satu latihan: berapa mahasiswa sudah dinilai dan rata-rata nilainya. */
+export function gradingSummary(entries) {
+  const withSessions = entries.filter((e) => e.sessionCount > 0)
+  const scores = withSessions.filter((e) => e.myScore != null).map((e) => e.myScore)
+  return { graded: scores.length, total: withSessions.length, average: mean(scores) }
 }
 
 /** filter: '' | status progres | 'pending' (perlu tinjauan) | 'incomplete' (evaluasi belum selesai). */
-export function filterActivityRows(rows, search, filter) {
+export function filterActivityStudents(entries, search, filter) {
   const needle = search.trim().toLowerCase()
-  return rows.filter((row) => {
-    if (needle && !`${row.name} ${row.npm ?? ''}`.toLowerCase().includes(needle)) return false
+  return entries.filter((entry) => {
+    if (needle && !`${entry.name} ${entry.npm ?? ''}`.toLowerCase().includes(needle)) return false
     if (!filter) return true
-    if (filter === 'pending') return Boolean(row.session) && !row.session.reviewed_by_me
-    if (filter === 'incomplete') return Boolean(row.session) && row.session.evaluation_status !== 'completed'
-    return row.status === filter
+    if (filter === 'pending') return entry.needsReview
+    if (filter === 'incomplete') return entry.evaluationPending
+    return entry.status === filter
   })
+}
+
+/**
+ * Alasan seorang mahasiswa layak diberi pengaturan khusus, kosong bila tidak ada. Tombolnya hanya muncul bila
+ * ada alasan (atau pengaturan khusus sudah ada, agar bisa diubah atau dicabut): tenggat yang berlaku untuknya
+ * sudah lewat, atau seluruh percobaan yang diizinkan sudah terpakai.
+ */
+export function overrideReasons(entry, scenario, override, now = Date.now()) {
+  if (entry.leftClass) return []
+  const reasons = []
+  const due = override?.due_at ?? scenario.due_at
+  if (due && new Date(due).getTime() < now) reasons.push('Tenggat sudah lewat')
+  const limit = override?.max_attempts ?? scenario.max_attempts
+  if (entry.attempts.length >= limit) reasons.push(`Percobaan habis (${entry.attempts.length} dari ${limit})`)
+  return reasons
 }

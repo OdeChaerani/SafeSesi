@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import HTTPException, Response
 
 from api.evaluations import build_input, get_evaluation, run_evaluation_job, start_evaluation, transcript_coding_notes
+from core.config import Settings
 from tests.base import BaseTestCase
 
 
@@ -87,6 +88,21 @@ class TestStartEvaluation(BaseTestCase):
         spawn.assert_called_once()
         spawn.call_args.args[0].close()  # coroutine tidak dijalankan di tes ini
         self.assertEqual(claim.call_args.args[2], "MITI 4.2.1 / Rubrik SafeSesi v1")
+
+    @patch("api.evaluations.spawn_background")
+    @patch("api.evaluations.get_evaluation_by_session", new_callable=AsyncMock)
+    @patch("api.evaluations.run_evaluation_job", new_callable=AsyncMock)
+    @patch("api.evaluations.claim_evaluation", new_callable=AsyncMock)
+    @patch("api.evaluations.get_session_by_id", new_callable=AsyncMock)
+    def test_inline_mode_finishes_before_answering(self, get_session, claim, job, reread, spawn):
+        get_session.return_value = session()
+        claim.return_value = (evaluation("running"), True)
+        reread.return_value = evaluation("completed")
+        with patch("api.evaluations.get_settings", return_value=Settings(_env_file=None, EVALUATION_MODE="inline")):
+            res, response = self.call(self.student)
+        job.assert_awaited_once()
+        spawn.assert_not_called()
+        self.assertEqual((response.status_code, res["status"]), (200, "completed"))
 
     @patch("api.evaluations.spawn_background")
     @patch("api.evaluations.claim_evaluation", new_callable=AsyncMock)

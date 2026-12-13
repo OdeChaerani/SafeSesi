@@ -25,9 +25,10 @@ export const saveOwnScenario = (id, content) =>
 export const deleteOwnScenario = (id) => request(`/lecturer/scenarios/${id}`, { method: 'DELETE' })
 export const publishOwnScenario = (id) => request(`/lecturer/scenarios/${id}/publish`, { method: 'POST' })
 
-/** Dosen: semua tinjauan + identitas mahasiswa. Mahasiswa: hanya catatan yang terisi. */
+/** Dosen: semua tinjauan + identitas mahasiswa. Mahasiswa: nilai dan catatan semua dosen yang sudah menilai sesinya. */
 export const getReviews = (sessionId) => request(`/sessions/${sessionId}/reviews`)
-export const saveReview = (sessionId, note) => request(`/sessions/${sessionId}/review`, { method: 'PUT', body: JSON.stringify({ note }) })
+export const saveReview = (sessionId, score, note) =>
+  request(`/sessions/${sessionId}/review`, { method: 'PUT', body: JSON.stringify({ score, note }) })
 export const removeReview = (sessionId) => request(`/sessions/${sessionId}/review`, { method: 'DELETE' })
 
 // Penugasan latihan ke kelas.
@@ -36,3 +37,10 @@ export const assignScenario = (classId, body) => request(`/lecturer/classes/${cl
 export const changeAssignment = (classId, scenarioId, body) =>
   request(`/lecturer/classes/${classId}/scenarios/${scenarioId}`, { method: 'PUT', body: JSON.stringify(body) })
 export const removeAssignment = (classId, scenarioId) => request(`/lecturer/classes/${classId}/scenarios/${scenarioId}`, { method: 'DELETE' })
+
+// Pengaturan khusus per mahasiswa pada satu latihan kelas (tenggat khusus dan/atau batas percobaan khusus).
+export const listOverrides = (classId, scenarioId) => request(`/lecturer/classes/${classId}/scenarios/${scenarioId}/overrides`)
+export const saveOverride = (classId, scenarioId, studentId, body) =>
+  request(`/lecturer/classes/${classId}/scenarios/${scenarioId}/students/${studentId}/override`, { method: 'PUT', body: JSON.stringify(body) })
+export const removeOverride = (classId, scenarioId, studentId) =>
+  request(`/lecturer/classes/${classId}/scenarios/${scenarioId}/students/${studentId}/override`, { method: 'DELETE' })

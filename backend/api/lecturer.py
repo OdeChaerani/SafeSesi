@@ -46,7 +46,7 @@ async def class_detail(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kelas tidak ditemukan.")
     class_info = await get_managed_class(conn, user["id"], class_id)
     if not class_info:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Anda tidak mengelola kelas ini.")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Kelas ini bukan kelas yang diampu.")
     return {"class_info": class_info, **await get_class_progress(conn, class_id, user["id"])}
 
 
