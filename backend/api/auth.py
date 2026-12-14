@@ -110,7 +110,7 @@ async def _send_reset_link(conn: asyncpg.Connection, settings: Settings, user_id
 async def forgot_password(
     payload: ForgotPasswordRequest, request: Request, conn: asyncpg.Connection = Depends(get_db)
 ) -> Any:
-    """Mengirim tautan atur ulang kata sandi ke email akun. Tanpa SMTP, permintaan diteruskan ke admin."""
+    """Mengirim tautan atur ulang kata sandi ke email akun. Tanpa email, permintaan diteruskan ke admin."""
     settings = get_settings()
     if settings.RATE_LIMIT_ENABLED:
         store = get_store(settings)
@@ -118,7 +118,7 @@ async def forgot_password(
         # Dihitung sebelum akun dicari, jadi 429 tidak membocorkan apakah email terdaftar.
         enforce(store, f"forgot:email:{payload.email.strip().lower()}", "forgot_password_email")
     user = await find_requestable_user(conn, payload.email)
-    if not settings.SMTP_HOST:
+    if not mail.enabled(settings):
         if user:
             await open_request(conn, user["id"])
         return {"detail": _FORGOT_ACCEPTED}

@@ -101,12 +101,13 @@ class Settings(BaseSettings):
     # Alamat frontend untuk menyusun tautan aktivasi akun.
     FRONTEND_URL: str = "http://localhost:5173"
 
-    # Email tautan aktivasi dan atur ulang kata sandi. SMTP_HOST kosong = email tidak dikirim.
+    # Email tautan aktivasi dan atur ulang kata sandi. BREVO_API_KEY dan SMTP_HOST kosong = tidak dikirim.
+    BREVO_API_KEY: str = ""  # diisi = kirim lewat API Brevo (HTTPS), SMTP_HOST/USER/PASSWORD diabaikan
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587  # 465 = TLS langsung; selain itu STARTTLS
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""
-    SMTP_FROM: str = ""  # mis. SafeSesi <akun@gmail.com>
+    SMTP_FROM: str = ""  # pengirim untuk API maupun SMTP, mis. SafeSesi <akun@gmail.com>
 
     # Pembatasan percobaan endpoint auth (angka batasnya ada di core/rate_limit.py). Matikan hanya di tes/dev.
     RATE_LIMIT_ENABLED: bool = True

@@ -1,9 +1,12 @@
-"""Email aktivasi dan atur ulang kata sandi: SMTP selalu di-mock, tidak ada email yang benar-benar dikirim."""
+"""Email aktivasi dan atur ulang kata sandi: SMTP dan API Brevo selalu di-mock, tidak ada email yang benar-benar dikirim."""
 from __future__ import annotations
 
 import asyncio
+import json
 import smtplib
 from unittest.mock import MagicMock, patch
+
+import httpx
 
 from services import mail
 from tests.base import BaseTestCase
@@ -63,3 +66,37 @@ class TestMail(BaseTestCase):
         server.login.side_effect = smtplib.SMTPAuthenticationError(535, b"ditolak")
         result, _ = self._send(server, count=2)
         self.assertEqual(result, [False, False])
+
+    def _send_brevo(self, handler, count=1):
+        settings = _settings(BREVO_API_KEY="kunci", SMTP_FROM="SafeSesi <a@s.id>")
+        messages = [mail.reset_mail(settings, USER, "https://web/reset#token=abc") for _ in range(count)]
+        client = httpx.Client
+        mocked = lambda **kw: client(transport=httpx.MockTransport(handler), **kw)
+        with patch("services.mail.httpx.Client", mocked), patch("services.mail.smtplib.SMTP") as smtp:
+            result = asyncio.run(mail.deliver(settings, messages))
+        smtp.assert_not_called()
+        return result
+
+    def test_brevo_key_sends_over_api_instead_of_smtp(self):
+        requests = []
+
+        def handler(request):
+            requests.append(request)
+            return httpx.Response(201, json={"messageId": "x"})
+
+        self.assertEqual(self._send_brevo(handler), [True])
+        self.assertEqual(requests[0].headers["api-key"], "kunci")
+        body = json.loads(requests[0].content)
+        self.assertEqual(body["sender"], {"email": "a@s.id", "name": "SafeSesi"})
+        self.assertEqual(body["to"], [{"email": "m@s.ac.id"}])
+        self.assertIn("https://web/reset#token=abc", body["textContent"])
+
+    def test_brevo_rejection_does_not_stop_the_rest(self):
+        statuses = iter([400, 201])
+        self.assertEqual(self._send_brevo(lambda r: httpx.Response(next(statuses)), count=2), [False, True])
+
+    def test_brevo_network_error_is_reported_not_raised(self):
+        def handler(request):
+            raise httpx.ConnectError("putus", request=request)
+
+        self.assertEqual(self._send_brevo(handler), [False])
