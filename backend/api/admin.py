@@ -135,7 +135,7 @@ async def create_user(
 ) -> Any:
     """Membuat akun belum aktif, baris profilnya, dan tautan aktivasi dalam satu transaksi.
 
-    Tautan dikirim ke email pengguna bila SMTP diisi, dan selalu ditampilkan sekali di respons ini
+    Tautan dikirim ke email pengguna bila email diaktifkan, dan selalu ditampilkan sekali di respons ini
     (yang tersimpan hanya hash token) sebagai cadangan.
     """
     settings = get_settings()

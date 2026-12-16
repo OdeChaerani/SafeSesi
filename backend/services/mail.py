@@ -1,6 +1,7 @@
-"""Email tautan aktivasi dan atur ulang kata sandi lewat SMTP (Gmail, Brevo, atau penampung lokal).
+"""Email tautan aktivasi dan atur ulang kata sandi lewat API Brevo atau SMTP.
 
-Email tidak aktif bila SMTP_HOST kosong. Kegagalan kirim tidak membatalkan apa pun: tautan sudah
+BREVO_API_KEY diisi = kirim lewat HTTPS (hosting yang memblokir port SMTP, mis. Hugging Face); kosong = SMTP
+(Gmail, penampung lokal). Keduanya kosong = email tidak aktif. Pengirim selalu SMTP_FROM. Kegagalan kirim tidak membatalkan apa pun: tautan sudah
 tersimpan, pemanggil melaporkannya (admin menyalin tautan, atau permintaan masuk ke daftar admin).
 """
 from __future__ import annotations
@@ -10,7 +11,10 @@ import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
+from email.utils import parseaddr
 from typing import Any
+
+import httpx
 
 from core.config import Settings
 
@@ -18,7 +22,12 @@ logger = logging.getLogger(__name__)
 
 _LOCAL_HOSTS = ("localhost", "127.0.0.1")
 _TIMEOUT_S = 10
+_BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 _ERRORS = (smtplib.SMTPException, OSError, ValueError)
+
+
+def enabled(settings: Settings) -> bool:
+    return bool(settings.BREVO_API_KEY or settings.SMTP_HOST)
 
 
 def reset_link(settings: Settings, token: str) -> str:
@@ -87,10 +96,35 @@ def send_mail(settings: Settings, messages: list[EmailMessage]) -> list[bool]:
     return sent
 
 
+def _send_brevo(settings: Settings, messages: list[EmailMessage]) -> list[bool]:
+    """Sama seperti send_mail, lewat API transaksional Brevo."""
+    name, address = parseaddr(settings.SMTP_FROM)
+    sender = {"email": address, **({"name": name} if name else {})}
+    sent = [False] * len(messages)
+    with httpx.Client(timeout=_TIMEOUT_S, headers={"api-key": settings.BREVO_API_KEY}) as client:
+        for i, msg in enumerate(messages):
+            body = {
+                "sender": sender,
+                "to": [{"email": str(msg["To"])}],
+                "subject": str(msg["Subject"]),
+                "textContent": msg.get_content(),
+            }
+            try:
+                client.post(_BREVO_URL, json=body).raise_for_status()
+                sent[i] = True
+            except httpx.HTTPStatusError as exc:
+                # Hanya kode status: isi respons bisa memuat alamat email penerima.
+                logger.warning("Email ditolak Brevo: HTTP %s", exc.response.status_code)
+            except httpx.HTTPError as exc:
+                logger.warning("Koneksi Brevo gagal: %s", type(exc).__name__)
+    return sent
+
+
 async def deliver(settings: Settings, messages: list[EmailMessage]) -> list[bool | None]:
-    """send_mail di thread terpisah; None per pesan bila email tidak diaktifkan."""
-    if not settings.SMTP_HOST or not messages:
+    """Kirim di thread terpisah; None per pesan bila email tidak diaktifkan."""
+    if not enabled(settings) or not messages:
         return [None] * len(messages)
     # shortcut: permintaan menunggu semua email terkirim; pindahkan ke antrean bila unggahan massal
     # terputus oleh batas waktu proxy.
-    return await asyncio.to_thread(send_mail, settings, messages)
+    send = _send_brevo if settings.BREVO_API_KEY else send_mail
+    return await asyncio.to_thread(send, settings, messages)
