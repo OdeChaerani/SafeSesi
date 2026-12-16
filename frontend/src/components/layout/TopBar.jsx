@@ -9,6 +9,7 @@ export default function TopBar({ before, after, children, className = '' }) {
     <header className={`ss-topbar h-14 z-50 flex items-center justify-between gap-3 px-5 bg-brand rounded-b-2xl shadow-md ${className}`}>
       <div className="flex min-w-0 items-center gap-3">
         {before}
+        <img src="/favicon.svg" alt="" height="36" className="h-9 w-auto shrink-0" />
         <span className="text-2xl leading-tight tracking-tight font-display font-bold">
           <span className="text-accent">Safe</span>
           <span className="text-white">Sesi</span>

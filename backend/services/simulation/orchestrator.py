@@ -34,6 +34,7 @@ from services.simulation.state_updater import (
     update_client_state_llm,
 )
 from services.simulation.timing import TurnTimings
+from services.simulation.closing import suggests_end
 from services.simulation.turn_lock import DbTurnLock, NullTurnLock, spawn_background
 
 logger = logging.getLogger("safesesi.simulation.orchestrator")
@@ -507,6 +508,7 @@ async def _process_turn_locked(
         content=client_reply,
         expression=segments[0].expression,
         expression_segments=segments,
+        suggest_end=suggests_end(counselor_utterance, client_reply),
         internal_state=internal_st,
     )
 

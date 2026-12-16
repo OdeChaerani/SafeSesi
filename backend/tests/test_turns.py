@@ -243,6 +243,47 @@ class TestTurns(BaseTestCase):
         self.assertEqual(mock_save_turn.call_count, 2)
         mock_save_state.assert_called_once()
 
+    def _run_closing_turn(self, counselor_text, client_reply):
+        """Menjalankan satu giliran (mode combined, semua LLM dan DB ditiru) dan mengembalikan TurnResponse."""
+        base = "services.simulation.orchestrator."
+        mode = patch.object(get_settings(), "STATE_UPDATE_MODE", "combined")
+        mode.start()
+        self.addCleanup(mode.stop)
+        self.mock_conn.fetchrow.return_value = self.mock_session
+        state = ClientState(emotion_type="Cemas", disclosure_level="guarded", ambivalence_lean="both", discord_present=False)
+        with (
+            patch(base + "update_client_state_llm", return_value=state),
+            patch(base + "generate_client_response_llm", return_value=ClientReply(reply=client_reply)),
+            patch(base + "update_topic_notes_llm", return_value=[]),
+            patch(base + "get_latest_client_state", return_value=state),
+            patch(base + "get_latest_topic_notes", return_value=[]),
+            patch(base + "get_session_turns", return_value=[]),
+            patch(base + "save_turn", side_effect=[10, 11]),
+            patch(base + "save_client_state"),
+            patch(base + "save_topic_note"),
+            patch(base + "get_next_turn_no", return_value=1),
+        ):
+            return self.run_async(
+                send_counselor_turn(
+                    session_id=100,
+                    payload=CreateTurnRequest(content=counselor_text),
+                    user=self.mock_user,
+                    conn=self.mock_conn,
+                )
+            )
+
+    def test_suggest_end_true_when_counselor_closes_and_client_says_goodbye(self):
+        res = self._run_closing_turn("Baik, kita akhiri sesi hari ini ya. Terima kasih sudah bercerita.", "Terima kasih juga. Sampai jumpa lagi.")
+        self.assertTrue(res.suggest_end)
+
+    def test_suggest_end_false_when_client_questions_an_early_closing(self):
+        res = self._run_closing_turn("Baik, kita akhiri saja sesi hari ini. Sampai jumpa.", "Lho, kok baru mulai sudah mau diakhiri?")
+        self.assertFalse(res.suggest_end)
+
+    def test_suggest_end_false_on_ordinary_turn(self):
+        res = self._run_closing_turn("Ceritakan lebih lanjut tentang kesibukanmu.", "Tugas dan kegiatan menumpuk akhir-akhir ini.")
+        self.assertFalse(res.suggest_end)
+
     def test_responder_expression_modes_single_vs_per_sentence(self):
         """Mode single memakai ClientReplySingle; mode per_sentence memakai ClientReplyPerSentence tanpa duplikasi reply."""
         snap = self.get_sample_snapshot()

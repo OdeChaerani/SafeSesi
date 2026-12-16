@@ -27,6 +27,22 @@ class ClientState(BaseModel):
     created_at: datetime | None = Field(default=None, description="Waktu pencatatan state")
 
 
+class ClientStateUpdate(BaseModel):
+    """Skema keluaran LLM Peran A mode combined. Beda dengan ClientState (kolom basis data): tanpa id/log,
+    dan field alasan diletakkan SEBELUM keputusan atau label yang dijelaskannya."""
+
+    emotion_cause: str | None = Field(default=None, description="Penyebab atau konteks emosi")
+    emotion_type: str = Field(..., description="Jenis emosi yang dirasakan klien")
+    disclosure_trigger: str | None = Field(default=None, description="Pemicu perubahan keterbukaan")
+    disclosure_level: str = Field(..., description="Tingkat keterbukaan: guarded | medium | high")
+    reasons_to_change: str | None = Field(default=None, description="Alasan klien ingin berubah")
+    reasons_to_maintain: str | None = Field(default=None, description="Alasan klien mempertahankan keadaan")
+    ambivalence_lean: str = Field(..., description="Kecenderungan ambivalensi: toward_change | toward_status_quo | both")
+    discord_context: str | None = Field(default=None, description="Konteks pemicu ketegangan hubungan")
+    discord_response: str | None = Field(default=None, description="Bentuk respons ketidaknyamanan klien")
+    discord_present: bool = Field(default=False, description="Apakah ketegangan hubungan tampak")
+
+
 # Field deskriptif Client State yang diisi State Detail Agent (mode split).
 DETAIL_FIELDS = (
     "emotion_type",

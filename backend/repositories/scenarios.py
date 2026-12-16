@@ -12,7 +12,7 @@ async def get_scenario_by_id(conn: asyncpg.Connection, scenario_id: int) -> dict
     """Mengambil metadata skenario yang belum dihapus."""
     row = await conn.fetchrow(
         """
-        SELECT id, title, owner_id, visibility, review_status, change_target, created_at, updated_at
+        SELECT id, title, owner_id, visibility, change_target, created_at, updated_at
         FROM scenarios
         WHERE id = $1 AND deleted_at IS NULL
         """,

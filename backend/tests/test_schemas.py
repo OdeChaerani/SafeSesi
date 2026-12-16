@@ -100,3 +100,18 @@ class TestSchemas(unittest.TestCase):
         self.assertEqual(res.turn_no, 1)
         self.assertIsNone(res.internal_state)
 
+
+class TestClientStateUpdateSchema(unittest.TestCase):
+    def test_reason_before_decision_and_no_database_columns(self):
+        from schemas.client_state import ClientStateUpdate
+
+        order = list(ClientStateUpdate.model_fields)
+        for reason, decision in [
+            ("emotion_cause", "emotion_type"),
+            ("disclosure_trigger", "disclosure_level"),
+            ("reasons_to_maintain", "ambivalence_lean"),
+            ("discord_context", "discord_present"),
+        ]:
+            self.assertLess(order.index(reason), order.index(decision), reason)
+        self.assertTrue({"id", "session_id", "turn_id", "created_at"}.isdisjoint(order))
+        self.assertEqual(set(order), set(ClientState.model_fields) - {"id", "session_id", "turn_id", "created_at"})

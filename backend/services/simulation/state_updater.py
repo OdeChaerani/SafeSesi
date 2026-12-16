@@ -13,6 +13,7 @@ from prompts.prompt_state_detail import SYSTEM_INSTRUCTION_STATE_DETAIL
 from schemas.client_state import (
     DETAIL_FIELDS,
     ClientState,
+    ClientStateUpdate,
     StateDecision,
     StateDecisionNoReason,
     StateDetail,
@@ -87,11 +88,12 @@ Keluarkan JSON yang mematuhi skema ClientState.
         model=settings.GEMINI_MODEL_STATE,
         system_instruction=SYSTEM_INSTRUCTION_A,
         user_prompt=user_prompt,
-        response_schema=ClientState,
+        response_schema=ClientStateUpdate,
         temperature=0.2,
         thinking_budget=settings.GEMINI_THINKING_BUDGET_STATE,
         role="A",
     )
+    new_state = ClientState.model_validate(new_state.model_dump())
     return _apply_disclosure_floor(current_state.get("disclosure_level"), new_state)
 
 
