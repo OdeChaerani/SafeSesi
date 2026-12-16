@@ -1,6 +1,8 @@
 """Password (argon2id), access token JWT, get_current_user dengan Bearer, dan penjaga konfigurasi auth."""
 from __future__ import annotations
 
+import os
+
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -127,6 +129,14 @@ class TestAuthSettingsGuards(BaseTestCase):
             with self.assertRaises(ValueError):
                 settings(APP_ENV="production", JWT_SECRET=secret).validate_auth_settings()
         settings(APP_ENV="production", JWT_SECRET=SECRET).validate_auth_settings()
+
+    def test_empty_secret_is_treated_as_unset(self):
+        self.assertEqual(settings(JWT_SECRET="").JWT_SECRET, DEV_JWT_SECRET)
+
+    def test_cors_origins_from_env_accepts_plain_text(self):
+        for raw in ("https://a.id,https://b.id", '["https://a.id", "https://b.id"]'):
+            with patch.dict(os.environ, {"CORS_ORIGINS": raw}):
+                self.assertEqual(Settings(_env_file=None).CORS_ORIGINS, ["https://a.id", "https://b.id"])
 
     def test_wildcard_cors_origin_rejected(self):
         with self.assertRaises(ValueError):

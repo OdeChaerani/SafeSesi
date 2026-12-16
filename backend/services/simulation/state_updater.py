@@ -19,6 +19,7 @@ from schemas.client_state import (
 )
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
 from services.simulation.disclosure import resolve_disclosure
+from services.simulation.topic_visibility import visible_topic_notes
 
 logger = logging.getLogger("safesesi.simulation.state")
 
@@ -41,7 +42,7 @@ async def update_client_state_llm(
     if topic_notes:
         notes_section = f"""
 ### Catatan Perkembangan Topik:
-{json.dumps([{"topik": t.get("topic_name"), "catatan": t.get("description")} for t in topic_notes], indent=2, ensure_ascii=False, default=str)}
+{json.dumps([{"topik": t.get("topic_name"), "catatan": t.get("description")} for t in visible_topic_notes(topic_notes)], indent=2, ensure_ascii=False, default=str)}
 """
 
     clean_state = {

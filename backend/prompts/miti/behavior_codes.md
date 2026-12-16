@@ -9,9 +9,9 @@ Examples are short illustrations written for this reference.
 - A **volley** is an uninterrupted stretch of counselor speech; it ends when the client speaks.
   (E.1)
 - A **facilitative** client response ("mm-hm", "yeah", "right", "ok") that only acknowledges the
-  counselor does NOT end the volley; the counselor's next turn continues the same volley. It DOES
-  end the volley when it answers a direct question or confirms/rejects a reflection. When unsure,
-  prefer fewer parses, i.e. treat it as the same volley. (E.3)
+  counselor does NOT end the volley; the counselor's next turn continues the same volley. It MAY
+  end the volley when it answers a direct question or a reflection; when unsure, treat it as the
+  same volley (fewer parses). (E.3)
 - A volley is split into **utterances** (units): one complete thought each. (E.1.a)
 - Each unit gets at most ONE code; some units get none. (E.1.a, F)
 - When unsure whether to split, split less. (E.1.a decision rule)
@@ -86,8 +86,9 @@ intention or worth, explicitly tied to the client's behavior or characteristics.
   general support/sympathy ("It's always hard at the start"). These are not coded. (E.4.f.2)
 - If a unit is both an affirmation and a (complex) reflection, AF wins. (E.4.f.2)
 - If not sure it is specific or strong enough, do not code AF. (E.4.f.2)
-- Repeating the same affirmation many times: only the first two or three are coded; mark a
-  repeat by pointing to the earlier turn with the same affirmation. (E.4.f.2.a)
+- Repeating the same affirmation many times: only the first two or three are coded. Mark every
+  repeat by pointing same_affirmation_as_turn to the FIRST turn where that affirmation appeared,
+  even if that earlier affirmation was uncertain or not coded. (E.4.f.2.a)
 - Example (AF): "You set up the pill box yourself, even on a busy week."
 
 ### Seeking Collaboration — SEEK (E.4.f.3; MIA)
@@ -110,7 +111,11 @@ Directly and unambiguously disagrees, argues, corrects, shames, blames, criticiz
 warns, moralizes, ridicules or questions the client's honesty, with uneven power and
 disapproval. A question or reflection with a clearly confronting tone is Confront.
 - Restating negative information the client disclosed can be Confront or a reflection; decide by
-  tone and context. If not sure between Confront and a reflection, do not code it. (E.4.g.2)
+  wording and context. If not sure between Confront and a reflection, do not code it. (E.4.g.2)
+- Transcripts carry no voice tone. Judge from wording and context only. If the unit is not
+  directly and unambiguously confrontational (e.g. it would be Confront only with a harsh tone),
+  set certain=false; put Persuade or GI in alternative_code if one of them clearly fits, otherwise
+  leave alternative_code empty. (E.4.g.2)
 - Confront takes precedence over Q. (E.4.g.2)
 - Using a confrontational form to stress a client strength may be Affirm instead. (E.4.g.2)
 - Example (CONFRONT): "You told me you were taking them, but the bottle is still full?"
@@ -125,10 +130,12 @@ it yourself:
   confidence; when unsure, the lower code applies. (E.4.f.1)
 - MIA vs another code (e.g. Q or a reflection): when unsure, the other code applies. (E.4.f.1.a)
 - MINA hierarchy: Confront > Persuade. (E.4.g.3)
+- Confront needs a direct and unambiguous confrontation; when unsure, set certain=false and
+  report Persuade or GI as alternative_code if it clearly fits. (E.4.g.2, E.4.g.3)
 - Only assign an MIA code when the unit clearly "rings the bell". (E.4.f)
 
 ## 4. Not coded (F)
 
 Greetings, structuring statements, purely facilitative remarks ("ok", "mm-hm"), references to a
-previous session's content, incomplete thoughts, off-topic remarks, apologies or self-disclosure
+previous session's content, incomplete thoughts, off-topic remarks, self-disclosure
 without another function, and general support statements. Return such units with `code: null`.

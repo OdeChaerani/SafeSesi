@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from pydantic import ValidationInfo, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Jalur berkas .env di direktori backend
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # development | production. Skrip yang memanggil Gemini menolak jalan di production.
     APP_ENV: str = "development"
     DATABASE_URL: str = ""
+    # Supabase Storage untuk foto profil. Kuncinya harus service_role (bucket privat); rahasia, hanya di backend.
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_PHOTO_BUCKET: str = "profile-photos"
     GEMINI_API_KEY: str = ""
     # Model dan thinking budget per peran (A = state, B = responder, C = notes).
     # Thinking budget: 0 = thinking dimatikan; kosong/"none" = thinking_config tidak dikirim
@@ -31,8 +35,8 @@ class Settings(BaseSettings):
     GEMINI_THINKING_BUDGET_RESPONDER: int | None = None  # flash-lite menolak budget 0
     GEMINI_THINKING_BUDGET_NOTES: int | None = None  # flash-lite menolak budget 0
     # Mode split: State Decision Agent (ditunggu Peran B) dan State Detail Agent (background).
-    GEMINI_MODEL_STATE_DECISION: str = "gemini-3.8-flash"
-    GEMINI_MODEL_STATE_DETAIL: str = "gemini-3.8-flash"
+    GEMINI_MODEL_STATE_DECISION: str = "gemini-3-flash-preview"
+    GEMINI_MODEL_STATE_DETAIL: str = "gemini-3-flash-preview"
     GEMINI_THINKING_BUDGET_STATE_DECISION: int | None = 0
     GEMINI_THINKING_BUDGET_STATE_DETAIL: int | None = 0
     # Evaluasi MITI (setelah sesi selesai). Budget None = thinking bawaan model.
@@ -47,7 +51,9 @@ class Settings(BaseSettings):
     # combined: Peran A satu panggilan sebelum Peran B. split: State Decision Agent sebelum
     # Peran B, State Detail Agent setelah respons (bersama Peran C, di lock giliran).
     # Mode dipilih eksplisit; tidak ada perpindahan mode otomatis.
-    STATE_UPDATE_MODE: Literal["combined", "split"] = "combined"
+    STATE_UPDATE_MODE: Literal["combined", "split"] = "split"
+    # single: satu ekspresi per giliran ({reply, expression}). per_sentence: satu ekspresi per kalimat.
+    EXPRESSION_MODE: Literal["single", "per_sentence"] = "per_sentence"
     # Saat startup, uji setiap kombinasi model + budget dengan satu panggilan ringan;
     # startup gagal jika Gemini menolak. Matikan untuk tes / tanpa akses jaringan.
     GEMINI_VALIDATE_ON_STARTUP: bool = True
@@ -55,21 +61,36 @@ class Settings(BaseSettings):
     # background: respons dikirim setelah turn & state tersimpan, Peran C berjalan setelahnya
     # (giliran berikutnya & end session menunggu Peran C lewat advisory lock per sesi).
     NOTES_UPDATE_MODE: Literal["inline", "background"] = "background"
+    # background: POST evaluasi langsung dijawab 202 dan evaluasi berjalan sesudahnya. inline: dijawab setelah
+    # evaluasi selesai, untuk hosting serverless (mis. Vercel) yang tidak menjamin proses jalan setelah respons.
+    EVALUATION_MODE: Literal["inline", "background"] = "background"
     NOTES_TIMEOUT_S: float = 20.0  # batas waktu tahap background (Peran C, State Detail Agent)
     TURN_LOCK_TIMEOUT_S: float = 30.0  # batas tunggu lock giliran sebelumnya
+    # Batas waktu satu panggilan LLM di jalur depan (Peran A dan B), termasuk percobaan ulang; lock giliran
+    # dipegang selama itu. Evaluator tidak memakainya.
+    LLM_TURN_TIMEOUT_S: float = 60.0
+    # Sesi tanpa aktivitas lebih lama dari ini berakhir otomatis (aktivitas = giliran terakhir tersimpan, atau
+    # sesi dibuat bila belum ada giliran). Nilai awal USULAN PENELITI, belum divalidasi.
+    IDLE_LIMIT_MINUTES: int = 5
+    # Kelonggaran HANYA untuk request kirim giliran: merekam, STT, dan meninjau transkrip belum tercatat sebagai aktivitas.
+    IDLE_GRACE_SECONDS: int = 30
     GREETING_SHORTCUT_ENABLED: bool = False
     DEBUG_INCLUDE_INTERNAL: bool = False
+    # Log durasi simulasi ke file JSONL (relatif terhadap folder backend/). Kosongkan untuk menonaktifkan.
+    SIMULATION_TIMING_LOG_FILE: str = "logs/simulation_timing.jsonl"
 
     # Suara: STT konselor (Groq) dan TTS klien (ElevenLabs). Kunci hanya di backend.
     GROQ_API_KEY: str = ""
     GROQ_STT_MODEL: str = "whisper-large-v3-turbo"
     ELEVEN_LABS_API_KEY: str = ""
-    # eleven_flash_v2_5: mendukung bahasa Indonesia, latensi rendah (~100 ms).
-    ELEVEN_LABS_TTS_MODEL: str = "eleven_flash_v2_5"
+    # eleven_v3_conversational: bahasa Indonesia, harga sama dengan Flash, mendukung tag emosi ([sad], dll.)
+    # dan data waktu per huruf (with-timestamps). Ganti ke eleven_flash_v2_5 untuk suara tanpa emosi.
+    ELEVEN_LABS_TTS_MODEL: str = "eleven_v3_conversational"
     SPEECH_TIMEOUT_S: float = 30.0
 
     # Origin frontend yang boleh memanggil API dengan cookie (allow_credentials). Harus spesifik, bukan "*".
-    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    # NoDecode: tanpa ini nilai env wajib JSON dan teks biasa gagal sebelum sampai ke validator di bawah.
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # Autentikasi. JWT_SECRET wajib diisi nilai acak panjang di luar development (startup gagal bila tidak).
     JWT_SECRET: str = DEV_JWT_SECRET
@@ -79,6 +100,14 @@ class Settings(BaseSettings):
     RESET_TOKEN_MINUTES: int = 60  # masa berlaku tautan atur ulang kata sandi dari admin
     # Alamat frontend untuk menyusun tautan aktivasi akun.
     FRONTEND_URL: str = "http://localhost:5173"
+
+    # Email tautan aktivasi dan atur ulang kata sandi. BREVO_API_KEY dan SMTP_HOST kosong = tidak dikirim.
+    BREVO_API_KEY: str = ""  # diisi = kirim lewat API Brevo (HTTPS), SMTP_HOST/USER/PASSWORD diabaikan
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587  # 465 = TLS langsung; selain itu STARTTLS
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""  # pengirim untuk API maupun SMTP, mis. SafeSesi <akun@gmail.com>
 
     # Pembatasan percobaan endpoint auth (angka batasnya ada di core/rate_limit.py). Matikan hanya di tes/dev.
     RATE_LIMIT_ENABLED: bool = True
@@ -135,6 +164,12 @@ class Settings(BaseSettings):
             return None
         return v
 
+    @field_validator("JWT_SECRET", mode="before")
+    @classmethod
+    def empty_secret_means_unset(cls, v: Any) -> Any:
+        # Baris "JWT_SECRET=" dari .env.example tidak boleh menjadi kunci kosong; production tetap menolak default.
+        return v or DEV_JWT_SECRET
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Any) -> list[str]:
@@ -172,10 +207,13 @@ class Settings(BaseSettings):
     )
 
 
-# Voice ID ElevenLabs per gender klien. Bukan rahasia, jadi tidak perlu di .env.
+# Voice ID ElevenLabs per gender dan kelompok usia klien (kelompok usia mengikuti avatar: girl/boy = muda,
+# woman/man = tua). Bukan rahasia, jadi tidak perlu di .env.
 ELEVEN_LABS_VOICES: dict[str, str] = {
-    "female": "fUesUKVrbYRcEnWoLXet",  # Citra
-    "male": "SCDJ1Fy4al0KS1awS6H9",  # Janu
+    "female": "fUesUKVrbYRcEnWoLXet",  # Citra (muda)
+    "male": "SCDJ1Fy4al0KS1awS6H9",  # Janu (muda)
+    "female_old": "uQyqjJGSy9EJK7ZcWe4B",  # Lunetta (tua)
+    "male_old": "gQQvBatMocMgEreeSqHb",  # Baron (tua)
 }
 
 

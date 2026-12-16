@@ -65,7 +65,7 @@ class TestListUsers(BaseTestCase):
         self.assertEqual(res.status_code, 200, res.text)
         self.assertEqual(
             set(res.json()["items"][0]),
-            {"id", "name", "email", "role", "npm", "asal_institusi", "nip", "status", "classes"},
+            {"id", "name", "email", "role", "npm", "asal_institusi", "nip", "photo_v", "status", "classes"},
         )
         for secret in ("password", "argon2", "token", "hash-rahasia"):
             self.assertNotIn(secret, res.text)
@@ -82,7 +82,7 @@ class TestListUsers(BaseTestCase):
         sql, *args = self.conn.fetch.call_args.args
         self.assertEqual(args, ["%Rani%", "lecturer", 7, "kedaluwarsa", 25, 50])
         self.assertEqual(list(self.conn.fetchval.call_args.args[1:]), ["%Rani%", "lecturer", 7, "kedaluwarsa"])
-        for part in ("u.name ILIKE", "u.email ILIKE", "s.npm ILIKE", "l.nip ILIKE", "u.deleted_at IS NULL"):
+        for part in ("u.name ILIKE", "u.email ILIKE", "s.npm ILIKE", "l.nip ILIKE", "IS NOT DISTINCT FROM 'dihapus'"):
             self.assertIn(part, sql)
 
     def test_like_wildcards_are_literal_and_blank_search_ignored(self):

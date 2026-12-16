@@ -6,13 +6,15 @@ from fastapi import HTTPException
 from api.sessions import send_counselor_turn
 from core.errors import LLMServiceError
 from schemas.client_state import ClientState
-from schemas.session import CreateTurnRequest
+from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySingle, CreateTurnRequest, ReplySentence
 from services.simulation.notes_updater import TopicNoteUpdate
 from services.simulation.orchestrator import get_session_lock
 from services.simulation.responder import generate_client_response_llm
-from tests.base import BaseTestCase
+from core.config import get_settings
+from tests.base import BaseTestCase, passthrough_llm
 
 
+@patch("services.simulation.orchestrator._bounded_llm", passthrough_llm)
 class TestTurns(BaseTestCase):
     """Pengujian Unit & Integrasi Alur Giliran Percakapan (Turns Conversation Pipeline)."""
 
@@ -21,6 +23,9 @@ class TestTurns(BaseTestCase):
         self.mock_user = self.get_sample_user(user_id=10, role="student")
         self.mock_conn = self.create_mock_connection()
         self.mock_session = self.get_sample_session(session_id=100, student_id=10)
+        timeline = patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9}))
+        timeline.start()
+        self.addCleanup(timeline.stop)
 
     def test_empty_content_validation(self):
         """Memastikan CreateTurnRequest menolak konten kosong atau hanya spasi."""
@@ -56,6 +61,7 @@ class TestTurns(BaseTestCase):
         """Memastikan shortcut sapaan langsung membalas sapaan tanpa memanggil LLM jika diaktifkan."""
         mock_cfg = MagicMock()
         mock_cfg.GREETING_SHORTCUT_ENABLED = True
+        mock_cfg.LLM_TURN_TIMEOUT_S = 60.0
         mock_cfg.DEBUG_INCLUDE_INTERNAL = False
         mock_get_settings.return_value = mock_cfg
 
@@ -83,6 +89,8 @@ class TestTurns(BaseTestCase):
         self.assertEqual(res.turn_no, 2)
         self.assertIn("Nadia", res.content)
         self.assertIsNone(res.internal_state)
+        self.assertEqual(len(res.expression_segments), 1)
+        self.assertEqual((res.expression_segments[0].start_char, res.expression_segments[0].end_char), (0, len(res.content)))
         self.assertEqual(mock_save_turn.call_count, 2)
         mock_save_state.assert_called_once()
 
@@ -114,6 +122,7 @@ class TestTurns(BaseTestCase):
         """Memastikan sapaan/pertanyaan kabar di turn lanjutan (turn > 1) diteruskan ke LLM, bukan mengulang template."""
         mock_cfg = MagicMock()
         mock_cfg.GREETING_SHORTCUT_ENABLED = True
+        mock_cfg.LLM_TURN_TIMEOUT_S = 60.0
         mock_cfg.DEBUG_INCLUDE_INTERNAL = False
         mock_cfg.NOTES_UPDATE_MODE = "inline"
         mock_get_settings.return_value = mock_cfg
@@ -133,7 +142,7 @@ class TestTurns(BaseTestCase):
         mock_state_llm.return_value = ClientState.model_validate(
             self.mock_session["scenario_snapshot"]["initial_state"]
         )
-        mock_resp_llm.return_value = "Kabar saya baik, Mas."
+        mock_resp_llm.return_value = ClientReply(reply="Kabar saya baik, Mas.")
         mock_notes_llm.return_value = []
 
         payload = CreateTurnRequest(content="gimana kabarnya mas?")
@@ -174,6 +183,9 @@ class TestTurns(BaseTestCase):
         mock_state_llm,
     ):
         """Memastikan aliran turn substantif memanggil Peran A, B, C dan mengosongkan hidden facts saat guarded."""
+        mode = patch.object(get_settings(), "STATE_UPDATE_MODE", "combined")
+        mode.start()
+        self.addCleanup(mode.stop)
         self.mock_conn.fetchrow.return_value = self.mock_session
         mock_get_state.return_value = self.mock_session["scenario_snapshot"][
             "initial_state"
@@ -200,8 +212,8 @@ class TestTurns(BaseTestCase):
             discord_present=False,
         )
         mock_state_llm.return_value = updated_state
-        mock_resp_llm.return_value = (
-            "Iya, tugas kuliah dan kegiatan himpunan menyita waktu."
+        mock_resp_llm.return_value = ClientReply(
+            reply="Iya, tugas kuliah dan kegiatan himpunan menyita waktu."
         )
         mock_notes_llm.return_value = [
             TopicNoteUpdate(
@@ -225,10 +237,61 @@ class TestTurns(BaseTestCase):
         self.assertEqual(res.turn_no, 2)
         self.assertIn("tugas kuliah", res.content)
         self.assertIsNone(res.internal_state)
+        self.assertEqual(len(res.expression_segments), 1)
         mock_state_llm.assert_called_once()
         mock_resp_llm.assert_called_once()
         self.assertEqual(mock_save_turn.call_count, 2)
         mock_save_state.assert_called_once()
+
+    def test_responder_expression_modes_single_vs_per_sentence(self):
+        """Mode single memakai ClientReplySingle; mode per_sentence memakai ClientReplyPerSentence tanpa duplikasi reply."""
+        snap = self.get_sample_snapshot()
+        state = ClientState(emotion_type="Cemas", disclosure_level="guarded", ambivalence_lean="both")
+
+        llm_single = AsyncMock()
+        llm_single.generate_json.return_value = ClientReplySingle(reply="Saya agak lelah.", expression="sad")
+        cfg_single = MagicMock()
+        cfg_single.EXPRESSION_MODE = "single"
+        cfg_single.GEMINI_MODEL_RESPONDER = "gemini-3.1-flash-lite"
+        cfg_single.GEMINI_THINKING_BUDGET_RESPONDER = None
+
+        with (
+            patch("services.simulation.responder.get_gemini_client", return_value=llm_single),
+            patch("services.simulation.responder.get_settings", return_value=cfg_single),
+        ):
+            out_single = self.run_async(
+                generate_client_response_llm(snap["persona"], snap["case"], state, [], [], "Halo", [])
+            )
+        self.assertIs(llm_single.generate_json.await_args.kwargs["response_schema"], ClientReplySingle)
+        self.assertEqual(out_single.reply, "Saya agak lelah.")
+        self.assertEqual(out_single.expression, "sad")
+        self.assertEqual(out_single.sentences, [])
+
+        llm_per = AsyncMock()
+        llm_per.generate_json.return_value = ClientReplyPerSentence(
+            sentences=[
+                ReplySentence(text="Iya, saya mengerti.", expression_reason="Menanggapi sopan", expression="neutral"),
+                ReplySentence(text="Cuma rasanya berat sekali.", expression_reason="Merasa terbebani", expression="sad"),
+            ]
+        )
+        cfg_per = MagicMock()
+        cfg_per.EXPRESSION_MODE = "per_sentence"
+        cfg_per.GEMINI_MODEL_RESPONDER = "gemini-3.1-flash-lite"
+        cfg_per.GEMINI_THINKING_BUDGET_RESPONDER = None
+
+        with (
+            patch("services.simulation.responder.get_gemini_client", return_value=llm_per),
+            patch("services.simulation.responder.get_settings", return_value=cfg_per),
+        ):
+            out_per = self.run_async(
+                generate_client_response_llm(snap["persona"], snap["case"], state, [], [], "Halo", [])
+            )
+        schema_used = llm_per.generate_json.await_args.kwargs["response_schema"]
+        self.assertIs(schema_used, ClientReplyPerSentence)
+        self.assertNotIn("reply", schema_used.model_fields)
+        self.assertEqual(out_per.reply, "Iya, saya mengerti. Cuma rasanya berat sekali.")
+        self.assertEqual(len(out_per.sentences), 2)
+        self.assertIn("sentences:", llm_per.generate_json.await_args.kwargs["system_instruction"])
 
     def test_responder_code_level_boundary_guarded(self):
         """Memastikan responder.py memfilter hidden facts menjadi kosong jika disclosure_level == 'guarded'."""
@@ -242,7 +305,7 @@ class TestTurns(BaseTestCase):
 
         with patch("services.simulation.responder.get_gemini_client") as mock_get_llm:
             mock_llm = AsyncMock()
-            mock_llm.generate_text.return_value = "Saya rasa biasa saja."
+            mock_llm.generate_json.return_value = ClientReply(reply="Saya rasa biasa saja.")
             mock_get_llm.return_value = mock_llm
 
             self.run_async(
@@ -257,7 +320,7 @@ class TestTurns(BaseTestCase):
                 )
             )
 
-            sent_prompt = mock_llm.generate_text.call_args.kwargs["user_prompt"]
+            sent_prompt = mock_llm.generate_json.call_args.kwargs["user_prompt"]
             # Fakta tanpa min_disclosure_level memakai default 'medium' -> tertahan saat 'guarded'
             self.assertNotIn("Fakta sensitif", sent_prompt)
 
@@ -312,5 +375,5 @@ class TestTurns(BaseTestCase):
                 )
             )
         self.assertEqual(ctx.exception.status_code, 503)
-        self.assertIn("Layanan simulasi", ctx.exception.detail)
+        self.assertIn("Klien virtual sedang tidak bisa menjawab", ctx.exception.detail)
 

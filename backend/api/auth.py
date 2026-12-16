@@ -6,6 +6,7 @@ dipakai lagi dianggap dicuri sehingga seluruh family dicabut.
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -28,6 +29,7 @@ from repositories.auth import (
     activate_user,
     get_password_hash_for_update,
     get_refresh_token_for_update,
+    issue_reset_token,
     get_user_by_activation_hash,
     get_user_for_login,
     insert_refresh_token,
@@ -36,9 +38,11 @@ from repositories.auth import (
     revoke_refresh_family,
     set_password_hash,
 )
+from repositories.classes import list_user_classes
+from repositories.password_reset import find_requestable_user, open_request
 from repositories.profiles import get_profile
-from repositories.users import list_user_classes
-from schemas.auth import ActivateRequest, ChangePasswordRequest, LoginRequest, TokenResponse
+from services import mail
+from schemas.auth import ActivateRequest, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, TokenResponse
 from schemas.profile import AdminMe, LecturerMe, StudentMe
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -82,6 +86,48 @@ def _token_response(user: dict[str, Any], settings: Settings) -> dict[str, Any]:
         "expires_in": settings.ACCESS_TOKEN_MINUTES * 60,
         "user": {k: user[k] for k in ("id", "name", "email", "role")},
     }
+
+
+# Jawaban yang sama untuk email terdaftar maupun tidak, agar keberadaan akun tidak bisa ditebak.
+_FORGOT_ACCEPTED = "Permintaan diterima. Bila email terdaftar, tautan atur ulang kata sandi dikirim ke email tersebut."
+# Waktu jawab minimum saat email aktif, agar lamanya pengiriman tidak membedakan email terdaftar.
+_FORGOT_MIN_S = 4.0
+
+
+async def _send_reset_link(conn: asyncpg.Connection, settings: Settings, user_id: int) -> None:
+    """Menerbitkan tautan reset dan mengirimnya. Bila gagal terkirim, permintaan masuk ke daftar admin."""
+    token = new_opaque_token()
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=settings.RESET_TOKEN_MINUTES)
+    user = await issue_reset_token(conn, user_id, hash_token(token), expires_at)
+    if user is None:
+        return
+    message = mail.reset_mail(settings, user, mail.reset_link(settings, token))
+    if (await mail.deliver(settings, [message])) != [True]:
+        await open_request(conn, user_id)
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    payload: ForgotPasswordRequest, request: Request, conn: asyncpg.Connection = Depends(get_db)
+) -> Any:
+    """Mengirim tautan atur ulang kata sandi ke email akun. Tanpa email, permintaan diteruskan ke admin."""
+    settings = get_settings()
+    if settings.RATE_LIMIT_ENABLED:
+        store = get_store(settings)
+        enforce(store, f"forgot:ip:{client_ip(request, settings)}", "forgot_password")
+        # Dihitung sebelum akun dicari, jadi 429 tidak membocorkan apakah email terdaftar.
+        enforce(store, f"forgot:email:{payload.email.strip().lower()}", "forgot_password_email")
+    user = await find_requestable_user(conn, payload.email)
+    if not mail.enabled(settings):
+        if user:
+            await open_request(conn, user["id"])
+        return {"detail": _FORGOT_ACCEPTED}
+    # Dikirim sebelum menjawab: di hosting serverless, kerja setelah respons tidak dijamin jalan.
+    floor = asyncio.create_task(asyncio.sleep(_FORGOT_MIN_S))
+    if user:
+        await _send_reset_link(conn, settings, user["id"])
+    await floor
+    return {"detail": _FORGOT_ACCEPTED}
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -234,7 +280,7 @@ async def me(
     Tidak menerima parameter id: hanya data milik sendiri. Baris profil yang belum ada menjadi nilai kosong.
     """
     # status selalu "active": akun yang belum aktif atau dihapus sudah ditolak get_current_user.
-    base = {k: user[k] for k in ("id", "name", "email", "role", "created_at", "activated_at")} | {"status": "active"}
+    base = {k: user[k] for k in ("id", "name", "email", "role", "created_at", "activated_at")} | {"status": "active", "photo_v": user.get("photo_v")}
     if user["role"] == "admin":
         return AdminMe(**base)
     profile = await get_profile(conn, user["id"], user["role"])

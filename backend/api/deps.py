@@ -17,9 +17,10 @@ from core.config import get_settings
 from core.security import decode_access_token
 from repositories.evaluations import lecturer_manages_session
 from repositories.users import get_user_by_id
+from services.simulation.idle import idle_message
 
 ROLES = ("student", "lecturer", "admin")
-_FORBIDDEN_SESSION = "Anda tidak memiliki izin untuk mengakses sesi simulasi ini."
+_FORBIDDEN_SESSION = "Tidak ada izin untuk mengakses sesi simulasi ini."
 
 
 async def get_db(request: Request) -> AsyncGenerator[asyncpg.Connection, None]:
@@ -28,7 +29,7 @@ async def get_db(request: Request) -> AsyncGenerator[asyncpg.Connection, None]:
     if pool is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database connection pool belum siap.",
+            detail="Layanan sedang tidak tersedia. Coba lagi sebentar lagi.",
         )
     async with pool.acquire() as connection:
         yield connection
@@ -66,7 +67,7 @@ async def get_current_user(
 
     pool: asyncpg.Pool | None = request.app.state.db_pool
     if pool is None:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Database connection pool belum siap.")
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Layanan sedang tidak tersedia. Coba lagi sebentar lagi.")
     async with pool.acquire() as conn:
         user = await get_user_by_id(conn, user_id)
     if not user or not user.get("activated_at"):
@@ -80,7 +81,7 @@ def require_role(*roles: str) -> Callable[..., Awaitable[dict[str, Any]]]:
 
     async def checker(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         if user.get("role") not in roles:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Peran akun Anda tidak diizinkan untuk tindakan ini.")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Peran akun tidak diizinkan untuk tindakan ini.")
         return user
 
     return checker
@@ -91,8 +92,13 @@ async def can_view_session(conn: asyncpg.Connection, session: dict[str, Any], us
     if role == "student":
         return session.get("student_id") == user.get("id")
     if role == "lecturer":
-        # Sesi mandiri (class_id NULL) tidak pernah terlihat oleh dosen.
-        return bool(session.get("class_id")) and await lecturer_manages_session(conn, session["id"], user["id"])
+        # Sesi mandiri (class_id NULL) tidak pernah terlihat oleh dosen, dan sesi kelas baru terbuka
+        # setelah selesai: dosen tidak membuka transkrip sesi yang sedang berjalan.
+        return (
+            bool(session.get("class_id"))
+            and session.get("status") == "completed"
+            and await lecturer_manages_session(conn, session["id"], user["id"])
+        )
     return False  # admin dan role lain: tidak membuka sesi (BRD 7.1 no. 16, BRD 5)
 
 
@@ -102,12 +108,26 @@ async def ensure_can_view_session(conn: asyncpg.Connection, session: dict[str, A
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_FORBIDDEN_SESSION)
 
 
+def ensure_session_open(session: dict[str, Any], detail: str = "Sesi latihan ini sudah selesai.") -> None:
+    """Untuk aksi yang butuh sesi berjalan. Sesi yang berakhir karena tidak aktif dijawab 409 dengan penyebabnya."""
+    if session["status"] != "completed":
+        return
+    if session.get("end_reason") == "idle":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=idle_message())
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+
+
 def ensure_session_owner(session: dict[str, Any], user: dict[str, Any]) -> None:
     """Untuk MENGUBAH sesi (kirim giliran, transkripsi, akhiri, minta evaluasi): hanya mahasiswa pemiliknya."""
     if user.get("role") != "student" or session.get("student_id") != user.get("id"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_FORBIDDEN_SESSION)
 
 
-def is_reviewer(user: dict[str, Any]) -> bool:
-    """Dosen yang sudah lolos load_session_for_viewer boleh melihat semua topik (termasuk yang kosong)."""
+def sees_hidden_topics(user: dict[str, Any]) -> bool:
+    """Dosen kelas (yang sudah lolos ensure_can_view_session) boleh melihat semua topik, termasuk yang kosong."""
     return user.get("role") == "lecturer"
+
+
+def sees_coding_debug(user: dict[str, Any]) -> bool:
+    """Data debug evaluasi hanya untuk dosen yang ditetapkan sebagai peninjau (lecturers.is_reviewer), bukan semua dosen."""
+    return user.get("role") == "lecturer" and bool(user.get("is_reviewer"))

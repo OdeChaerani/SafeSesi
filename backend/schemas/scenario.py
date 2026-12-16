@@ -23,7 +23,7 @@ class Persona(BaseModel):
     personality: str = Field(..., description="Karakteristik kepribadian konkret (tanpa Big Five)")
     communication_style: str = Field(..., description="Gaya komunikasi verbal klien")
     additional_background: str | None = Field(default=None, description="Latar tambahan relevan")
-    avatar_file: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]+\.glb$", description="File avatar 3D di frontend/public/models/")
+    avatar_file: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]+\.glb$", description="File avatar 3D di frontend/public/avatar/")
 
 
 class HiddenFact(BaseModel):
@@ -131,8 +131,20 @@ class CatalogScenarioItem(PublicScenarioInfo):
 
     attempt_status: str  # 'unattempted' | 'attempted'
     total_attempts: int
+    completed_attempts: int  # sesi selesai milik pemanggil pada konteks ini
     last_completed_session_id: int | None = None
     active_session_id: int | None = None
+    due_at: datetime | None = None  # tenggat latihan kelas; kosong untuk latihan mandiri
+    lock_after_due: bool = False
+    attempts_used: int = 0  # percobaan (sesi pertama dengan percakapan) pada konteks ini
+    max_attempts: int | None = None  # batas dari dosen; kosong untuk latihan mandiri
+    required_sessions: int | None = None  # jumlah sesi per percobaan menurut dosen; kosong untuk latihan mandiri
+
+
+class ScenarioBriefing(CatalogScenarioItem):
+    """Halaman briefing: item skenario + batas diam sesi, agar mahasiswa tahu sebelum mulai."""
+
+    idle_limit_minutes: int
 
 
 class CatalogScenarioResponse(BaseModel):

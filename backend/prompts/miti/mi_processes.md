@@ -1,7 +1,9 @@
 # Four MI processes: observation guide (curated summary)
 
 Source: Rubrik Penilaian SafeSesi v1, section 2.5 (an adaptation based on Miller & Rollnick,
-2023, chapters 2 and 4–7). This is not a MITI score and produces no numbers.
+2023, chapters 2 and 4–7). Miller & Rollnick (2023) call these the four tasks of MI; "processes"
+is kept for consistency with MITI 4.2.1. This is not a MITI score and produces no numbers,
+percentages or success/failure labels.
 
 General rules (Rubrik 2.5):
 - The processes overlap and can recur; one exchange may show more than one process.

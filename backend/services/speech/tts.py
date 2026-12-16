@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -17,8 +18,14 @@ import httpx
 from core.config import ELEVEN_LABS_VOICES, Settings
 from services.speech.stt import SpeechServiceError
 
+logger = logging.getLogger("safesesi.speech")
+UNAVAILABLE_MESSAGE = "Suara klien sedang bermasalah. Jawaban ditampilkan sebagai teks."
 ELEVEN_LABS_TTS_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps"
 OUTPUT_FORMAT = "mp3_44100_128"
+
+# Tag emosi ElevenLabs v3 di depan ucapan menurut ekspresi klien (netral = tanpa tag). Tag tidak diucapkan,
+# tetapi ikut muncul di data waktu, jadi dibuang lagi dari situ (_without_prefix) agar subtitle dan lip-sync tetap benar.
+EMOTION_TAGS = {"happy": "[happy]", "sad": "[sad]", "anxious": "[nervous]", "tense": "[frustrated]"}
 
 # Gabungan huruf yang satu bunyi, diperiksa sebelum huruf tunggal.
 _DIGRAPHS = {"ng": "viseme_nn", "ny": "viseme_nn", "kh": "viseme_kk", "sy": "viseme_SS"}
@@ -42,13 +49,23 @@ class Speech:
     char_end_ms: list[int] = field(default_factory=list)  # waktu selesai tiap huruf teks asli, untuk subtitle
 
 
-def voice_for_gender(gender: str | None) -> str:
+def voice_for_gender(gender: str | None, avatar_file: str | None = None) -> str:
+    """Voice menurut gender persona dan kelompok usia avatar: girl/boy = suara muda, woman/man = suara tua.
+
+    Tanpa avatar_file, avatar bawaan frontend yang berlaku (laki-laki -> man1 = tua, perempuan -> girl1 = muda),
+    jadi suaranya tetap cocok dengan wajah yang tampil. shortcut: awalan nama berkas menentukan usia; avatar
+    baru dengan awalan lain dianggap muda sampai ditambahkan di sini.
+    """
     g = (gender or "").strip().lower()
     if g.startswith(("laki", "pria", "male")):
-        return ELEVEN_LABS_VOICES["male"]
-    if g.startswith(("perempuan", "wanita", "female")):
-        return ELEVEN_LABS_VOICES["female"]
-    raise SpeechServiceError(f"Gender klien {gender!r} tidak dikenali, suara klien tidak dapat dipilih.")
+        key, default_old = "male", True
+    elif g.startswith(("perempuan", "wanita", "female")):
+        key, default_old = "female", False
+    else:
+        raise SpeechServiceError("Suara klien tidak tersedia. Jawaban ditampilkan sebagai teks.")
+    name = (avatar_file or "").strip().lower()
+    old = name.startswith(("man", "woman")) if name else default_old
+    return ELEVEN_LABS_VOICES[f"{key}_old" if old else key]
 
 
 def char_end_times(text: str, alignment: dict[str, Any] | None) -> list[int]:
@@ -85,11 +102,32 @@ def viseme_cues(alignment: dict[str, Any] | None) -> list[dict[str, Any]]:
     return cues
 
 
-async def synthesize(text: str, gender: str | None, settings: Settings, client: httpx.AsyncClient | None = None) -> Speech:
+def _without_prefix(alignment: dict[str, Any] | None, prefix: str) -> dict[str, Any] | None:
+    """Alignment tanpa `prefix` di awalnya; None bila awalnya bukan `prefix` (data waktu tidak dipakai, lip-sync memakai volume)."""
+    if not alignment or not prefix:
+        return alignment
+    chars = alignment.get("characters") or []
+    if "".join(chars[: len(prefix)]) != prefix:
+        return None
+    return {k: v[len(prefix):] if isinstance(v, list) else v for k, v in alignment.items()}
+
+
+async def synthesize(
+    text: str,
+    gender: str | None,
+    settings: Settings,
+    client: httpx.AsyncClient | None = None,
+    expression: str | None = None,
+    avatar_file: str | None = None,
+) -> Speech:
     if not settings.ELEVEN_LABS_API_KEY:
-        raise SpeechServiceError("ELEVEN_LABS_API_KEY belum diatur di backend.")
-    voice_id = voice_for_gender(gender)
-    body: dict[str, str] = {"text": text, "model_id": settings.ELEVEN_LABS_TTS_MODEL}
+        logger.error("ELEVEN_LABS_API_KEY belum diatur di backend.")
+        raise SpeechServiceError(UNAVAILABLE_MESSAGE)
+    voice_id = voice_for_gender(gender, avatar_file)
+    # Tag emosi hanya didukung model v3; model lain akan membacanya sebagai kata.
+    tag = EMOTION_TAGS.get(expression or "") if settings.ELEVEN_LABS_TTS_MODEL.startswith("eleven_v3") else None
+    prefix = f"{tag} " if tag else ""
+    body: dict[str, str] = {"text": prefix + text, "model_id": settings.ELEVEN_LABS_TTS_MODEL}
     # Dokumentasi: language_code tidak didukung model multilingual_v2.
     if not settings.ELEVEN_LABS_TTS_MODEL.startswith("eleven_multilingual"):
         body["language_code"] = "id"
@@ -104,21 +142,29 @@ async def synthesize(text: str, gender: str | None, settings: Settings, client: 
             json=body,
         )
     except httpx.HTTPError as exc:
-        raise SpeechServiceError(f"Tidak dapat menghubungi ElevenLabs: {type(exc).__name__}") from exc
+        logger.warning("Tidak dapat menghubungi ElevenLabs: %s %s", type(exc).__name__, exc)
+        if isinstance(exc, httpx.TimeoutException):
+            raise SpeechServiceError("Suara klien terlalu lama diproses. Jawaban ditampilkan sebagai teks.") from exc
+        raise SpeechServiceError("Suara klien tidak dapat dimuat. Periksa koneksi internet; jawaban ditampilkan sebagai teks.") from exc
     finally:
         if owns_client:
             await client.aclose()
     if resp.status_code != 200:
-        raise SpeechServiceError(f"ElevenLabs menolak permintaan suara ({resp.status_code}): {resp.text[:200]}")
+        # Isi balasan ElevenLabs hanya untuk log; mahasiswa menerima pesan ringkas.
+        logger.warning("ElevenLabs menolak permintaan suara (%s): %s", resp.status_code, resp.text[:200])
+        if resp.status_code == 429:
+            raise SpeechServiceError("Suara klien sedang penuh. Jawaban ditampilkan sebagai teks.")
+        raise SpeechServiceError(UNAVAILABLE_MESSAGE)
     try:
         data = resp.json()
         audio = base64.b64decode(data["audio_base64"], validate=True)
     except (ValueError, KeyError, TypeError, binascii.Error) as exc:
-        raise SpeechServiceError("Respons ElevenLabs tidak berisi audio yang valid.") from exc
+        logger.warning("Respons ElevenLabs tidak berisi audio yang valid: %s", type(exc).__name__)
+        raise SpeechServiceError(UNAVAILABLE_MESSAGE) from exc
     # Lip-sync: normalized_alignment mengikuti bunyi yang diucapkan (mis. angka dieja).
     # Subtitle: alignment mengikuti teks asli yang ditampilkan.
     return Speech(
         audio=audio,
-        visemes=viseme_cues(data.get("normalized_alignment") or data.get("alignment")),
-        char_end_ms=char_end_times(text, data.get("alignment")),
+        visemes=viseme_cues(_without_prefix(data.get("normalized_alignment") or data.get("alignment"), prefix)),
+        char_end_ms=char_end_times(text, _without_prefix(data.get("alignment"), prefix)),
     )

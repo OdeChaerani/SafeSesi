@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from repositories.evaluations import lecturer_manages_session
 from repositories.scenarios import validate_class_access
+from repositories.sessions import get_session_by_id
 from tests.base import BaseTestCase
 
 
@@ -55,3 +57,34 @@ class TestClassAccess(BaseTestCase):
         self._member()
         self.conn.db.execute("UPDATE classes SET deleted_at = '2026-11-01'")
         self.assertFalse(self._allowed())
+
+
+class TestDeletedRowsHidden(BaseTestCase):
+    def setUp(self):
+        self.conn = SqliteConn()
+        self.addCleanup(self.conn.db.close)
+
+    async def _fetchval(self, query: str, *args):
+        return (await self.conn.fetchrow(query, *args))[0]
+
+    def test_lecturer_cannot_view_session_of_deleted_class(self):
+        self.conn.db.executescript(
+            """
+            CREATE TABLE v_sessions_for_lecturer (id INTEGER, class_id INTEGER, lecturer_id INTEGER);
+            INSERT INTO v_sessions_for_lecturer VALUES (100, 1, 7);
+            """
+        )
+        self.conn.fetchval = self._fetchval
+        self.assertTrue(self.run_async(lecturer_manages_session(self.conn, 100, 7)))
+        self.conn.db.execute("UPDATE classes SET deleted_at = '2026-11-01'")
+        self.assertFalse(self.run_async(lecturer_manages_session(self.conn, 100, 7)))
+
+    def test_soft_deleted_session_not_returned(self):
+        # Query memakai fungsi waktu PostgreSQL (tidak ada di SQLite), jadi syarat soft-delete diperiksa pada teksnya.
+        conn = self.create_mock_connection()
+        conn.fetchrow.return_value = None
+        self.assertIsNone(self.run_async(get_session_by_id(conn, 100)))
+        sql, session_id = conn.fetchrow.await_args.args
+        self.assertIn("deleted_at IS NULL", sql)
+        self.assertEqual(session_id, 100)
+

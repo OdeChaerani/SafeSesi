@@ -1,0 +1,9 @@
+venv
+evals
+tests
+logs
+graphify-out
+supabase
+**/__pycache__
+**/.env
+**/.env.*

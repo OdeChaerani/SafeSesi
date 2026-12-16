@@ -5,10 +5,16 @@ import logging
 import re
 from typing import Any
 from core.config import get_settings
-from prompts.prompt_b_responder import PROMPT_B_VERSION, SYSTEM_INSTRUCTION_B
+from prompts.prompt_b_responder import (
+    PROMPT_B_VERSION,
+    SYSTEM_INSTRUCTION_B,
+    SYSTEM_INSTRUCTION_B_PER_SENTENCE,
+)
 from schemas.client_state import ClientState
+from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySingle, ReplySentence
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
 from services.simulation.disclosure import filter_hidden_facts
+from services.simulation.topic_visibility import visible_topic_notes
 
 MAX_REPLY_WORDS = 40
 MAX_REPLY_SENTENCES = 3
@@ -37,6 +43,14 @@ def limit_reply(text: str, max_words: int = MAX_REPLY_WORDS, max_sentences: int 
 logger = logging.getLogger("safesesi.simulation.responder")
 
 
+def discord_line(state: dict) -> str:
+    """Baris Discord untuk prompt Peran B: konteks pemicu dan bentuk respons (BRD Lampiran 2), bila tampak."""
+    if not state.get("discord_present"):
+        return "Tidak Tampak"
+    details = [("Pemicu", state.get("discord_context")), ("Bentuk respons Anda", state.get("discord_response"))]
+    return " - ".join(["ADA", *(f"{label}: {value}" for label, value in details if value)])
+
+
 async def generate_client_response_llm(
     persona: dict[str, Any],
     case_data: dict[str, Any],
@@ -46,8 +60,8 @@ async def generate_client_response_llm(
     counselor_utterance: str,
     hidden_facts: list[dict[str, Any]],
     decision_only: bool = False,
-) -> str:
-    """Peran B: Client Responder (menghasilkan ucapan respon klien virtual).
+) -> ClientReply:
+    """Peran B: Client Responder (ucapan klien virtual dan label raut wajahnya, satu panggilan).
 
     decision_only=True (mode split): new_state berasal dari State Decision Agent; emosi ditulis
     tanpa emotion_cause (penyebabnya belum diperbarui pada giliran ini).
@@ -119,7 +133,7 @@ Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yan
    - {addressing_guide}
    - DILARANG menebak konselor adalah pria ('Mas'/'Pak') secara sepihak.
 2. Jika konselor hanya menyapa ('Halo', 'Hai', 'Selamat pagi', dll.), balaslah sapaan tersebut secara proporsional dan santun. JANGAN bertanya curiga seperti 'Ada apa ya?' karena Anda tahu ini adalah sesi konseling Anda.
-3. Jika konselor bertanya kabar ('Gimana kabarnya?'), jawab kondisi kabar Anda secara ringkas dan wajar. JANGAN melompat langsung membahas topik masalah (seperti rokok atau masalah pribadi) sebelum konselor mulai mengeksplorasinya.
+3. Jika konselor bertanya kabar ('Gimana kabarnya?'), jawab kondisi kabar Anda secara ringkas dan wajar. JANGAN melompat langsung membahas topik masalah (seperti masalah utama Anda) sebelum konselor mulai mengeksplorasinya.
 4. Bicaralah wajar dan ringkas (maksimal 2–3 kalimat, tidak lebih dari 40 kata) dengan gaya lisan santai sesuai karakter persona Anda.
 
 ### Informasi Tersembunyi (Boleh Diungkap Bertahap HANYA JIKA Konteks Sangat Mendukung):
@@ -129,10 +143,10 @@ Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yan
 {emotion_line}
 - Tingkat Keterbukaan: {state_dict.get('disclosure_level')}
 - Ambivalensi: {state_dict.get('ambivalence_lean')} (Ingin Berubah: {state_dict.get('reasons_to_change')} | Bertahan: {state_dict.get('reasons_to_maintain')})
-- Ketegangan Hubungan (Discord): {'ADA' if state_dict.get('discord_present') else 'Tidak Tampak'} {f"- Catatan: {state_dict.get('discord_context')}" if state_dict.get('discord_present') else ''}
+- Ketegangan Hubungan (Discord): {discord_line(state_dict)}
 
 ### Catatan Pembahasan Topik Sejauh Ini:
-{json.dumps([{"topik": t.get("topic_name"), "catatan": t.get("description")} for t in topic_notes], indent=2, ensure_ascii=False, default=str)}
+{json.dumps([{"topik": t.get("topic_name"), "catatan": t.get("description")} for t in visible_topic_notes(topic_notes)], indent=2, ensure_ascii=False, default=str)}
 
 ### Riwayat Percakapan Sebelumnya:
 {json.dumps([{"speaker": t.get("speaker"), "content": t.get("content")} for t in transcript_history[-8:]], indent=2, ensure_ascii=False, default=str) if transcript_history else "[] (Belum ada percakapan sebelumnya, sesi baru dimulai)"}
@@ -143,18 +157,45 @@ Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yan
 Tanggapi ucapan konselor terkini sesuai Petunjuk Menanggapi di atas.
 """.strip()
 
+    per_sentence = getattr(settings, "EXPRESSION_MODE", "single") == "per_sentence"
+    sys_instruction = SYSTEM_INSTRUCTION_B_PER_SENTENCE if per_sentence else SYSTEM_INSTRUCTION_B
+    schema = ClientReplyPerSentence if per_sentence else ClientReplySingle
+
     last_exc: Exception | None = None
     for attempt in range(2):
         try:
-            reply = await llm.generate_text(
+            output = await llm.generate_json(
                 model=settings.GEMINI_MODEL_RESPONDER,
-                system_instruction=SYSTEM_INSTRUCTION_B,
+                system_instruction=sys_instruction,
                 user_prompt=user_prompt,
+                response_schema=schema,
                 temperature=0.7,
                 thinking_budget=settings.GEMINI_THINKING_BUDGET_RESPONDER,
                 role="B",
             )
-            return limit_reply(reply)
+            sentences = getattr(output, "sentences", None) or []
+            if per_sentence and sentences:
+                cleaned = [
+                    ReplySentence(
+                        text=re.sub(r"\s+", " ", s.text).strip(),
+                        expression_reason=s.expression_reason,
+                        expression=s.expression,
+                    )
+                    for s in sentences
+                    if (s.text or "").strip()
+                ]
+                joined = " ".join(s.text for s in cleaned)
+                if not joined:
+                    raise ValueError("Peran B mengembalikan daftar kalimat kosong.")
+                return ClientReply(
+                    reply=limit_reply(joined),
+                    expression=cleaned[0].expression,
+                    sentences=cleaned,
+                )
+            raw_reply = (getattr(output, "reply", "") or "").strip()
+            if not raw_reply:
+                raise ValueError("Peran B mengembalikan ucapan kosong.")
+            return ClientReply(reply=limit_reply(raw_reply), expression=getattr(output, "expression", None))
         except LLMConfigRejected:
             raise  # salah konfigurasi: retry tidak menolong
         except Exception as exc:

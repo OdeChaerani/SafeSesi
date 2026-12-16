@@ -24,6 +24,7 @@ PERSUASION = ("P", "PWP")
 MAX_CODES_PER_VOLLEY = 8
 # E.4.f.2.a (adaptasi Rubrik SafeSesi): afirmasi yang SAMA dikode paling banyak 3 kali.
 THREE_STRIKES_LIMIT = 3
+CONFRONT_UNCERTAIN_RULE = "E.4.g.2: Confront ragu tanpa alternatif -> tidak dikode, perlu ditinjau"
 
 
 class CodingValidationError(ValueError):
@@ -61,9 +62,12 @@ def resolve_unit(unit: CodedUnit) -> tuple[str | None, str]:
     if a is None:
         return None, "tidak dikode menurut agen (F)"
     if b is None or b == a:
-        if not certain and a == "AF":
-            # E.4.f.2: jika ragu apakah cukup spesifik/kuat untuk Affirm, AF tidak diberikan.
-            return None, "E.4.f.2: AF ragu -> tidak dikode"
+        if not certain and a in MIA:
+            # E.4.f.1.a, E.4.f.2, FAQ 9: MIA hanya bila jelas. Tidak diturunkan ke MIA lebih rendah
+            # karena tidak ada bukti kode itu terpenuhi.
+            return None, f"E.4.f.1.a/FAQ 9: {a} ragu tanpa alternatif -> tidak dikode"
+        if not certain and a == "CONFRONT":
+            return None, CONFRONT_UNCERTAIN_RULE
         return a, "kode tunggal"
 
     if certain:
@@ -91,8 +95,9 @@ def resolve_unit(unit: CodedUnit) -> tuple[str | None, str]:
     if _pair(a, b, "GI", PERSUASION):
         return "GI", "E.4.b/E.4.c: ragu persuasi vs GI -> GI"
     if _pair(a, b, "CONFRONT", "P"):
-        # PENGISIAN CELAH: manual E.4.g.3 tidak memberi default saat ragu Confront vs Persuade.
-        return "P", "PENGISIAN CELAH (E.4.g.3): ragu Confront vs P -> P"
+        # PENGISIAN CELAH, adaptasi SafeSesi: manual E.4.g.3 hanya mengatur Confront > Persuade bila
+        # keduanya jelas, tanpa default saat ragu; dipilih kode yang lebih ringan (P).
+        return "P", "PENGISIAN CELAH, adaptasi SafeSesi (E.4.g.3): ragu Confront vs P -> P"
     if _pair(a, b, "CONFRONT", REFLECTIONS):
         return None, "E.4.g.2: ragu Confront vs refleksi -> tidak dikode"
     if _pair(a, b, "CONFRONT", "Q"):
@@ -140,12 +145,32 @@ def apply_rules(output: BehaviorCodingOutput, counselor_turns: list[int]) -> Rul
     unit_log: list[dict[str, Any]] = []
     codes: list[FinalCode] = []
 
+    af_root_of_turn: dict[int, int] = {}
+    af_counts: Counter[int] = Counter()
+
     for volley in volleys:
         head = volley[0]
         candidates: list[tuple[str, CodedUnit, int, dict[str, Any]]] = []
         for turn_no in volley:
             for unit in sorted(by_turn[turn_no].units, key=lambda u: u.unit_no):
                 resolved, rule = resolve_unit(unit)
+                af_occurrence = None
+                if unit.code == "AF" or resolved == "AF":
+                    # E.4.f.2.a, adaptasi SafeSesi: setiap kemunculan dihitung dari data mentah LLM, termasuk
+                    # AF yang gugur, karena klien tetap mendengarnya. same_affirmation_as_turn menunjuk
+                    # kemunculan PERTAMA (behavior_codes.md); jika agen menunjuk pengulangan perantara,
+                    # rantainya tetap ditelusuri ke akar. Rujukan ke giliran sesudahnya diabaikan.
+                    ref = unit.same_affirmation_as_turn
+                    root = af_root_of_turn.get(ref, ref) if ref is not None and ref <= turn_no else turn_no
+                    af_root_of_turn.setdefault(turn_no, root)
+                    af_counts[root] += 1
+                    af_occurrence = af_counts[root]
+                    if resolved == "AF" and af_occurrence > THREE_STRIKES_LIMIT:
+                        resolved = None
+                        rule = (
+                            f"E.4.f.2.a (adaptasi: ambang {THREE_STRIKES_LIMIT}, afirmasi sama): "
+                            f"kemunculan ke-{af_occurrence} tidak dikode"
+                        )
                 entry = {
                     "turn_no": turn_no,
                     "volley_head": head,
@@ -155,10 +180,12 @@ def apply_rules(output: BehaviorCodingOutput, counselor_turns: list[int]) -> Rul
                     "alternative_code": unit.alternative_code,
                     "certain": unit.certain,
                     "same_affirmation_as_turn": unit.same_affirmation_as_turn,
+                    "affirmation_occurrence": af_occurrence,
                     "resolved_code": resolved,
                     "resolve_rule": rule,
                     "kept": False,
                     "drop_rule": None if resolved else rule,
+                    "needs_review": rule == CONFRONT_UNCERTAIN_RULE,
                 }
                 unit_log.append(entry)
                 if resolved:
@@ -167,8 +194,8 @@ def apply_rules(output: BehaviorCodingOutput, counselor_turns: list[int]) -> Rul
         kept: dict[str, tuple[CodedUnit, int, dict[str, Any]]] = {}
         # E.1.a, E.4.e.3: satu kode refleksi per volley; CR jika ada refleksi kompleks.
         reflection = "CR" if any(c == "CR" for c, *_ in candidates) else "SR"
-        # E.1.a, E.4.c.1: satu slot persuasi per volley. PENGISIAN CELAH (perluasan E.4.c.1):
-        # P dan PWP di unit berbeda dalam satu volley -> PWP.
+        # E.1.a, E.4.c.1: satu slot persuasi per volley. PENGISIAN CELAH, adaptasi SafeSesi (perluasan
+        # E.4.c.1, yang hanya mengatur P dan PWP pada unit sama): P dan PWP di unit berbeda -> PWP.
         persuasion = "PWP" if any(c == "PWP" for c, *_ in candidates) else "P"
         for code, unit, turn_no, entry in candidates:
             slot = reflection if code in REFLECTIONS else persuasion if code in PERSUASION else code
@@ -176,7 +203,7 @@ def apply_rules(output: BehaviorCodingOutput, counselor_turns: list[int]) -> Rul
                 entry["drop_rule"] = (
                     "E.1.a/E.4.e.3: satu refleksi per volley, CR diutamakan"
                     if code in REFLECTIONS
-                    else "PENGISIAN CELAH (perluasan E.4.c.1): P dan PWP dalam satu volley -> PWP"
+                    else "PENGISIAN CELAH, adaptasi SafeSesi (perluasan E.4.c.1): P dan PWP dalam satu volley -> PWP"
                 )
                 continue
             if slot in kept:
@@ -185,7 +212,7 @@ def apply_rules(output: BehaviorCodingOutput, counselor_turns: list[int]) -> Rul
                 continue
             kept[slot] = (unit, turn_no, entry)
             entry["kept"] = True
-        assert len(kept) <= MAX_CODES_PER_VOLLEY, f"volley {head}: {len(kept)} kode > {MAX_CODES_PER_VOLLEY}"
+        check_volley_size(head, len(kept))
 
         for unit_no, (code, (unit, turn_no, entry)) in enumerate(
             sorted(kept.items(), key=lambda kv: (kv[1][1], kv[1][0].unit_no)), start=1
@@ -193,7 +220,6 @@ def apply_rules(output: BehaviorCodingOutput, counselor_turns: list[int]) -> Rul
             entry["final_unit_no"] = unit_no
             codes.append(FinalCode(head, unit_no, code, unit.excerpt, unit.reason, unit.uncertainty_note, turn_no))
 
-    _apply_three_strikes(codes, volleys, unit_log)
     frequencies = {c: 0 for c in MITI_CODES}
     for fc in codes:
         frequencies[fc.code] += 1
@@ -201,26 +227,11 @@ def apply_rules(output: BehaviorCodingOutput, counselor_turns: list[int]) -> Rul
         codes=codes,
         frequencies=frequencies,
         volleys=volleys,
-        debug={"volleys": volleys, "units": unit_log},
+        debug={"volleys": volleys, "units": unit_log, "needs_review": [e for e in unit_log if e["needs_review"]]},
     )
 
 
-def _apply_three_strikes(codes: list[FinalCode], volleys: list[list[int]], unit_log: list[dict[str, Any]]) -> None:
-    """E.4.f.2.a, adaptasi Rubrik SafeSesi: afirmasi yang sama (diulang) dikode paling banyak 3 kali.
-
-    Pengulangan ditandai agen lewat same_affirmation_as_turn; Python hanya menghitung rantainya.
-    """
-    head_of = {t: v[0] for v in volleys for t in v}
-    entry_of = {(e["volley_head"], e.get("final_unit_no")): e for e in unit_log if e["kept"]}
-    group: dict[int, int] = {}  # kepala volley AF -> id kelompok afirmasi sama
-    counts: Counter[int] = Counter()
-    for fc in sorted((c for c in codes if c.code == "AF"), key=lambda c: c.turn_no):
-        entry = entry_of[(fc.turn_no, fc.unit_no)]
-        ref = entry["same_affirmation_as_turn"]
-        gid = group.get(head_of.get(ref, -1), fc.turn_no) if ref is not None else fc.turn_no
-        group[fc.turn_no] = gid
-        counts[gid] += 1
-        if counts[gid] > THREE_STRIKES_LIMIT:
-            codes.remove(fc)
-            entry["kept"] = False
-            entry["drop_rule"] = "E.4.f.2.a (adaptasi: ambang 3, afirmasi sama): afirmasi ke-4 dst. tidak dikode"
+def check_volley_size(head: int, n_codes: int) -> None:
+    """E.1.a: paling banyak 8 kode per volley. Pemeriksaan eksplisit (bukan assert, yang mati dengan -O)."""
+    if n_codes > MAX_CODES_PER_VOLLEY:
+        raise ValueError(f"volley {head}: {n_codes} kode > {MAX_CODES_PER_VOLLEY}")

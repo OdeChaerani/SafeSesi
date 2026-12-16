@@ -8,3 +8,7 @@ asyncpg>=0.30,<1
 pydantic-settings>=2.0,<3
 argon2-cffi>=23.1,<26
 PyJWT>=2.8,<3
+# Pengamatan vokal: baca rekaman webm (av) dan tinggi nada dengan Praat (praat-parselmouth, lisensi GPLv3)
+av>=14,<18
+praat-parselmouth>=0.4.5,<1
+numpy>=2,<3

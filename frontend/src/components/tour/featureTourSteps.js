@@ -1,0 +1,516 @@
+// Definisi langkah Panduan Fitur untuk semua peran (Mahasiswa, Dosen, Admin).
+// Setiap langkah menunjuk elemen lewat atribut [data-tour="..."]. Langkah yang elemennya belum tampil dilewati otomatis.
+
+// Pengenalan menu samping dan bilah atas, ringkas, dipakai di beranda tiap peran.
+const LAYOUT_STEPS = [
+  {
+    target: 'sidebar',
+    title: 'Menu Samping',
+    description: 'Pindah halaman lewat sini. Tombol garis tiga melebarkan atau mengciutkan menu.',
+  },
+  {
+    target: 'topbar-kanan',
+    title: 'Tema dan Akun',
+    description: 'Ganti tampilan terang atau gelap di sini. Klik nama untuk buka Profil atau keluar.',
+  },
+]
+
+const TOURS = [
+  // --- Mahasiswa ---
+  {
+    match: (path) => path === '/' || path === '/beranda',
+    label: 'Beranda',
+    steps: [
+      {
+        target: 'beranda-panduan',
+        title: 'Panduan MITI 4.2.1',
+        description: 'Baca ringkasan kode perilaku, skor global, dan proses MI sebelum berlatih.',
+      },
+      {
+        target: 'beranda-statistik',
+        title: 'Ringkasan Latihan',
+        description: 'Lihat jumlah sesi selesai, skenario yang sudah dicoba, total waktu latihan, dan kelas aktif.',
+      },
+      {
+        target: 'beranda-agenda',
+        title: 'Agenda Latihan Kelas',
+        description: 'Tenggat tugas kelas dalam 14 hari ke depan. Klik latihan untuk membuka briefing.',
+      },
+      {
+        target: 'beranda-kelas',
+        title: 'Kegiatan Kelas',
+        description: 'Latihan dari kelas yang diikuti beserta tenggatnya. Klik untuk membuka briefing.',
+      },
+      {
+        target: 'beranda-riwayat',
+        title: 'Riwayat Terakhir',
+        description: 'Tiga sesi terakhir. Klik untuk melihat hasil evaluasinya.',
+      },
+      ...LAYOUT_STEPS,
+    ],
+  },
+  {
+    match: (path) => path === '/latihan-mandiri',
+    label: 'Latihan Mandiri',
+    steps: [
+      {
+        target: 'katalog-filter',
+        title: 'Cari Skenario',
+        description: 'Cari skenario berdasarkan judul atau nama klien, atau saring yang sudah dan belum dicoba.',
+      },
+      {
+        target: 'katalog-daftar',
+        title: 'Daftar Skenario',
+        description: 'Tiap kartu berisi profil singkat klien dan target perubahan. Klik untuk membuka briefing.',
+      },
+    ],
+  },
+  {
+    match: (path) => /^\/latihan-mandiri\/[^/]+\/briefing$/.test(path),
+    label: 'Briefing',
+    steps: [
+      {
+        target: 'briefing-profil',
+        title: 'Profil & Ringkasan Klien',
+        description: 'Baca identitas klien, target perubahan, dan latar situasinya sebelum mulai.',
+      },
+      {
+        target: 'briefing-catatan',
+        title: 'Catatan Sesi Sebelumnya',
+        description: 'Muncul saat memilih melanjutkan sesi. Berisi topik yang sudah dibahas, supaya percakapan bisa disambung. Tombol Lihat evaluasi membuka hasil sesi itu.',
+      },
+      {
+        target: 'briefing-alur',
+        title: 'Alur Sesi Simulasi',
+        description: 'Langkah singkat dari persiapan sampai percakapan selesai.',
+      },
+      {
+        target: 'briefing-aksi',
+        title: 'Mulai atau Lanjutkan Sesi',
+        description: 'Mulai percakapan baru, atau lanjutkan sesi yang masih berjalan. Sebelum masuk, perangkat dicek dulu.',
+      },
+    ],
+  },
+  {
+    match: (path) => /^\/simulasi\/[^/]+$/.test(path),
+    label: 'Ruang Simulasi',
+    steps: [
+      {
+        target: 'sim-input',
+        title: 'Bicara atau Ketik',
+        description: 'Ketik lalu kirim, atau tekan mikrofon untuk bicara. Satu rekaman dihitung satu giliran. Saat merekam, ✕ membatalkan, ■ mengubah suara jadi teks untuk diperiksa dulu, dan tombol kirim langsung mengirim.',
+      },
+      {
+        target: 'sim-info',
+        title: 'Klien',
+        description: 'Lihat profil klien kapan saja selama percakapan.',
+      },
+      {
+        target: 'sim-kamera',
+        title: 'Kamera',
+        description: 'Kamera hanya membaca ekspresi wajah untuk bahan evaluasi. Boleh dimatikan.',
+      },
+      {
+        target: 'sim-transkrip',
+        title: 'Transkrip',
+        description: 'Lihat percakapan yang sedang berjalan.',
+      },
+      {
+        target: 'sim-waktu',
+        title: 'Waktu Sesi',
+        description: 'Waktu tetap berjalan walau halaman dimuat ulang. Bila tidak ada pesan selama {menit} menit, sesi berakhir sendiri dan tidak bisa dilanjutkan.',
+      },
+      {
+        target: 'sim-akhiri',
+        title: 'Akhiri Sesi',
+        description: 'Akhiri sesi kalau percakapan sudah cukup, lalu lihat evaluasinya. Sesi tidak harus sampai tahap perencanaan.',
+      },
+    ],
+  },
+  {
+    match: (path) => path === '/kelas-saya',
+    label: 'Kelas',
+    steps: [
+      {
+        target: 'kelas-ringkasan',
+        title: 'Ringkasan Kelas',
+        description: 'Jumlah kelas aktif, latihan yang selesai, dan tenggat terdekat.',
+      },
+      {
+        target: 'kelas-filter',
+        title: 'Cari & Urutkan Kelas',
+        description: 'Cari kelas berdasarkan tahun akademik atau nama dosen, atau urutkan menurut tenggat.',
+      },
+      {
+        target: 'kelas-daftar',
+        title: 'Daftar Kelas',
+        description: 'Klik kelas untuk melihat latihan dari dosen.',
+      },
+    ],
+  },
+  {
+    match: (path) => /^\/kelas-saya\/[^/]+$/.test(path),
+    label: 'Detail Kelas',
+    steps: [
+      {
+        target: 'detail-kelas-ringkasan',
+        title: 'Progres & Tenggat',
+        description: 'Jumlah latihan yang selesai, tenggat terdekat, dan total percobaan di kelas ini.',
+      },
+      {
+        target: 'detail-kelas-daftar',
+        title: 'Latihan yang Ditetapkan',
+        description: 'Klik latihan untuk membuka briefing lalu mulai mengerjakan.',
+      },
+    ],
+  },
+  {
+    match: (path) => path === '/riwayat',
+    label: 'Riwayat',
+    steps: [
+      {
+        target: 'riwayat-statistik',
+        title: 'Statistik Sesi',
+        description: 'Jumlah sesi, sesi selesai, sesi yang sudah dievaluasi, dan total waktu latihan.',
+      },
+      {
+        target: 'riwayat-filter',
+        title: 'Saring Riwayat',
+        description: 'Saring menurut jenis latihan (Mandiri atau Kelas), atau cari nama skenario atau klien.',
+      },
+      {
+        target: 'riwayat-daftar',
+        title: 'Daftar Sesi Latihan',
+        description: 'Sesi dikelompokkan per skenario. Klik untuk melihat hasil evaluasinya.',
+      },
+    ],
+  },
+
+  // --- Dosen ---
+  {
+    match: (path) => path === '/dosen',
+    label: 'Beranda Dosen',
+    steps: [
+      {
+        target: 'beranda-panduan',
+        title: 'Panduan MITI 4.2.1',
+        description: 'Ringkasan kode perilaku, skor global, dan proses MI yang dipakai untuk menilai sesi mahasiswa.',
+      },
+      {
+        target: 'dosen-statistik',
+        title: 'Ringkasan',
+        description: 'Jumlah kelas, mahasiswa, sesi selesai dalam 7 hari terakhir, dan sesi yang belum ditinjau.',
+      },
+      {
+        target: 'dosen-kelas',
+        title: 'Kelas yang Diampu',
+        description: 'Klik kelas untuk menugaskan latihan, mengatur tenggat, dan melihat progres mahasiswa.',
+      },
+      {
+        target: 'dosen-tinjauan',
+        title: 'Sesi Belum Ditinjau',
+        description: 'Sesi mahasiswa yang belum ditinjau. Klik untuk melihat hasilnya.',
+      },
+      ...LAYOUT_STEPS,
+    ],
+  },
+  {
+    match: (path) => path === '/dosen/kelas',
+    label: 'Kelas Dosen',
+    steps: [
+      {
+        target: 'dosen-kelas-ringkasan',
+        title: 'Ringkasan Seluruh Kelas',
+        description: 'Jumlah kelas, latihan yang ditugaskan, mahasiswa yang selesai, dan sesi yang belum ditinjau.',
+      },
+      {
+        target: 'dosen-kelas-urut',
+        title: 'Urutkan Kelas',
+        description: 'Urutkan daftar kelas menurut tenggat terdekat atau terjauh.',
+      },
+      {
+        target: 'dosen-kelas-daftar',
+        title: 'Daftar Kelas',
+        description: 'Semua kelas yang diampu. Klik salah satu untuk menugaskan latihan dan melihat progres mahasiswa.',
+      },
+    ],
+  },
+  {
+    match: (path) => /^\/dosen\/kelas\/[^/]+$/.test(path),
+    label: 'Detail Kelas',
+    steps: [
+      {
+        target: 'dosen-detail-ringkasan',
+        title: 'Statistik Kelas',
+        description: 'Jumlah mahasiswa, latihan aktif, progres, dan sesi yang belum ditinjau.',
+      },
+      {
+        target: 'dosen-detail-tabs',
+        title: 'Tab Latihan dan Mahasiswa',
+        description: 'Pindah antara daftar latihan dan tabel progres tiap mahasiswa.',
+      },
+      {
+        target: 'dosen-detail-cari',
+        title: 'Cari, Urutkan, dan Tambah Latihan',
+        description: 'Cari latihan berdasarkan judul atau nama klien, urutkan menurut tenggat, atau tambah latihan ke kelas lewat tombol di ujung kanan.',
+      },
+      {
+        target: 'dosen-detail-latihan',
+        title: 'Daftar Latihan',
+        description: 'Klik Lihat mahasiswa untuk melihat hasil tiap mahasiswa. Atur latihan mengubah tenggat, batas percobaan, dan jumlah sesi per percobaan.',
+      },
+    ],
+  },
+  {
+    match: (path) => /^\/dosen\/kelas\/[^/]+\/latihan\/[^/]+$/.test(path),
+    label: 'Aktivitas Latihan',
+    steps: [
+      {
+        target: 'dosen-aktivitas-header',
+        title: 'Ringkasan Latihan',
+        description: 'Judul skenario, kelas, tenggat, dan jumlah mahasiswa yang sudah selesai.',
+      },
+      {
+        target: 'dosen-aktivitas-daftar',
+        title: 'Mahasiswa',
+        description: 'Cari atau saring mahasiswa. Klik nama untuk melihat percobaan dan sesinya, lalu buka sesi untuk memberi nilai dan catatan. Tombol Atur khusus muncul bila tenggat sudah lewat atau percobaan habis, untuk memberi tenggat atau batas percobaan tambahan.',
+      },
+    ],
+  },
+  {
+    match: (path) => path === '/dosen/skenario',
+    label: 'Skenario',
+    steps: [
+      {
+        target: 'dosen-skenario-cari',
+        title: 'Cari dan Buat Skenario',
+        description: 'Cari skenario berdasarkan judul atau nama klien. Tombol Buat skenario untuk membuat kasus baru.',
+      },
+      {
+        target: 'dosen-skenario-kartu',
+        title: 'Daftar Skenario',
+        description: 'Tiap kartu menunjukkan skenario itu untuk kelas atau sudah masuk katalog, dan dipakai berapa kelas. Klik Ubah untuk menyunting.',
+      },
+    ],
+  },
+  {
+    match: (path) => path === '/dosen/skenario/baru' || /^\/dosen\/skenario\/[^/]+$/.test(path),
+    label: 'Form Skenario',
+    steps: [
+      {
+        target: 'dosen-form-stepper',
+        title: 'Langkah Pengisian',
+        description: 'Skenario diisi lewat lima tab: Persona, Kasus, Info tersembunyi, Kondisi awal, dan Tinjau dan simpan. Centang hijau berarti tab itu sudah lengkap.',
+      },
+      {
+        target: 'dosen-form-intro',
+        title: 'Penjelasan Tiap Tab',
+        description: 'Baca penjelasan ini sebelum mengisi. Isinya menerangkan fungsi tab itu dan bagian mana yang dilihat mahasiswa.',
+      },
+      {
+        target: 'dosen-form-isian',
+        title: 'Bagian yang Diisi',
+        description: 'Isi kolom di sini. Kolom bertanda Wajib harus diisi sebelum bisa lanjut. Info tersembunyi dan Kondisi awal tidak tampil ke mahasiswa.',
+      },
+      {
+        target: 'dosen-form-pratinjau',
+        title: 'Pratinjau',
+        description: 'Tampilan briefing yang akan dilihat mahasiswa, berubah mengikuti isian. Info tersembunyi tidak ikut tampil.',
+      },
+      {
+        target: 'dosen-form-aksi',
+        title: 'Sebelumnya, Lanjut, dan Simpan',
+        description: 'Pindah ke tab sebelumnya atau berikutnya lewat tombol di bilah bawah. Di tab terakhir, tombol ini menyimpan skenario.',
+      },
+    ],
+  },
+
+  // --- Admin ---
+  {
+    match: (path) => path === '/admin/pengguna',
+    label: 'Pengguna',
+    steps: [
+      {
+        target: 'admin-pengguna-statistik',
+        title: 'Ringkasan Akun',
+        description: 'Jumlah akun, mahasiswa, dosen, dan akun yang belum diaktifkan.',
+      },
+      {
+        target: 'admin-pengguna-permintaan',
+        title: 'Permintaan Atur Ulang',
+        description: 'Pengguna yang lupa kata sandi muncul di sini. Klik Terbitkan tautan lalu sampaikan tautannya ke pengguna, atau Tolak bila tidak perlu.',
+      },
+      {
+        target: 'admin-pengguna-filter',
+        title: 'Cari, Filter, dan Tambah',
+        description: 'Cari akun berdasarkan nama, email, NPM/NIP, peran, atau status. Tombol Tambah membuat akun baru dan menghasilkan satu tautan aktivasi.',
+      },
+      {
+        target: 'admin-pengguna-tabel',
+        title: 'Daftar Akun',
+        description: 'Lihat status tiap akun. Menu di ujung baris untuk ubah data dan foto, kirim ulang aktivasi, atur ulang kata sandi, atau hapus akun.',
+      },
+      ...LAYOUT_STEPS,
+    ],
+  },
+  {
+    match: (path) => path === '/admin/kelas',
+    label: 'Kelas Admin',
+    steps: [
+      {
+        target: 'admin-kelas-ringkasan',
+        title: 'Ringkasan Status Kelas',
+        description: 'Jumlah kelas aktif, kelas nonaktif, dan tahun akademik.',
+      },
+      {
+        target: 'admin-kelas-filter',
+        title: 'Cari, Saring, dan Tambah Kelas',
+        description: 'Cari kelas, saring menurut status, atau tambah kelas baru lewat tombol di ujung kanan.',
+      },
+      {
+        target: 'admin-kelas-tabel',
+        title: 'Daftar Kelas',
+        description: 'Klik kelas untuk mengatur anggota, nama, atau statusnya.',
+      },
+    ],
+  },
+  {
+    match: (path) => /^\/admin\/kelas\/[^/]+$/.test(path),
+    label: 'Detail Kelas',
+    steps: [
+      {
+        target: 'admin-detail-header',
+        title: 'Info & Status Kelas',
+        description: 'Jumlah dosen dan mahasiswa. Nama dan tahun akademik bisa diubah, dan kelas bisa dinonaktifkan bila sudah selesai.',
+      },
+      {
+        target: 'admin-detail-tabs',
+        title: 'Tab Anggota',
+        description: 'Pindah antara daftar anggota dan tab untuk menambah mahasiswa atau dosen.',
+      },
+      {
+        target: 'admin-detail-isi',
+        title: 'Kelola Anggota Kelas',
+        description: 'Lihat anggota kelas, keluarkan bila perlu, atau pilih akun baru untuk dimasukkan.',
+      },
+    ],
+  },
+
+  // --- Halaman Bersama ---
+  {
+    match: (path) => /^\/evaluasi\/[^/]+$/.test(path),
+    label: 'Evaluasi',
+    steps: [
+      {
+        target: 'evaluasi-header',
+        title: 'Ringkasan Sesi',
+        description: 'Info klien, target perubahan, dan lama sesi, beserta tombol untuk langkah berikutnya.',
+      },
+      {
+        target: 'evaluasi-penilaian',
+        title: 'Beri Nilai Sesi',
+        description: 'Isi nilai 0 sampai 100 (wajib) dan catatan (opsional), lalu simpan. Mahasiswa bisa melihat keduanya. Satu dosen hanya bisa menilai satu sesi per mahasiswa untuk satu tugas.',
+      },
+      {
+        target: 'evaluasi-nilai-dosen',
+        title: 'Nilai dan Catatan Dosen',
+        description: 'Nilai dan catatan dari dosen. Kosong sampai dosen menilai. Bila ada beberapa dosen, tampil rata-rata beserta nilai tiap dosen.',
+      },
+      {
+        target: 'evaluasi-tabs',
+        title: 'Tab Hasil Evaluasi',
+        description: 'Pindah tab untuk melihat ringkasan skor, kode MITI, proses MI, suara dan wajah, serta transkrip.',
+      },
+      {
+        target: 'evaluasi-konten',
+        title: 'Bukti Giliran',
+        description: 'Tiap penilaian disertai nomor giliran sebagai bukti. Klik nomornya untuk langsung ke transkrip.',
+      },
+    ],
+  },
+  {
+    match: (path) => path === '/panduan-miti',
+    label: 'Panduan MITI',
+    steps: [
+      {
+        target: 'miti-tabs',
+        title: 'Pilih Bagian Panduan',
+        description: 'Pilih tab sesuai yang ingin dipelajari: Ringkasan, Kode Perilaku, Skor & Ukuran, atau Proses MI.',
+      },
+      {
+        target: 'miti-content',
+        title: 'Aturan dan Rumus',
+        description: 'Arti tiap kode perilaku, rumus %CR dan R:Q, dan batas durasi sesi, untuk membantu membaca evaluasi.',
+      },
+    ],
+  },
+  {
+    match: (path) => path === '/profil',
+    label: 'Profil',
+    steps: [
+      {
+        target: 'profil-header',
+        title: 'Profil Akun',
+        description: 'Nama, email, peran, dan status aktivasi akun.',
+      },
+      {
+        target: 'profil-data',
+        title: 'Data Akun',
+        description: 'Data identitas akun. Kata sandi bisa diubah di kartu Keamanan.',
+      },
+      {
+        target: 'profil-kelas',
+        title: 'Kelas Terhubung',
+        description: 'Kelas yang diikuti akun ini.',
+      },
+    ],
+  },
+]
+
+export function getTourForPath(pathname) {
+  return TOURS.find((tour) => tour.match(pathname)) ?? null
+}
+
+export function isSimTourPath(pathname) {
+  return /^\/simulasi\/[^/]+$/.test(pathname)
+}
+
+export function isHomeTourPath(pathname, role) {
+  if (role === 'lecturer') return pathname === '/dosen'
+  if (role === 'admin') return pathname === '/admin/pengguna'
+  return pathname === '/' || pathname === '/beranda'
+}
+
+const SEEN_PREFIX = { home: 'safesesi_home_tour_seen:', sim: 'safesesi_sim_tour_seen:' }
+const JUST_ACTIVATED_KEY = 'safesesi_just_activated'
+
+export function markJustActivated() {
+  try {
+    localStorage.setItem(JUST_ACTIVATED_KEY, '1')
+  } catch {
+    // penyimpanan ditolak browser
+  }
+}
+
+// kind: 'home' (beranda tiap peran) atau 'sim' (ruang simulasi); masing-masing sekali per akun.
+export function consumeAutoTourEligibility(userId, kind = 'home') {
+  if (!userId) return false
+  try {
+    if (kind === 'home' && localStorage.getItem(JUST_ACTIVATED_KEY) === '1') {
+      localStorage.removeItem(JUST_ACTIVATED_KEY)
+      localStorage.removeItem(`${SEEN_PREFIX.home}${userId}`)
+    }
+    return localStorage.getItem(`${SEEN_PREFIX[kind]}${userId}`) !== '1'
+  } catch {
+    return false
+  }
+}
+
+export function markAutoTourSeen(userId, kind = 'home') {
+  if (!userId) return
+  try {
+    localStorage.setItem(`${SEEN_PREFIX[kind]}${userId}`, '1')
+  } catch {
+    // penyimpanan ditolak browser
+  }
+}

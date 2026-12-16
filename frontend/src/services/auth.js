@@ -56,7 +56,10 @@ export async function activate(token, password) {
   return postJson('/auth/activate', { token, password })
 }
 
-const ROLE_LABELS = { student: 'Mahasiswa', lecturer: 'Dosen Praktikum', admin: 'Administrator' }
+/** Meminta admin menerbitkan tautan atur ulang kata sandi. Jawabannya sama untuk email terdaftar maupun tidak. */
+export const requestPasswordReset = (email) => postJson('/auth/forgot-password', { email })
+
+const ROLE_LABELS = { student: 'Mahasiswa', lecturer: 'Dosen', admin: 'Administrator' }
 
 export const getRoleLabel = (role) => ROLE_LABELS[role] || role || 'Pengguna'
 

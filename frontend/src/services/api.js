@@ -1,5 +1,6 @@
 // Klien API bersama: semua panggilan backend lewat request() agar header dan penanganan token seragam.
 import { apiUrl } from '../config'
+import { friendlyDetail, statusMessage, validationMessage } from '../utils/apiErrors'
 
 let accessToken = null
 let onAuthExpiredCallback = null
@@ -54,7 +55,7 @@ export async function doRefreshToken() {
         if (!res.ok) {
           // Mis. 429 (dibatasi) atau 5xx: sesi belum tentu berakhir, jadi token dipertahankan.
           const body = await res.json().catch(() => null)
-          throw new ApiError(res.status, body?.detail || `Permintaan gagal (${res.status}).`, parseRetryAfter(res))
+          throw new ApiError(res.status, friendlyDetail(body?.detail, res.status), parseRetryAfter(res))
         }
         const data = await res.json()
         setAccessToken(data.access_token)
@@ -74,6 +75,8 @@ export async function doRefreshToken() {
 
 /** Panggil /api/v1{path}. Mengembalikan body JSON; melempar ApiError berisi `detail` dari backend. */
 export async function request(path, options = {}) {
+  const { as, ...init } = options // as: 'blob' = kembalikan isi berkas, bukan JSON
+  options = init
   // Endpoint auth yang butuh login: 401 (access token habis) tetap ditangani refresh seperti endpoint biasa.
   const isAuthEndpoint = path.startsWith('/auth/') && !['/auth/me', '/auth/change-password'].includes(path)
   const headers = { ...options.headers }
@@ -100,7 +103,7 @@ export async function request(path, options = {}) {
   try {
     res = await fetch(apiUrl(`/api/v1${path}`), fetchOptions)
   } catch {
-    throw new ApiError(0, 'Tidak dapat terhubung ke server. Pastikan backend sedang berjalan.')
+    throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi.')
   }
 
   // Interceptor 401: lakukan refresh token jika bukan endpoint auth
@@ -117,7 +120,7 @@ export async function request(path, options = {}) {
           headers: retryHeaders,
         })
       } catch {
-        throw new ApiError(0, 'Tidak dapat terhubung ke server. Pastikan backend sedang berjalan.')
+        throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi.')
       }
     }
   }
@@ -126,13 +129,14 @@ export async function request(path, options = {}) {
     return null
   }
 
+  if (as === 'blob' && res.ok) return res.blob()
   const body = await res.json().catch(() => null)
   if (!res.ok) {
     // detail berupa daftar = kesalahan validasi skema (FastAPI); ambil pesan dan nama isian pertama.
     const invalid = Array.isArray(body?.detail) ? body.detail[0] : null
-    const message = invalid ? invalid.msg?.replace(/^Value error, /, '') : body?.detail
+    const message = invalid ? validationMessage(invalid) : friendlyDetail(body?.detail, res.status)
     const field = invalid ? invalid.loc?.at(-1) : body?.field
-    throw new ApiError(res.status, message || `Permintaan gagal (${res.status}).`, parseRetryAfter(res), field ?? null)
+    throw new ApiError(res.status, message || statusMessage(res.status), parseRetryAfter(res), field ?? null)
   }
   return body
 }

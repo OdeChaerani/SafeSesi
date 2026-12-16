@@ -51,7 +51,8 @@ class BehaviorCodingOutput(BaseModel):
 
 class GlobalRating(BaseModel):
     reason: str = Field(..., description="Alasan skor dalam bahasa Indonesia: bukti yang mendukung dan membatasi")
-    evidence_turn_nos: list[int] = Field(..., description="Nomor giliran yang menjadi bukti")
+    supporting_turns: list[str] = Field(..., description="Label giliran yang mendukung skor, mis. K04 atau C05")
+    limiting_turns: list[str] = Field(..., description="Label giliran yang membatasi skor (boleh kosong)")
     score: int = Field(..., description="Skor 1-5")
 
 

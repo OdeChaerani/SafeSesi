@@ -1,0 +1,30 @@
+# Frontend + backend di satu server (VPS). Database tetap di luar (DATABASE_URL di backend/.env).
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      # Menimpa backend/.env: di server tidak boleh mode development (header X-Dev-User-Id diterima).
+      APP_ENV: production
+      TRUST_PROXY_HEADERS: "true"
+      FRONTEND_URL: https://${SITE_ADDRESS:-localhost}
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_ADMIN_CONTACT: ${VITE_ADMIN_CONTACT:-}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data # sertifikat HTTPS, jangan sampai hilang tiap deploy
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

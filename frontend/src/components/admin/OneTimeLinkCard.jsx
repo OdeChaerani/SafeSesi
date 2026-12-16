@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../ui/Button'
+import CloseButton from '../ui/CloseButton'
+import Input from '../ui/Input'
 
 const COPIED_MS = 2000
 
@@ -34,36 +36,35 @@ export default function OneTimeLinkCard({ link, onDismiss }) {
     <section
       ref={cardRef}
       aria-label={`${link.title} untuk ${link.name}`}
-      className="ss-fade-up bg-amber-50 border-2 border-[#f5b51b] rounded-2xl shadow-lg p-4 md:p-5 flex flex-col gap-3"
+      className="ss-fade-up bg-amber-50 border-2 border-accent rounded-2xl shadow-lg p-4 md:p-5 flex flex-col gap-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm md:text-base font-bold text-[#1e1a34] break-words">
+          <h2 className="text-sm md:text-base font-bold text-ink break-words">
             {link.title} untuk {link.name}
           </h2>
+          {link.emailSent != null && (
+            <p className={`text-xs font-semibold mt-0.5 ${link.emailSent ? 'text-emerald-700' : 'text-rose-700'}`}>
+              {link.emailSent ? 'Sudah dikirim ke email pengguna.' : 'Email gagal terkirim. Salin tautan dan sampaikan langsung.'}
+            </p>
+          )}
           <p className="text-xs text-amber-900 mt-0.5">
             Tautan hanya ditampilkan sekali dan tidak akan ditampilkan lagi setelah kartu ini ditutup atau halaman
             dimuat ulang. Berlaku sampai {new Date(link.expiresAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={`Tutup tautan untuk ${link.name}`}
-          className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-slate-700 hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none cursor-pointer transition"
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
-        </button>
+        <CloseButton tone="amber" label={`Tutup tautan untuk ${link.name}`} onClick={onDismiss} />
       </div>
       <div className="flex flex-col sm:flex-row gap-2">
-        <input
+        <Input
           ref={inputRef}
+          size="md"
           type="text"
           readOnly
           value={link.url}
           aria-label={link.title}
           onFocus={(e) => e.target.select()}
-          className="flex-1 min-w-0 h-10 px-3 bg-white text-xs text-slate-800 font-mono rounded-xl border border-amber-300 outline-none focus:ring-2 focus:ring-[#352f55]"
+          className="flex-1 min-w-0 font-mono !text-xs"
         />
         <Button icon={isCopied ? 'check' : 'content_copy'} onClick={copy} className="h-10 sm:w-36">
           {isCopied ? 'Tersalin' : 'Salin tautan'}

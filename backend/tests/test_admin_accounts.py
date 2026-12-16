@@ -6,6 +6,8 @@ import logging
 from unittest.mock import patch
 
 import asyncpg
+from unittest.mock import AsyncMock, patch
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -181,6 +183,66 @@ class TestAdminCreateAccount(BaseTestCase):
         self.db.fail_profile = RuntimeError("gagal")
         self._create(npm="DEV2")
         self.assertEqual(len(self.db.audit), 1)
+
+    def _bulk(self, rows):
+        return self.client.post("/api/v1/admin/users/bulk", json={"users": rows})
+
+    def test_bulk_creates_valid_rows_and_reports_bad_ones(self):
+        res = self._bulk([
+            {"name": "A", "email": "a@s.ac.id", "role": "student", "npm": "DEV1"},
+            {"name": "B", "email": "b@s.ac.id", "role": "lecturer"},  # tanpa NIP
+            {"name": "C", "email": "c@s.ac.id", "role": "student", "npm": "dev1"},  # NPM ganda
+            {"name": "D", "email": "bukan-email", "role": "student", "npm": "DEV4"},
+            {"email": "e@s.ac.id", "role": "student", "npm": "DEV5"},  # tanpa nama
+            {"name": "F", "email": "f@s.ac.id", "role": "lecturer", "nip": "NIP6"},
+        ])
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual([r["row"] for r in body["created"]], [1, 6])
+        self.assertEqual([(r["row"], r["field"]) for r in body["failed"]], [(2, "nip"), (3, "npm"), (4, "email"), (5, "name")])
+        self.assertEqual(self._counts(), (2, 1, 1))
+        self.assertEqual(len(self.db.audit), 2)
+
+    def test_bulk_each_link_is_unique_and_hash_stored(self):
+        body = self._bulk([
+            {"name": "A", "email": "a@s.ac.id", "role": "student", "npm": "DEV1"},
+            {"name": "B", "email": "b@s.ac.id", "role": "student", "npm": "DEV2"},
+        ]).json()
+        tokens = [r["activation_url"].split("#token=")[1] for r in body["created"]]
+        self.assertEqual(len(set(tokens)), 2)
+        self.assertEqual({u["token_hash"] for u in self.db.users}, {hash_token(t) for t in tokens})
+
+    def test_bulk_duplicate_inside_same_upload(self):
+        body = self._bulk([
+            {"name": "A", "email": "sama@s.ac.id", "role": "student", "npm": "DEV1"},
+            {"name": "B", "email": "SAMA@s.ac.id", "role": "student", "npm": "DEV2"},
+        ]).json()
+        self.assertEqual([r["row"] for r in body["created"]], [1])
+        self.assertEqual([(r["row"], r["field"]) for r in body["failed"]], [(2, "email")])
+
+    def test_bulk_empty_and_over_limit_rejected(self):
+        self.assertEqual(self._bulk([]).status_code, 422)
+        rows = [{"name": "A", "email": f"u{i}@s.ac.id", "role": "student", "npm": f"D{i}"} for i in range(201)]
+        self.assertEqual(self._bulk(rows).status_code, 422)
+        self.assertEqual(self._counts(), (0, 0, 0))
+
+    def test_bulk_check_reports_taken_rows_without_creating(self):
+        taken = AsyncMock(return_value={("email", "a@s.ac.id"), ("npm", "dev2")})
+        with patch("api.admin.find_taken", taken):
+            res = self.client.post("/api/v1/admin/users/bulk/check", json={"users": [
+                {"name": "A", "email": "A@s.ac.id", "role": "student", "npm": "DEV1"},
+                {"name": "B", "email": "b@s.ac.id", "role": "student", "npm": "DEV 2"},
+                {"email": "c@s.ac.id", "role": "student", "npm": "DEV3"},  # tidak valid: dilewati
+            ]})
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual([(r["row"], r["field"]) for r in res.json()["taken"]], [(1, "email"), (2, "npm")])
+        self.assertEqual(self._counts(), (0, 0, 0))
+
+    def test_bulk_non_admin_forbidden(self):
+        self.current = {**ADMIN, "id": 5, "role": "lecturer"}
+        res = self._bulk([{"name": "A", "email": "a@s.ac.id", "role": "student", "npm": "DEV1"}])
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(self._counts(), (0, 0, 0))
 
     def test_non_admin_forbidden(self):
         for role in ("student", "lecturer"):

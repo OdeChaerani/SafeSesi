@@ -36,6 +36,30 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., max_length=128)  # aturan lengkap di password_problem (sama dengan aktivasi)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(..., max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, v: str) -> str:
+        return _normalize_email(v)
+
+
+class UpdateUserRequest(BaseModel):
+    """Ubah akun: hanya isian yang dikirim yang diubah. Peran tidak bisa diubah."""
+
+    name: str | None = Field(None, min_length=1, max_length=200)
+    email: str | None = Field(None, max_length=254)
+    npm: str | None = None
+    asal_institusi: str | None = None
+    nip: str | None = None
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, v: str | None) -> str | None:
+        return None if v is None else _normalize_email(v)
+
+
 class CreateUserRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     email: str = Field(..., max_length=254)

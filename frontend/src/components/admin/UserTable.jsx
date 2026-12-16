@@ -1,12 +1,14 @@
 import { getRoleLabel } from '../../services/auth'
-import Avatar from '../ui/Avatar'
+import UserAvatar from '../ui/UserAvatar'
 import Badge from '../ui/Badge'
+import Table from '../ui/Table'
 import RowMenu from './RowMenu'
 
 const STATUS = {
   aktif: { label: 'Aktif', variant: 'success', icon: 'check_circle' },
   menunggu: { label: 'Menunggu', variant: 'warning', icon: 'schedule' },
   kedaluwarsa: { label: 'Kedaluwarsa', variant: 'danger', icon: 'error' },
+  dihapus: { label: 'Dihapus', variant: 'neutral', icon: 'delete' },
 }
 
 const ROLE_ICONS = { student: 'school', lecturer: 'psychology', admin: 'admin_panel_settings' }
@@ -39,37 +41,24 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
     <>
       <p className="sm:hidden px-4 pb-2 text-[11px] text-slate-600">Geser tabel ke samping untuk melihat kolom lain.</p>
       <div
-        className="overflow-auto max-h-[calc(100vh-15rem)] min-h-60 rounded-b-2xl focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none"
+        className="overflow-auto max-h-[calc(100vh-15rem)] min-h-60 rounded-2xl focus-visible:ring-2 focus-visible:ring-brand outline-none"
         tabIndex={0}
         role="region"
         aria-label="Tabel pengguna"
       >
-        <table className="w-full min-w-[820px] table-fixed text-left text-xs" aria-busy={!rows}>
-          <caption className="sr-only">Daftar pengguna SafeSesi</caption>
-          <colgroup>
-            <col className="w-[30%]" />
-            <col className="w-[17%]" />
-            <col className="w-[18%]" />
-            <col className="w-[14%]" />
-            <col className="w-[15%]" />
-            <col className="w-16" />
-          </colgroup>
-          <thead>
-            <tr>
-              {COLUMNS.map((column) => (
-                <th key={column} scope="col" className="sticky top-0 z-10 bg-slate-100 px-3 h-9 text-xs font-bold text-slate-700">
-                  {column}
-                </th>
-              ))}
-              <th scope="col" className="sticky top-0 z-10 bg-slate-100">
-                <span className="sr-only">Aksi</span>
-              </th>
-            </tr>
-          </thead>
+        <Table
+          caption="Daftar pengguna SafeSesi"
+          headers={COLUMNS}
+          actions
+          sticky
+          cell="px-4 !h-11"
+          cols={['w-[30%]', 'w-[17%]', 'w-[18%]', 'w-[14%]', 'w-[15%]', 'w-16']}
+          className="min-w-[820px] table-fixed"
+          aria-busy={!rows}
+        >
           {!rows ? (
-            <tbody>
-              {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                <tr key={index} className="h-12 border-t border-slate-100">
+              Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                <tr key={index} className="h-12">
                   <td className="px-3">
                     <div className="flex items-center gap-3">
                       <span className="ss-skeleton w-8 h-8 rounded-full shrink-0" />
@@ -86,26 +75,24 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
                   ))}
                   <td />
                 </tr>
-              ))}
-            </tbody>
+              ))
           ) : (
-            <tbody key={resultKey} className="ss-fade-in">
-              {rows.map((user) => {
+              rows.map((user) => {
                 const status = STATUS[user.status]
                 const actions = actionsFor(user)
                 const classes = user.classes.join(', ')
                 return (
                   <tr
-                    key={user.id}
-                    className={`h-12 border-t border-slate-100 even:bg-slate-50/60 hover:bg-[#f0f3ff] focus-within:bg-[#f0f3ff] transition-colors ${
-                      user.id === highlightId ? 'ss-flash' : ''
+                    key={`${resultKey}-${user.id}`}
+                    className={`h-12 hover:bg-surface-container-low focus-within:bg-surface-container-low transition-colors ${
+                      user.id === highlightId ? 'ss-flash' : 'ss-fade-in'
                     }`}
                   >
                     <td className="px-3">
                       <div className="flex items-center gap-2 min-w-0">
-                        <Avatar name={user.name} />
+                        <UserAvatar user={user} />
                         <div className="min-w-0 leading-tight">
-                          <Truncated className="font-bold text-[#1e1a34]">{user.name}</Truncated>
+                          <Truncated className="font-bold text-ink">{user.name}</Truncated>
                           <Truncated className="text-[11px] text-slate-600">{user.email}</Truncated>
                         </div>
                       </div>
@@ -133,10 +120,9 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
                     </td>
                   </tr>
                 )
-              })}
-            </tbody>
+              })
           )}
-        </table>
+        </Table>
       </div>
     </>
   )

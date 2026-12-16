@@ -1,18 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { createUser } from '../../services/admin'
+import { createUser, uploadUserPhoto } from '../../services/admin'
 import Button from '../ui/Button'
+import BulkUserForm from './BulkUserForm'
+import PhotoField from './PhotoField'
+import Tabs from '../ui/Tabs'
 import Collapse from '../ui/Collapse'
+import PanelField from './PanelField'
+import SidePanel from './SidePanel'
+import { useTakenAccounts } from '../../hooks/useTakenAccounts'
 
-const EXIT_MS = 180
 const FIELDS_WITH_INPUT = ['name', 'email', 'npm', 'asal_institusi', 'nip']
 const ROLES = [
   { value: 'student', label: 'Mahasiswa', icon: 'school' },
-  { value: 'lecturer', label: 'Dosen Praktikum', icon: 'psychology' },
+  { value: 'lecturer', label: 'Dosen', icon: 'psychology' },
+]
+const COUNT_TABS = [
+  { id: 'one', label: 'Satu akun', icon: 'person' },
+  { id: 'many', label: 'Banyak akun', icon: 'group_add' },
 ]
 const EMPTY = { name: '', email: '', role: 'student', npm: '', isExternal: false, institution: '', nip: '' }
-
-const inputClass =
-  'w-full h-10 px-3.5 bg-slate-50 text-[#1e1a34] text-sm rounded-xl border border-slate-300 placeholder-slate-500 outline-none transition-all duration-200 focus:bg-white focus:border-[#352f55] focus:ring-2 focus:ring-[#352f55]/40 disabled:opacity-50 disabled:cursor-not-allowed aria-[invalid=true]:border-rose-500'
 
 /** Peringatan lunak (tidak memblokir): panjang nomor di luar kebiasaan setelah spasi dibuang. */
 function lengthWarning(value, expected, label) {
@@ -20,71 +26,25 @@ function lengthWarning(value, expected, label) {
   return length && length !== expected ? `${label} ini ${length} karakter, bukan ${expected}. Periksa kembali.` : ''
 }
 
-function Field({ id, label, value, onChange, help, warning, error, inputRef, ...inputProps }) {
-  return (
-    <div className="group">
-      <label htmlFor={id} className="block text-xs font-semibold text-[#1e1a34] mb-1.5 transition-colors group-focus-within:text-[#7b5800]">
-        {label}
-      </label>
-      <input
-        ref={inputRef}
-        id={id}
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={Boolean(error)}
-        aria-describedby={`${id}-info`}
-        className={`${inputClass} ${error ? 'ss-shake' : ''}`}
-        {...inputProps}
-      />
-      <div id={`${id}-info`} className="mt-1 space-y-0.5 text-[11px]">
-        {help && <p className="text-slate-600">{help}</p>}
-        {warning && <p className="ss-fade-in text-amber-800">{warning}</p>}
-        {error && (
-          <p role="alert" className="ss-fade-in text-rose-700 font-semibold">
-            {error}
-          </p>
-        )}
-      </div>
-    </div>
-  )
-}
-
 /** Panel samping (dialog modal) berisi formulir pembuatan akun. Dipasang hanya selama terbuka. */
-export default function UserFormPanel({ onClose, onCreated }) {
+export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
   const [form, setForm] = useState(EMPTY)
+  const [photo, setPhoto] = useState(null)
+  const [isMany, setIsMany] = useState(false) // false: satu pengguna, true: banyak sekaligus
+  const [bulkGuard, setBulkGuard] = useState(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [isClosing, setIsClosing] = useState(false)
   const [error, setError] = useState('')
   const [errorField, setErrorField] = useState(null)
-  const dialogRef = useRef(null)
   const nameRef = useRef(null)
-  const closingRef = useRef(false)
 
   const { name, email, role, npm, isExternal, institution, nip } = form
   const isStudent = role === 'student'
-  const isDirty = Object.keys(EMPTY).some((key) => key !== 'role' && form[key] !== EMPTY[key])
+  const isDirty = photo !== null || Object.keys(EMPTY).some((key) => key !== 'role' && form[key] !== EMPTY[key])
 
-  // showModal() memberi jebakan fokus bawaan browser: halaman di belakang menjadi inert.
-  useEffect(() => {
-    if (!dialogRef.current.open) dialogRef.current.showModal()
-    nameRef.current.focus()
-  }, [])
+  useEffect(() => nameRef.current.focus(), [])
 
-  const dismiss = (after) => {
-    closingRef.current = true
-    setIsClosing(true)
-    setTimeout(() => {
-      dialogRef.current?.close()
-      after()
-    }, EXIT_MS)
-  }
-
-  const requestClose = () => {
-    if (isLoading || closingRef.current) return
-    if (isDirty && !window.confirm('Isian belum disimpan. Tutup formulir?')) return
-    dismiss(onClose)
-  }
+  // Kedua isian tetap terpasang saat berpindah pilihan, jadi keduanya ikut dijaga.
+  const guard = bulkGuard ?? (isDirty ? { title: 'Tutup formulir?', message: 'Isian belum disimpan dan akan hilang.' } : null)
 
   const edit = (key) => (value) => {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -92,11 +52,18 @@ export default function UserFormPanel({ onClose, onCreated }) {
     setErrorField(null)
   }
 
-  const errorFor = (field) => (errorField === field ? error : '')
+  // Email dan nomor induk diperiksa terpisah, agar satu isian yang belum lengkap tidak menahan yang lain.
+  const id = isStudent ? (isExternal ? '' : npm.trim()) : nip.trim()
+  const probes = []
+  if (email.includes('@')) probes.push({ name: '-', email: email.trim(), role })
+  if (id) probes.push({ name: '-', email: 'periksa@safesesi.id', role, [isStudent ? 'npm' : 'nip']: id })
+  const { taken } = useTakenAccounts(probes)
+  const takenFor = (field) => taken.find((t) => t.field === field)?.detail ?? ''
+  const errorFor = (field) => (errorField === field ? error : takenFor(field))
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, dismiss) => {
     e.preventDefault()
-    if (isLoading) return
+    if (isLoading || taken.length) return
     const missing = !name.trim() ? 'name' : !email.trim() ? 'email' : null
     if (missing) {
       setError(missing === 'name' ? 'Harap masukkan nama lengkap.' : 'Harap masukkan email pengguna.')
@@ -117,7 +84,16 @@ export default function UserFormPanel({ onClose, onCreated }) {
     setErrorField(null)
     try {
       const result = await createUser({ name: name.trim(), email: email.trim(), role, ...profile })
-      dismiss(() => onCreated(result))
+      // Akun sudah jadi; foto yang gagal diunggah tidak membatalkannya, hanya dilaporkan.
+      let photoError = ''
+      if (photo?.blob) {
+        try {
+          await uploadUserPhoto(result.user.id, photo.blob)
+        } catch (err) {
+          photoError = err.message
+        }
+      }
+      dismiss(() => onCreated({ ...result, photoError }))
     } catch (err) {
       setError(err.message || 'Gagal membuat akun baru.')
       setErrorField(err.field)
@@ -126,48 +102,28 @@ export default function UserFormPanel({ onClose, onCreated }) {
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="user-panel-title"
-      className={`ss-drawer ${isClosing ? 'ss-drawer-closing' : ''}`}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
-        e.preventDefault()
-        requestClose()
-      }}
-      onCancel={(e) => {
-        e.preventDefault()
-        requestClose()
-      }}
-      onClose={() => {
-        if (!closingRef.current) onClose() // ditutup paksa oleh browser
-      }}
-      // Klik pada latar gelap dilaporkan dengan target dialog itu sendiri.
-      onMouseDown={(e) => {
-        if (e.target === dialogRef.current) requestClose()
-      }}
+    <SidePanel
+      title="Tambah pengguna"
+      description="Akun menunggu aktivasi. Tautan aktivasi sekali pakai ditampilkan setelah akun dibuat."
+      wide={isMany}
+      guard={guard}
+      busy={isLoading}
+      onClose={onClose}
     >
-      <div className="h-full flex flex-col bg-white text-[#1e1a34]">
-        <header className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200">
-          <div>
-            <h2 id="user-panel-title" className="text-lg font-bold">
-              Tambah pengguna
-            </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Akun menunggu aktivasi. Tautan aktivasi sekali pakai ditampilkan setelah akun dibuat.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={requestClose}
-            aria-label="Tutup panel"
-            className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none cursor-pointer transition"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
-          </button>
-        </header>
+      {({ requestClose, dismiss }) => (<>
+        <div className="px-5 pt-3">
+          <Tabs
+            items={COUNT_TABS}
+            value={isMany ? 'many' : 'one'}
+            onChange={(id) => setIsMany(id === 'many')}
+            label="Jumlah pengguna"
+            stretch
+            className="bg-white rounded-full border border-slate-200"
+          />
+        </div>
 
-        <form id="user-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-3">
+        <div className={isMany ? 'hidden' : 'contents'}>
+        <form id="user-form" onSubmit={(e) => handleSubmit(e, dismiss)} className="relative flex-1 min-h-0 overflow-y-auto px-5 py-3 flex flex-col gap-2.5">
           {error && !FIELDS_WITH_INPUT.includes(errorField) && (
             <div role="alert" className="ss-fade-in p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
@@ -175,7 +131,9 @@ export default function UserFormPanel({ onClose, onCreated }) {
             </div>
           )}
 
-          <Field
+          <PhotoField name={name} value={photo} onChange={setPhoto} disabled={isLoading} />
+
+          <PanelField
             id="user-name"
             label="Nama Lengkap"
             inputRef={nameRef}
@@ -185,7 +143,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
             required
             error={errorFor('name')}
           />
-          <Field
+          <PanelField
             id="user-email"
             label="Email Kampus"
             type="email"
@@ -202,9 +160,9 @@ export default function UserFormPanel({ onClose, onCreated }) {
               {ROLES.map((option) => (
                 <label
                   key={option.value}
-                  className={`flex items-center gap-2 min-h-11 px-3 rounded-xl border cursor-pointer text-xs transition focus-within:ring-2 focus-within:ring-[#352f55] ${
+                  className={`flex items-center gap-2 min-h-11 px-3 rounded-full border cursor-pointer text-xs transition focus-within:ring-2 focus-within:ring-brand ${
                     role === option.value
-                      ? 'border-[#352f55] bg-[#f0f3ff] text-[#352f55] font-bold'
+                      ? 'border-brand bg-surface-container-low text-brand font-bold'
                       : 'border-slate-300 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -214,7 +172,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
                     value={option.value}
                     checked={role === option.value}
                     onChange={() => edit('role')(option.value)}
-                    className="accent-[#352f55]"
+                    className="accent-brand"
                   />
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{option.icon}</span>
                   {option.label}
@@ -231,23 +189,24 @@ export default function UserFormPanel({ onClose, onCreated }) {
                     type="checkbox"
                     checked={isExternal}
                     onChange={(e) => edit('isExternal')(e.target.checked)}
-                    className="ss-check w-4 h-4 accent-[#352f55]"
+                    className="ss-check w-4 h-4 accent-brand"
                   />
                   Mahasiswa kampus lain (tanpa NPM)
                 </label>
-                <Field
-                  id="user-npm"
-                  label="NPM"
-                  value={isExternal ? '' : npm}
-                  onChange={edit('npm')}
-                  disabled={isExternal}
-                  required={isStudent && !isExternal}
-                  inputMode="numeric"
-                  help="12 digit"
-                  warning={isExternal ? '' : lengthWarning(npm, 12, 'NPM')}
-                  error={errorFor('npm')}
-                />
-                <Field
+                {!isExternal && (
+                  <PanelField
+                    id="user-npm"
+                    label="NPM"
+                    value={npm}
+                    onChange={edit('npm')}
+                    required={isStudent}
+                    inputMode="numeric"
+                    help="12 digit"
+                    warning={lengthWarning(npm, 12, 'NPM')}
+                    error={errorFor('npm')}
+                  />
+                )}
+                <PanelField
                   id="user-institution"
                   label={isExternal ? 'Asal institusi' : 'Asal institusi (opsional)'}
                   value={institution}
@@ -258,7 +217,7 @@ export default function UserFormPanel({ onClose, onCreated }) {
               </div>
             </Collapse>
             <Collapse open={role === 'lecturer'}>
-              <Field
+              <PanelField
                 id="user-nip"
                 label="NIP"
                 value={nip}
@@ -277,11 +236,16 @@ export default function UserFormPanel({ onClose, onCreated }) {
           <Button variant="outline" onClick={requestClose} disabled={isLoading} className="min-h-10">
             Batal
           </Button>
-          <Button type="submit" form="user-form" variant="secondary" icon="person_add" loading={isLoading} className="min-h-10">
+          <Button type="submit" form="user-form" icon="person_add" loading={isLoading} disabled={taken.length > 0} className="min-h-10">
             {isLoading ? 'Membuat akun...' : 'Buat akun'}
           </Button>
         </footer>
-      </div>
-    </dialog>
+        </div>
+
+        <div className={isMany ? 'contents' : 'hidden'}>
+          <BulkUserForm onClose={requestClose} onDone={onBulkDone} onGuard={setBulkGuard} />
+        </div>
+      </>)}
+    </SidePanel>
   )
 }

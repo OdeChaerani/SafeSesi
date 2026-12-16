@@ -14,7 +14,7 @@ from tests.base import BaseTestCase
 from tests.test_auth import _settings
 
 NOW = datetime(2026, 11, 1, tzinfo=timezone.utc)
-BASE_KEYS = {"id", "name", "email", "role", "status", "created_at", "activated_at"}
+BASE_KEYS = {"id", "name", "email", "role", "status", "created_at", "activated_at", "photo_v"}
 
 
 def _user(user_id: int, role: str) -> dict:

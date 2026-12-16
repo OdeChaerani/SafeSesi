@@ -7,12 +7,15 @@ from typing import AsyncGenerator
 import asyncpg
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api import api_router
 from core.config import get_settings
 from core.errors import SafeSesiError
 from services.llm.gemini_client import validate_llm_configs
+from services.simulation.timing import close_timing_file_log, configure_timing_file_log
 from services.simulation.turn_lock import configure_turn_lock, drain_background_tasks
 
 logging.basicConfig(
@@ -33,6 +36,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     pool: asyncpg.Pool | None = None
     # Di luar development, JWT_SECRET bawaan/lemah membuat startup gagal (tidak ada fallback diam-diam).
     settings.validate_auth_settings()
+
+    log_path = configure_timing_file_log(getattr(settings, "SIMULATION_TIMING_LOG_FILE", None))
+    if log_path is not None:
+        logger.info("Log timing simulasi ditulis ke %s", log_path)
 
     # Validasi model + thinking budget per peran sebelum resource lain dibuat.
     # LLMConfigRejected dibiarkan lolos: startup gagal dengan pesan peran/model/budget.
@@ -70,6 +77,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Tunggu Peran C background agar catatan topik akhir tidak hilang saat shutdown
     await drain_background_tasks(timeout_s=settings.NOTES_TIMEOUT_S + 5)
     configure_turn_lock(None)
+    close_timing_file_log()
 
     if pool is not None:
         logger.info("Menutup connection pool asyncpg...")
@@ -94,6 +102,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    # Pesan "tidak ditemukan" sengaja tanpa ID untuk pengguna; alamat request (berisi ID) dicatat di sini.
+    if exc.status_code == 404:
+        logger.info("404 %s %s: %s", request.method, request.url.path, exc.detail)
+    return await http_exception_handler(request, exc)
 
 
 @app.exception_handler(SafeSesiError)

@@ -30,29 +30,60 @@ ROLE_NAMES = {
     "feedback": "Feedback Agent (evaluasi MITI)",
 }
 
-# Penampung token per peran: {peran: {"input": n, "output": n, "thoughts": n, "calls": n}}.
+# Penampung token per peran: {peran: {"input": n, "output": n, "thoughts": n, "cached": n, "calls": n}}.
+# Penampung meta panggilan LLM per peran: {peran: {"model": str, "thinking_budget": int|None, "llm_ms": float, "attempts": int, "errors": int}}.
 # Dict yang sama terlihat oleh tugas background karena create_task menyalin konteks.
 _usage_sink: ContextVar[dict[str, dict[str, int]] | None] = ContextVar("llm_usage_sink", default=None)
+_meta_sink: ContextVar[dict[str, dict[str, Any]] | None] = ContextVar("llm_meta_sink", default=None)
 
 
-def track_usage(sink: dict[str, dict[str, int]]) -> None:
-    """Mulai mencatat token panggilan Gemini (per peran) ke sink pada konteks saat ini."""
+def track_usage(
+    sink: dict[str, dict[str, int]],
+    meta_sink: dict[str, dict[str, Any]] | None = None,
+) -> None:
+    """Mulai mencatat token (dan opsional metadata durasi/model) panggilan Gemini per peran ke sink pada konteks saat ini."""
     _usage_sink.set(sink)
+    _meta_sink.set(meta_sink)
 
 
 def _record_usage(role: str | None, usage: Any) -> None:
     sink = _usage_sink.get()
     if sink is None or not role:
         return
-    entry = sink.setdefault(role, {"input": 0, "output": 0, "thoughts": 0, "calls": 0})
+    entry = sink.setdefault(role, {"input": 0, "output": 0, "thoughts": 0, "cached": 0, "calls": 0})
     entry["calls"] += 1
     for key, attr in (
         ("input", "prompt_token_count"),
         ("output", "candidates_token_count"),
         ("thoughts", "thoughts_token_count"),
+        ("cached", "cached_content_token_count"),
     ):
         value = getattr(usage, attr, None)
         entry[key] += value if isinstance(value, int) else 0
+
+
+def _record_llm_meta(
+    role: str | None,
+    *,
+    model: str,
+    thinking_budget: int | None,
+    elapsed_ms: float,
+    error: str | None = None,
+) -> None:
+    sink = _meta_sink.get()
+    if sink is None or not role:
+        return
+    entry = sink.setdefault(
+        role,
+        {"model": model, "thinking_budget": thinking_budget, "llm_ms": 0.0, "attempts": 0, "errors": 0},
+    )
+    entry["model"] = model
+    entry["thinking_budget"] = thinking_budget
+    entry["attempts"] += 1
+    entry["llm_ms"] = round(entry["llm_ms"] + elapsed_ms, 1)
+    if error is not None:
+        entry["errors"] += 1
+        entry["last_error"] = error
 
 
 class LLMConfigRejected(LLMServiceError):
@@ -116,16 +147,35 @@ class GeminiAsyncClient:
                 model=model, contents=user_prompt, config=types.GenerateContentConfig(**cfg)
             )
         except genai_errors.ClientError as exc:
+            elapsed_ms = (time.perf_counter() - t_start) * 1000
+            _record_llm_meta(
+                role,
+                model=model,
+                thinking_budget=thinking_budget,
+                elapsed_ms=elapsed_ms,
+                error=type(exc).__name__,
+            )
             if getattr(exc, "code", None) in (400, 404):
                 raise LLMConfigRejected(role, model, thinking_budget, str(exc)) from exc
             raise
-        elapsed_ms = int((time.perf_counter() - t_start) * 1000)
+        except Exception as exc:
+            elapsed_ms = (time.perf_counter() - t_start) * 1000
+            _record_llm_meta(
+                role,
+                model=model,
+                thinking_budget=thinking_budget,
+                elapsed_ms=elapsed_ms,
+                error=type(exc).__name__,
+            )
+            raise
+        elapsed_ms = (time.perf_counter() - t_start) * 1000
+        _record_llm_meta(role, model=model, thinking_budget=thinking_budget, elapsed_ms=elapsed_ms)
         usage = response.usage_metadata
         _record_usage(role, usage)
         logger.debug(
             "Gemini %s: %d ms | prompt %s tok, cached %s, thoughts %s, output %s",
             model,
-            elapsed_ms,
+            int(elapsed_ms),
             getattr(usage, "prompt_token_count", None),
             getattr(usage, "cached_content_token_count", None),
             getattr(usage, "thoughts_token_count", None),

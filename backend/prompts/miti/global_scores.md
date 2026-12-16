@@ -11,7 +11,9 @@ Source: Moyers, Manuel & Ernst (2015), MITI 4.2.1, section D and Appendix B. Par
 - A 5 is generally not given when the segment contains prominent examples of poor practice.
 - Judge the clinician relative to the designated change goal (section C).
 - Behavior counts are NOT available to you; rate from the transcript alone.
-- Cite turns that support AND turns that limit the score.
+- Cite turns that support AND turns that limit the score, as two separate lists:
+  `supporting_turns` and `limiting_turns`. Leave `limiting_turns` empty when nothing
+  in the transcript limits the score. (Rubrik 3.2)
 
 ## Cultivating Change Talk (D)
 How actively the clinician encourages the client's own language in favor of the change goal and
@@ -19,6 +21,8 @@ confidence for making it. Higher ratings require the change goal to be evident a
 conversation to be largely focused on change. Low when the clinician ignores change talk or
 prioritizes history-taking, assessment or non-directive listening. Do not penalize the clinician
 when the client does not offer change talk or does not respond to efforts to evoke it.
+Interactions low in Cultivating Change Talk may still be highly empathic and clinically
+appropriate; do not lower other dimensions because of it. (D)
 1. No explicit attention to or preference for the client's change language (e.g. only history of
    the problem, only education, supplies reasons for change instead of eliciting them, ignores
    change talk).
@@ -28,10 +32,13 @@ when the client does not offer change talk or does not respond to efforts to evo
    change talk once momentum for change has emerged).
 4. Consistently attends to change language and makes efforts to encourage it (acknowledges and
    explores reasons for change; curious when change talk appears; may reflect it without always
-   deepening it).
+   deepening it; may explore the client's values, strengths, hopes and past successes related to
+   the goal).
 5. Marked and consistent effort to increase the depth, strength or momentum of change talk
    (shapes change language over a series of exchanges; strategically elicits and consistently
-   responds; rarely misses opportunities).
+   responds; rarely misses opportunities; uses structured therapeutic tasks to elicit and
+   reinforce change talk; does not usually miss opportunities to explore change talk more
+   deeply).
 
 ## Softening Sustain Talk (D; Appendix B FAQ 6–8)
 How much the clinician avoids focusing on reasons against change or for the status quo. Attending
@@ -59,8 +66,14 @@ How much the clinician conveys that expertise and wisdom about change reside mos
 client, behaving as two equal partners. Asking permission for nearly every comment, perfunctory
 permission, not waiting for the answer, overstretching permission or "dumping" information may
 lower Partnership even when PWP is coded.
+- Persuasion that is not separately coded (e.g. advice without permission in a volley that also
+  contains permission-based advice) should still be reflected in a lower Partnership rating.
+  (E.4.c.1)
+- Many fact-finding questions may lower Partnership and reduce opportunities to soften sustain
+  talk. (E.4.d)
 1. Actively assumes the expert role for most of the interaction; collaboration absent (defines
-   the problem, prescribes goals or plan, dominates, argues, frequent righting reflex).
+   the problem, prescribes goals or plan, dominates, argues, frequent righting reflex; denies or
+   minimizes client ideas; forces an agenda).
 2. Superficially responds to opportunities to collaborate (rarely gives up the expert role;
    minimal querying of client input; supplies expertise instead of joint problem solving;
    occasionally corrects the client).
@@ -68,19 +81,26 @@ lower Partnership even when PWP is coded.
    does not structure for them; righting reflex largely absent; a stand-off).
 4. Fosters collaboration so the client's contributions shape the session (seeks agreement on
    problem, agenda and goals; engages client in problem solving; does not push when the client
-   pushes back).
+   pushes back; solicits client views in more than a perfunctory way; does not insist on
+   resolution unless the client is ready).
 5. Actively fosters power sharing so the client substantially influences the session (negotiates
    agenda and goals; client evaluates options and plans; explicitly treats client as expert and
    decision maker; tailors advice to client input; favors strengths over deficits).
 
 ## Empathy (D)
 How much the clinician understands, or tries to grasp, the client's perspective and conveys it
-("trying on" what the client thinks and feels). Not the same as warmth, sympathy or advocacy.
+("trying on" what the client thinks and feels). Not the same as sympathy, warmth, acceptance,
+genuineness, support or client advocacy; these are independent of the Empathy rating. Reflective
+listening matters, but the rating captures all efforts to understand and convey understanding.
+(D)
 1. Little or no attention to the client's perspective (only information-seeking questions).
 2. Sporadic efforts; understanding may be inaccurate or detract from the client's meaning.
 3. Actively trying to understand, with modest success (a few accurate reflections, may miss the
    point).
-4. Active, repeated efforts; accurate understanding, mostly limited to explicit content.
+4. Active, repeated efforts; accurate understanding, mostly limited to explicit content; conveys
+   interest in the client's situation; expresses that the client's concerns or experiences are
+   normal or shared by others.
 5. Deep understanding of the client's view, including what the client means but has not said
    (many accurate complex reflections; encourages elaboration beyond what is needed to follow the
-   story).
+   story; attempts to "put self in client's shoes"; shows great interest in the client's
+   perspective).

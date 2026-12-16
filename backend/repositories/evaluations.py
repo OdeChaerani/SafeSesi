@@ -88,11 +88,11 @@ async def save_evaluation_results(
         if result.globals:
             await conn.executemany(
                 """
-                INSERT INTO miti_globals (evaluation_id, dimension, score, reason, evidence_turn_nos)
-                VALUES ($1, $2::global_dimension, $3, $4, $5)
+                INSERT INTO miti_globals (evaluation_id, dimension, score, reason, supporting_turn_nos, limiting_turn_nos)
+                VALUES ($1, $2::global_dimension, $3, $4, $5, $6)
                 """,
                 [
-                    (evaluation_id, dim, g["score"], g["reason"], g["evidence_turn_nos"])
+                    (evaluation_id, dim, g["score"], g["reason"], g["supporting_turn_nos"], g["limiting_turn_nos"])
                     for dim, g in result.globals.items()
                 ],
             )
@@ -165,7 +165,8 @@ async def get_evaluation_details(conn: asyncpg.Connection, evaluation_id: int) -
         evaluation_id,
     )
     globals_ = await conn.fetch(
-        "SELECT dimension::text AS dimension, score, reason, evidence_turn_nos FROM miti_globals WHERE evaluation_id = $1",
+        "SELECT dimension::text AS dimension, score, reason, supporting_turn_nos, limiting_turn_nos "
+        "FROM miti_globals WHERE evaluation_id = $1",
         evaluation_id,
     )
     processes = await conn.fetch(
@@ -195,7 +196,14 @@ async def lecturer_manages_session(conn: asyncpg.Connection, session_id: int, le
     """Dosen hanya boleh melihat sesi kelas yang dikelolanya (view v_sessions_for_lecturer)."""
     return bool(
         await conn.fetchval(
-            "SELECT EXISTS (SELECT 1 FROM v_sessions_for_lecturer WHERE id = $1 AND lecturer_id = $2)",
+            # View belum menyaring classes.deleted_at, jadi disaring di sini.
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM v_sessions_for_lecturer v
+                JOIN classes c ON c.id = v.class_id AND c.deleted_at IS NULL
+                WHERE v.id = $1 AND v.lecturer_id = $2
+            )
+            """,
             session_id,
             lecturer_id,
         )

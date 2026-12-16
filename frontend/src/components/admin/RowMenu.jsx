@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { menuClass, menuItemClass, menuTone } from '../ui/menuClass'
 
 /**
  * Menu aksi satu baris. Posisi fixed agar tidak terpotong wadah tabel yang bisa digulir.
- * items: [{ label, icon, onSelect }]
+ * items: [{ label, icon, onSelect, danger? }]
  */
 export default function RowMenu({ label, items, busy = false }) {
   const [position, setPosition] = useState(null)
@@ -14,7 +15,7 @@ export default function RowMenu({ label, items, busy = false }) {
   const open = () => {
     const rect = buttonRef.current.getBoundingClientRect()
     const right = window.innerWidth - rect.right
-    const height = items.length * 40 + 16
+    const height = items.length * 36 + 14
     setPosition(
       rect.bottom + height > window.innerHeight
         ? { right, bottom: window.innerHeight - rect.top + 4, transformOrigin: 'bottom right' }
@@ -71,7 +72,7 @@ export default function RowMenu({ label, items, busy = false }) {
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         aria-busy={busy}
-        className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#352f55] outline-none cursor-pointer aria-disabled:cursor-wait transition"
+        className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer aria-disabled:cursor-wait transition"
       >
         {busy ? (
           <span className="ss-spinner" aria-hidden="true" />
@@ -87,7 +88,7 @@ export default function RowMenu({ label, items, busy = false }) {
           aria-label={label}
           onKeyDown={onMenuKeyDown}
           style={position}
-          className="ss-menu fixed z-[55] min-w-60 py-2 bg-white rounded-xl shadow-lg border border-slate-200"
+          className={`${menuClass} fixed z-[55] min-w-40`}
         >
           {items.map((item) => (
             <button
@@ -100,9 +101,9 @@ export default function RowMenu({ label, items, busy = false }) {
                 close()
                 item.onSelect()
               }}
-              className="w-full h-10 px-3.5 flex items-center gap-2.5 text-xs md:text-sm font-semibold text-left text-slate-800 hover:bg-slate-100 focus:bg-slate-100 outline-none cursor-pointer transition-colors"
+              className={`${menuItemClass} ${item.danger ? menuTone.danger : menuTone.default}`}
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{item.icon}</span>
+              <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{item.icon}</span>
               {item.label}
             </button>
           ))}

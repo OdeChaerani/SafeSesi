@@ -29,6 +29,9 @@ _LOCK_SQL = (
 )
 
 
+_TRY_LOCK_SQL = _LOCK_SQL.replace("pg_advisory_xact_lock", "pg_try_advisory_xact_lock")
+
+
 class TurnLockTimeout(Exception):
     """Lock giliran tidak diperoleh dalam batas waktu (giliran/Peran C sebelumnya belum selesai)."""
 
@@ -68,6 +71,20 @@ class DbTurnLock:
             raise
         return self
 
+    async def try_acquire(self) -> "DbTurnLock | None":
+        """Seperti acquire, tapi tanpa menunggu: None bila lock sedang dipegang (ada giliran yang diproses)."""
+        self.conn = await self._pool.acquire()
+        try:
+            self._tx = self.conn.transaction()
+            await self._tx.start()
+            if await self.conn.fetchval(_TRY_LOCK_SQL, self._session_id):
+                return self
+        except BaseException:
+            await self.release(commit=False)
+            raise
+        await self.release(commit=False)
+        return None
+
     async def release(self, *, commit: bool = True) -> None:
         """Commit (atau rollback) transaksi lock lalu kembalikan koneksi ke pool. Idempoten."""
         if self._released or self.conn is None:
@@ -99,6 +116,13 @@ async def acquire_turn_lock(session_id: int) -> DbTurnLock | NullTurnLock:
     if _pool is None:
         return NullTurnLock()
     return await DbTurnLock(_pool, session_id).acquire(_lock_timeout_s)
+
+
+async def try_acquire_turn_lock(session_id: int) -> DbTurnLock | NullTurnLock | None:
+    """Lock giliran tanpa menunggu; None bila ada giliran/Peran C yang sedang berjalan."""
+    if _pool is None:
+        return NullTurnLock()
+    return await DbTurnLock(_pool, session_id).try_acquire()
 
 
 # ---------------------------------------------------------------------------
