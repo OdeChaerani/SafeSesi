@@ -1,21 +1,27 @@
 -- SafeSesi: empat skenario katalog untuk database ONLINE, tanpa akun dan kelas uji.
--- Jalankan sekali di SQL Editor setelah admin pertama dibuat. Aman diulang (skenario yang sudah ada dilewati).
--- Isinya sama dengan bagian skenario di supabase/seed.sql.
+-- Pemilik skenario adalah dua akun dosen yang sudah ada: Nadia dan Pak Hendra untuk dosen 1, Bu Rina dan
+-- Sari untuk dosen 2. Ganti dua email di bawah (jangan di-commit) sebelum dijalankan di SQL Editor.
+-- Aman diulang (skenario yang sudah ada dilewati). Isinya sama dengan bagian skenario di supabase/seed.sql.
 
 SET search_path TO public, extensions;
 
 DO $$
 DECLARE
-    v_owner_id bigint;
+    v_email_dosen_1 constant text := 'GANTI-EMAIL-DOSEN-1';
+    v_email_dosen_2 constant text := 'GANTI-EMAIL-DOSEN-2';
+    v_dosen_1_id bigint;
+    v_dosen_2_id bigint;
     v_nadia_id bigint;
     v_hendra_id bigint;
     v_rina_id bigint;
     v_sari_id bigint;
 BEGIN
-    SELECT id INTO v_owner_id FROM public.users
-    WHERE role = 'admin' AND deleted_at IS NULL ORDER BY id LIMIT 1;
-    IF v_owner_id IS NULL THEN
-        RAISE EXCEPTION 'Belum ada akun admin. Buat admin pertama dulu (lihat backend/README.md).';
+    SELECT id INTO v_dosen_1_id FROM public.users
+    WHERE lower(email) = lower(v_email_dosen_1) AND role = 'lecturer' AND deleted_at IS NULL;
+    SELECT id INTO v_dosen_2_id FROM public.users
+    WHERE lower(email) = lower(v_email_dosen_2) AND role = 'lecturer' AND deleted_at IS NULL;
+    IF v_dosen_1_id IS NULL OR v_dosen_2_id IS NULL THEN
+        RAISE EXCEPTION 'Akun dosen tidak ditemukan. Isi v_email_dosen_1 dan v_email_dosen_2 dengan email dosen yang aktif.';
     END IF;
 
     -- =================================================================
@@ -23,12 +29,11 @@ BEGIN
     -- =================================================================
     SELECT id INTO v_nadia_id FROM public.scenarios WHERE title = 'Kewalahan membagi waktu';
     IF v_nadia_id IS NULL THEN
-        INSERT INTO public.scenarios (title, owner_id, visibility, review_status, change_target)
+        INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
         VALUES (
             'Kewalahan membagi waktu',
-            v_owner_id,
+            v_dosen_1_id,
             'catalog'::public.scenario_visibility,
-            'draft'::public.review_status,
             'Membagi atau membatasi tanggung jawab tambahan agar sesuai dengan kemampuan dan waktu yang tersedia.'
         )
         RETURNING id INTO v_nadia_id;
@@ -59,7 +64,7 @@ BEGIN
             'Selama sekitar enam minggu, tenggat kegiatan dan tugas kuliah sering berdekatan. Tidur berkurang, dua tugas kuliah terlambat, dan Nadia lebih mudah kesal serta sulit fokus.',
             'Harapan awal: tetap terlibat dalam kegiatan organisasi yang memberi pertemanan dan pengalaman belajar tanpa membuat kuliah keteteran. Konteks perubahan perilaku: membagi atau membatasi tanggung jawab tambahan agar sesuai dengan kemampuan dan waktu yang tersedia.',
             'Tidak ada informasi kesehatan khusus. Kelelahan dijelaskan sebagai dampak kesibukan, bukan diagnosis.',
-            'Nadia, 19 tahun, mahasiswi psikologi semester 3. Ia aktif di dua kepanitiaan dan satu organisasi, dan belakangan merasa kewalahan membagi waktu dengan kuliah. Ia datang untuk membicarakannya. Arah latihan: bantu Nadia memperjelas keinginannya dan, bila ia mau, cara membagi atau membatasi tanggung jawab tambahan.'
+            'Nadia, 19 tahun, mahasiswi psikologi semester 3. Ia aktif di dua kepanitiaan dan satu organisasi, dan belakangan merasa kewalahan membagi waktu dengan kuliah. Ia datang untuk membicarakannya.'
         );
 
         INSERT INTO public.scenario_hidden_facts (scenario_id, code, short_title, fact, sort_order, min_disclosure_level)
@@ -92,12 +97,11 @@ BEGIN
     -- =================================================================
     SELECT id INTO v_hendra_id FROM public.scenarios WHERE title = 'Diminta berhenti merokok';
     IF v_hendra_id IS NULL THEN
-        INSERT INTO public.scenarios (title, owner_id, visibility, review_status, change_target)
+        INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
         VALUES (
             'Diminta berhenti merokok',
-            v_owner_id,
+            v_dosen_1_id,
             'catalog'::public.scenario_visibility,
-            'draft'::public.review_status,
             'Mengurangi atau menghentikan kebiasaan merokok.'
         )
         RETURNING id INTO v_hendra_id;
@@ -108,7 +112,7 @@ BEGIN
         ) VALUES (
             v_hendra_id,
             'Hendra Saputra (Pak Hendra)',
-            27,
+            40,
             'Laki-laki',
             'Lulusan SMK jurusan otomotif; detail riwayat sekolah tidak menjadi fokus skenario.',
             'Pemilik bengkel motor kecil.',
@@ -128,7 +132,7 @@ BEGIN
             'Pak Hendra merokok sekitar dua bungkus per hari sejak masa SMK. Ia mengakui rokok makin mahal, bajunya sering bolong terkena bara, dan rasanya tidak seenak dulu. Perdebatan dengan istri membuatnya merasa dinasihati dan dikontrol.',
             'Harapan awal: belum meminta rencana berhenti; ingin diperlakukan sebagai orang yang memutuskan sendiri. Konteks perubahan perilaku: mengurangi atau menghentikan kebiasaan merokok.',
             NULL,
-            'Pak Hendra, 27 tahun, pemilik bengkel motor kecil. Ia datang karena istrinya meminta ia berhenti merokok, dan ia belum tentu ingin berubah. Arah latihan: bantu Pak Hendra memperjelas pandangannya tentang kebiasaan merokok dan, bila ia mau, cara mengurangi atau menghentikannya.'
+            'Pak Hendra, 40 tahun, pemilik bengkel motor kecil. Ia datang karena istrinya meminta ia berhenti merokok.'
         );
 
         INSERT INTO public.scenario_hidden_facts (scenario_id, code, short_title, fact, sort_order, min_disclosure_level)
@@ -160,12 +164,11 @@ BEGIN
     -- =================================================================
     SELECT id INTO v_rina_id FROM public.scenarios WHERE title = 'Sulit rutin bergerak';
     IF v_rina_id IS NULL THEN
-        INSERT INTO public.scenarios (title, owner_id, visibility, review_status, change_target)
+        INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
         VALUES (
             'Sulit rutin bergerak',
-            v_owner_id,
+            v_dosen_2_id,
             'catalog'::public.scenario_visibility,
-            'draft'::public.review_status,
             'Memulai aktivitas berjalan kaki secara bertahap sesuai ketersediaan waktu.'
         )
         RETURNING id INTO v_rina_id;
@@ -196,7 +199,7 @@ BEGIN
             'Pernah memulai jalan pagi selama beberapa minggu, lalu berhenti saat pekerjaan menumpuk. Ia cepat lelah ketika bermain bersama anak dan merasa kecewa pada diri sendiri.',
             'Harapan awal: menemukan aktivitas ringan yang sesuai dengan waktu, tenaga, dan kondisi keluarganya tanpa terbebani kewajiban setiap hari. Konteks perubahan perilaku: memulai aktivitas berjalan kaki secara bertahap sesuai ketersediaan waktu.',
             'Memperoleh anjuran umum untuk lebih banyak bergerak setelah pemeriksaan kesehatan kantor; tidak digunakan untuk menetapkan diagnosis.',
-            'Bu Rina, 36 tahun, karyawan kantor dan ibu satu anak. Setelah pemeriksaan kesehatan kantor, ia dianjurkan lebih banyak bergerak, dan ia ingin lebih aktif tetapi merasa sulit menjaga kebiasaannya. Arah latihan: bantu Bu Rina memperjelas keinginannya dan, bila ia mau, langkah kecil berjalan kaki yang cocok untuknya.'
+            'Bu Rina, 36 tahun, karyawan kantor dan ibu satu anak. Setelah pemeriksaan kesehatan kantor, ia dianjurkan lebih banyak bergerak, dan ia ingin lebih aktif tetapi merasa sulit menjaga kebiasaannya.'
         );
 
         INSERT INTO public.scenario_hidden_facts (scenario_id, code, short_title, fact, sort_order, min_disclosure_level)
@@ -228,12 +231,11 @@ BEGIN
     -- =================================================================
     SELECT id INTO v_sari_id FROM public.scenarios WHERE title = 'Ragu melanjutkan kuliah';
     IF v_sari_id IS NULL THEN
-        INSERT INTO public.scenarios (title, owner_id, visibility, review_status, change_target)
+        INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
         VALUES (
             'Ragu melanjutkan kuliah',
-            v_owner_id,
+            v_dosen_2_id,
             'catalog'::public.scenario_visibility,
-            'draft'::public.review_status,
             'Mencari informasi dan mendaftar kuliah kelas karyawan.'
         )
         RETURNING id INTO v_sari_id;
@@ -264,7 +266,7 @@ BEGIN
             'Sekitar empat tahun lalu Sari berhenti kuliah pada semester 5 karena biaya dan memilih bekerja. Pekerjaannya sekarang terasa tidak berkembang: tugas dan posisinya sama selama beberapa tahun, dan ia merasa tertinggal dari teman-temannya.',
             'Harapan awal: ingin tahu apakah melanjutkan kuliah mungkin dilakukan dan dapat membuat pekerjaannya lebih baik. Konteks perubahan perilaku: mencari informasi dan mendaftar kuliah kelas karyawan.',
             'Tidak ada informasi kesehatan khusus.',
-            'Sari, 28 tahun, bekerja sebagai staf administrasi di sebuah toko. Beberapa tahun lalu ia berhenti kuliah, dan belakangan ia mulai memikirkan untuk kuliah lagi. Ia datang untuk membicarakan hal itu. Arah latihan: bantu Sari memperjelas pandangannya tentang kuliah lagi dan langkah yang mungkin ia ambil, yaitu mencari informasi atau mendaftar kuliah kelas karyawan.'
+            'Sari, 28 tahun, bekerja sebagai staf administrasi di sebuah toko. Beberapa tahun lalu ia berhenti kuliah, dan belakangan ia mulai memikirkan untuk kuliah lagi. Ia datang untuk membicarakan hal itu.'
         );
 
         INSERT INTO public.scenario_hidden_facts (scenario_id, code, short_title, fact, sort_order, min_disclosure_level)
