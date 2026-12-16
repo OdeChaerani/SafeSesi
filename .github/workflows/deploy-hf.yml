@@ -39,6 +39,8 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE: ${{ vars.HF_SPACE }}
         run: |
+          : "${HF_SPACE:?variable HF_SPACE kosong: isi di Settings > Secrets and variables > Actions > tab Variables}"
+          : "${HF_TOKEN:?secret HF_TOKEN kosong: isi di tab Secrets}"
           cd space
           git init -q -b main
           git -c user.name=deploy -c user.email=deploy@users.noreply.github.com add -A
