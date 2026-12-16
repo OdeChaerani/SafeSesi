@@ -200,6 +200,11 @@ class Settings(BaseSettings):
         if self.JWT_SECRET == DEV_JWT_SECRET or len(self.JWT_SECRET) < 32:
             raise ValueError("JWT_SECRET wajib diisi nilai acak minimal 32 karakter di luar APP_ENV=development.")
 
+    def validate_debug_settings(self) -> None:
+        """Dipanggil saat startup: DEBUG_INCLUDE_INTERNAL mengirim Client State ke mahasiswa, hanya untuk development."""
+        if self.DEBUG_INCLUDE_INTERNAL and not self.is_development:
+            raise ValueError("DEBUG_INCLUDE_INTERNAL=true hanya boleh di APP_ENV=development: Client State akan terkirim ke mahasiswa.")
+
     model_config = SettingsConfigDict(
         env_file=str(ENV_PATH) if ENV_PATH.exists() else None,
         env_file_encoding="utf-8",
