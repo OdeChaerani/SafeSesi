@@ -36,6 +36,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     pool: asyncpg.Pool | None = None
     # Di luar development, JWT_SECRET bawaan/lemah membuat startup gagal (tidak ada fallback diam-diam).
     settings.validate_auth_settings()
+    settings.validate_debug_settings()
 
     log_path = configure_timing_file_log(getattr(settings, "SIMULATION_TIMING_LOG_FILE", None))
     if log_path is not None:

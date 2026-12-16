@@ -127,6 +127,7 @@ function SimulationRoom({ session, user, onEnded }) {
     avatarFile: scenario.client_avatar_file,
     role: scenario.client_role,
     problem: scenario.initial_summary,
+    changeTarget: scenario.change_target,
   }
   const counselorName = user?.name || 'Konselor'
 
@@ -155,6 +156,8 @@ function SimulationRoom({ session, user, onEnded }) {
   const [isEnding, setIsEnding] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(() => Math.floor(Math.max(session.elapsed_ms ?? 0, initial.lastEnd) / 1000))
   const [voiceError, setVoiceError] = useState(null)
+  const [endHint, setEndHint] = useState(false) // saran mengakhiri sesi, tampil sekali per sesi
+  const endHintShownRef = useRef(false)
   // Ekspresi wajah avatar untuk ucapan yang sedang/terakhir disampaikan (label kasar dari backend, bukan Client State)
   const [clientExpression, setClientExpression] = useState('neutral')
   const voice = useClientVoice()
@@ -220,7 +223,7 @@ function SimulationRoom({ session, user, onEnded }) {
 
   // Menampilkan jawaban klien di transkrip. Bila suara klien diputar, teks & ekspresi mengikuti waktunya
   // (char_end_ms dari ElevenLabs); bila suara gagal atau menunggu izin autoplay, memakai efek ketik.
-  const showClientResponse = (fullText, turnNo, expression, expressionSegments = []) => {
+  const showClientResponse = (fullText, turnNo, expression, expressionSegments = [], suggestEnd = false) => {
     typingTimerRef.current?.()
     typingTimerRef.current = null
 
@@ -253,6 +256,10 @@ function SimulationRoom({ session, user, onEnded }) {
       setClientExpression(lastExpression) // raut istirahat memakai segmen kalimat terakhir
       setClientText(fullText, false)
       setIsProcessing(false)
+      if (suggestEnd && !endHintShownRef.current) {
+        endHintShownRef.current = true
+        setEndHint(true)
+      }
     }
 
     const typewriter = () => {
@@ -332,13 +339,14 @@ function SimulationRoom({ session, user, onEnded }) {
 
     setMessages((prev) => [...prev, counselorMsg])
     setIsProcessing(true)
+    setEndHint(false) // percakapan berlanjut
 
     try {
       const data = await sendTurn(sessionId, { content: text, ...turn, sent_ms: sentMs })
       lastSentRef.current = sentMs
       syncClock(data.elapsed_ms, data.end_ms)
       markActivity()
-      showClientResponse(data.content, data.turn_no, data.expression || 'neutral', data.expression_segments)
+      showClientResponse(data.content, data.turn_no, data.expression || 'neutral', data.expression_segments, data.suggest_end)
       return true
     } catch (err) {
       // Balasan bisa hilang di jalan padahal giliran sudah tersimpan: cek server agar tidak terkirim dua kali.
@@ -380,6 +388,8 @@ function SimulationRoom({ session, user, onEnded }) {
         onExitSession={handleConfirmExit}
         isEnding={isEnding}
         ended={Boolean(idleEnd)}
+        endHint={endHint}
+        onDismissEndHint={() => setEndHint(false)}
       />
 
       {/* 2. Workspace Area (tema terang) */}

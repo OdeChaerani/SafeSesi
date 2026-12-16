@@ -72,7 +72,6 @@ class ScenarioHeader(BaseModel):
     id: int
     title: str
     visibility: str = "class"
-    review_status: str = "draft"
     change_target: str
     created_at: datetime | None = None
     updated_at: datetime | None = None

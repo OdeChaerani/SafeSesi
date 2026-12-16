@@ -102,6 +102,14 @@ export default function VirtualClientStage({
                 <p className="p-2 rounded-lg text-[10px] leading-relaxed text-slate-600 bg-slate-50 border border-slate-200/80 max-h-28 overflow-y-auto">{client.problem}</p>
               </div>
             )}
+            {client.changeTarget && (
+              <div className="flex flex-col gap-1">
+                <span className="text-slate-500 font-medium">Target perubahan:</span>
+                <p className="p-2 rounded-lg text-[10px] leading-relaxed text-slate-600 bg-slate-50 border border-slate-200/80 max-h-28 overflow-y-auto">{client.changeTarget}</p>
+                {/* BRD: konteks perubahan bukan tujuan yang sudah disepakati. */}
+                <p className="text-[10px] text-slate-500">Belum menjadi tujuan yang disepakati klien.</p>
+              </div>
+            )}
           </div>
         </ToolbarDropdown>
 

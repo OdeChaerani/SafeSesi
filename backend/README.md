@@ -1,5 +1,26 @@
 # Backend SafeSesi
 
+## Peta folder
+
+Satu permintaan mengalir: `api` (terima dan cek hak akses) → `services` (aturan dan logika) → `repositories`
+(query SQL). Satu fitur biasanya punya file bernama mirip di `api`, `repositories`, dan `schemas`.
+
+| Folder | Isi |
+|---|---|
+| `main.py` | Titik masuk FastAPI: pool database, middleware, memasang semua router. `hf_app.py` membungkusnya untuk Hugging Face. |
+| `api/` | Endpoint HTTP per fitur (auth, admin, sesi simulasi, evaluasi, dosen, ...). `deps.py` berisi login dan cek peran. |
+| `schemas/` | Bentuk data masuk dan keluar API (Pydantic), satu file per fitur. |
+| `repositories/` | Semua query SQL (asyncpg), satu file per tabel atau fitur. Tidak ada aturan bisnis di sini. |
+| `services/simulation/` | Satu giliran simulasi: Peran A (state klien), B (ucapan klien), C (catatan topik), aturan disclosure, kunci giliran. `orchestrator.py` menyusun urutannya. |
+| `services/evaluation/` | Evaluasi MITI: pengodean, aturan penghitungan, ringkasan. |
+| `services/llm/` | Klien Gemini dan konfigurasi model per peran. |
+| `services/speech/`, `services/observations/` | Suara (STT, TTS) dan pengamatan wajah/suara. |
+| `services/mail.py`, `services/storage.py` | Email (Brevo atau SMTP) dan penyimpanan foto. |
+| `prompts/` | Teks prompt per peran dan untuk evaluator (`prompts/miti/` berisi definisi MITI yang dikurasi). |
+| `core/` | Konfigurasi, keamanan (kata sandi, token), pembatasan percobaan, kelas galat. |
+| `scripts/` | Perintah manual di server (pemulihan akun admin). |
+| `tests/` | Tes otomatis tanpa Gemini. `evals/` berisi skrip uji coba LLM sungguhan: jangan dijalankan tanpa sengaja. |
+
 Perintah di bawah dijalankan dari folder `backend/` dengan `DATABASE_URL` terisi di `.env`.
 
 ## Docker
