@@ -157,6 +157,10 @@ class TurnResponse(BaseModel):
         default_factory=list,
         description="Segmen ekspresi per kalimat dengan offset karakter pada content (selalu >= 1 bila non-kosong)",
     )
+    suggest_end: bool = Field(
+        default=False,
+        description="Percakapan tampak menuju akhir: antarmuka menyarankan mengakhiri sesi (sesi tidak ditutup otomatis)",
+    )
     internal_state: ClientState | None = Field(
         default=None,
         description="State internal klien (HANYA dikembalikan jika DEBUG_INCLUDE_INTERNAL=true)",
