@@ -45,10 +45,10 @@ class TestAdminResetEndpoint(BaseTestCase):
         self.close = AsyncMock()
         for p in (
             patch("api.admin.get_settings", return_value=self.settings),
-            patch("api.admin.get_user_for_admin_reset", find_target),
-            patch("api.admin.issue_reset_token", self.issue),
-            patch("api.admin.log_admin_action", self.audit),
-            patch("api.admin.close_requests_for_user", self.close),
+            patch("services.admin_users.get_user_for_admin_reset", find_target),
+            patch("services.admin_users.issue_reset_token", self.issue),
+            patch("services.admin_users.log_admin_action", self.audit),
+            patch("services.admin_users.close_requests_for_user", self.close),
         ):
             p.start()
             self.addCleanup(p.stop)

@@ -147,8 +147,8 @@ class TestAdminRequests(BaseTestCase):
         self.audit = AsyncMock()
         for p in (
             patch("api.admin.list_open_requests", self.listing),
-            patch("api.admin.dismiss_request", self.dismiss),
-            patch("api.admin.log_admin_action", self.audit),
+            patch("services.admin_users.dismiss_request", self.dismiss),
+            patch("services.admin_users.log_admin_action", self.audit),
         ):
             p.start()
             self.addCleanup(p.stop)

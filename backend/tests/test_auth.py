@@ -10,6 +10,7 @@ from fastapi import HTTPException, Response
 import jwt
 
 from api.admin import create_user
+from core.errors import FieldError
 from api.auth import REFRESH_COOKIE, activate_account, change_password, login, logout, refresh_session
 from api.deps import get_current_user, require_role
 from core.config import Settings
@@ -291,9 +292,9 @@ class TestAdminUsers(BaseTestCase):
         self.admin = {"id": 1, "name": "Admin", "role": "admin"}
         self.settings = _settings()
 
-    @patch("api.admin.insert_profile", new_callable=AsyncMock)
+    @patch("services.admin_users.insert_profile", new_callable=AsyncMock)
     @patch("api.admin.get_settings")
-    @patch("api.admin.create_user_with_activation", new_callable=AsyncMock)
+    @patch("services.admin_users.create_user_with_activation", new_callable=AsyncMock)
     def test_admin_create_user_success(self, mock_create, mock_settings, _mock_profile):
         mock_settings.return_value = self.settings
         mock_create.return_value = {"id": 20, "name": "Mhs Baru", "email": "mhs@safesesi.ac.id", "role": "student"}
@@ -306,14 +307,15 @@ class TestAdminUsers(BaseTestCase):
         self.assertEqual(res["user"]["email"], "mhs@safesesi.ac.id")
 
     @patch("api.admin.get_settings")
-    @patch("api.admin.create_user_with_activation", new_callable=AsyncMock)
+    @patch("services.admin_users.create_user_with_activation", new_callable=AsyncMock)
     def test_admin_create_user_duplicate_email(self, mock_create, mock_settings):
         mock_settings.return_value = self.settings
         mock_create.side_effect = asyncpg.UniqueViolationError()
 
         payload = CreateUserRequest(name="Mhs", email="duplicate@safesesi.ac.id", role="student", npm="DEV-1")
-        res = self.run_async(create_user(payload, admin=self.admin, conn=self.conn))
-        self.assertEqual(res.status_code, 409)
+        with self.assertRaises(FieldError) as ctx:
+            self.run_async(create_user(payload, admin=self.admin, conn=self.conn))
+        self.assertEqual((ctx.exception.status_code, ctx.exception.field), (409, "email"))
 
 
 class TestAuthDependencies(BaseTestCase):
