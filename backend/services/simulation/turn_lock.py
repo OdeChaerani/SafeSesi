@@ -56,7 +56,11 @@ class DbTurnLock:
         self._released = False
 
     async def acquire(self, timeout_s: float) -> "DbTurnLock":
-        self.conn = await self._pool.acquire()
+        try:
+            # Pool penuh (request lain memegang koneksi) jangan menggantung selamanya.
+            self.conn = await self._pool.acquire(timeout=timeout_s)
+        except asyncio.TimeoutError as exc:
+            raise TurnLockTimeout("pool koneksi penuh") from exc
         try:
             self._tx = self.conn.transaction()
             await self._tx.start()
