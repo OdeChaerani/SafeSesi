@@ -3,10 +3,8 @@ name: Deploy backend ke Hugging Face
 # Space hanyalah salinan: jangan edit di sana, riwayatnya ditimpa tiap deploy.
 # Butuh secret HF_TOKEN (token write khusus Space itu) dan variable HF_SPACE (mis. user/nama-space).
 # Bisa dijalankan manual dari tab Actions untuk branch mana pun.
+# Deploy otomatis dimatikan: backend pindah ke Railway (Singapore). Tinggal jalan manual bila Space masih dipakai.
 on:
-  push:
-    branches: [main]
-    paths: ["backend/**", ".github/workflows/deploy-hf.yml"]
   workflow_dispatch:
 
 concurrency: deploy-hf
