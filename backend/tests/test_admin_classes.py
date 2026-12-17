@@ -7,7 +7,7 @@ import asyncpg
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api import admin_classes
+from api import classes
 from api.deps import get_current_user, get_db
 from tests.base import BaseTestCase
 
@@ -20,7 +20,7 @@ class TestAdminClasses(BaseTestCase):
         self.conn = self.create_mock_connection()
         self.current = dict(ADMIN)
         app = FastAPI()
-        app.include_router(admin_classes.router, prefix="/api/v1")
+        app.include_router(classes.admin_router, prefix="/api/v1")
 
         async def fake_db():
             yield self.conn
@@ -41,7 +41,8 @@ class TestAdminClasses(BaseTestCase):
             "add_class_members": [],
             "remove_class_member": True,
         }.items():
-            p = patch(f"api.admin_classes.{name}", new=AsyncMock(return_value=default))
+            module = "api.classes" if name in ("admin_list_classes", "list_class_members") else "services.classes"  # dua ini dipanggil rute langsung
+            p = patch(f"{module}.{name}", new=AsyncMock(return_value=default))
             self.repo[name] = p.start()
             self.addCleanup(p.stop)
 

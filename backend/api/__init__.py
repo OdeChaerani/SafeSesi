@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 from api.admin import router as admin_router
-from api.admin_classes import router as admin_classes_router
 from api.auth import router as auth_router
+from api.classes import admin_router as admin_classes_router
 from api.classes import router as classes_router
 from api.evaluations import router as evaluations_router
 from api.face import router as face_router
