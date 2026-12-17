@@ -10,6 +10,7 @@ export default function Navbar({
   return (
     <TopBar
       className="fixed top-0 left-0 right-0"
+      homeTo="/"
       before={
         // Hanya di HP: di layar lebar tombolnya ada di sidebar (yang di HP tersembunyi saat ciut).
         onToggleSidebar && (
