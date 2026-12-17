@@ -263,7 +263,7 @@ class TestStateUpdaterDisclosureFloor(BaseTestCase):
 
 
 @patch("services.simulation.orchestrator._bounded_llm", passthrough_llm)
-@patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9}))
+@patch("services.session_turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9}))
 class TestFirstTurnMediumScenario(BaseTestCase):
     """Skenario dengan disclosure awal 'medium' (Bu Rina) tidak membocorkan fakta 'high' di giliran pertama."""
 
@@ -380,12 +380,12 @@ class TestPublicResponses(BaseTestCase):
         self.assertEqual(info["client_avatar_file"], "woman1.glb")
         self._assert_no_internal(info)
 
-    @patch("api.sessions.get_scenario_by_id")
-    @patch("api.sessions.build_scenario_snapshot")
-    @patch("api.sessions.create_session")
-    @patch("api.sessions.create_session_topics_from_snapshot")
-    @patch("api.sessions.save_client_state")
-    @patch("api.sessions.save_topic_note")
+    @patch("services.session_start.get_scenario_by_id")
+    @patch("services.session_start.build_scenario_snapshot")
+    @patch("services.session_start.create_session")
+    @patch("services.session_start.create_session_topics_from_snapshot")
+    @patch("services.session_start.save_client_state")
+    @patch("services.session_start.save_topic_note")
     def test_create_session_response_hides_snapshot(
         self, mock_save_note, mock_save_state, mock_topics, mock_create, mock_snap, mock_get_scen
     ):

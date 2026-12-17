@@ -146,10 +146,10 @@ class TestEndpoints(BaseTestCase):
 
     def test_observations_response_has_face_summary(self):
         with patch("api.sessions.get_session_by_id", AsyncMock(return_value={**self.session, "class_id": None})), \
-             patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[])), \
-             patch("api.sessions.latest_consent", AsyncMock(return_value=False)), \
-             patch("api.sessions.get_face_frames", AsyncMock(return_value=[good(1500)])), \
-             patch("api.sessions.get_session_turns", AsyncMock(return_value=TURNS)):
+             patch("services.session_views.get_vocal_observations", AsyncMock(return_value=[])), \
+             patch("services.session_views.latest_consent", AsyncMock(return_value=False)), \
+             patch("services.session_views.get_face_frames", AsyncMock(return_value=[good(1500)])), \
+             patch("services.session_views.get_session_turns", AsyncMock(return_value=TURNS)):
             res = self.run_async(get_session_observations(5, user=self.user, conn=AsyncMock()))
         self.assertEqual(res["face"]["camera_consent"], False)
         self.assertEqual(res["face"]["frames_total"], 1)

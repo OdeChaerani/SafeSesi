@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from core.errors import FieldError
 import logging
 from pathlib import Path
 import tempfile
@@ -187,9 +188,9 @@ class TestSimulationPipelineTiming(BaseTestCase):
             return out
 
         with (
-            patch("api.sessions.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
-            patch("api.sessions.acquire_turn_lock", AsyncMock(return_value=fake_lock)),
+            patch("services.session_turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.session_turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
+            patch("services.session_turns.acquire_turn_lock", AsyncMock(return_value=fake_lock)),
             patch("services.simulation.orchestrator.spawn_background", side_effect=capture_bg),
             patch("services.simulation.orchestrator.asyncio.wait_for", side_effect=fake_wait_for),
             patch("services.simulation.orchestrator.asyncio.gather", side_effect=fake_gather),
@@ -237,8 +238,8 @@ class TestSimulationPipelineTiming(BaseTestCase):
         settings.DEBUG_INCLUDE_INTERNAL = False
 
         with (
-            patch("api.sessions.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
+            patch("services.session_turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.session_turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
             patch("services.simulation.orchestrator.get_settings", return_value=settings),
             patch("services.simulation.orchestrator.get_latest_client_state", AsyncMock(return_value=self.session["scenario_snapshot"]["initial_state"])),
             patch("services.simulation.orchestrator.get_latest_topic_notes", AsyncMock(return_value=[])),
@@ -246,7 +247,7 @@ class TestSimulationPipelineTiming(BaseTestCase):
             patch("services.simulation.orchestrator.update_client_state_llm", AsyncMock(return_value=ClientState(emotion_type="Cemas", disclosure_level="medium", ambivalence_lean="both"))),
             patch("services.simulation.orchestrator.generate_client_response_llm", AsyncMock(side_effect=LLMServiceError("down"))),
         ):
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(FieldError) as ctx:
                 self.run_async(send_counselor_turn(501, CreateTurnRequest(content="Halo"), self.user, self.conn))
             self.assertEqual(ctx.exception.status_code, 503)
 
@@ -259,10 +260,10 @@ class TestSimulationPipelineTiming(BaseTestCase):
 
     def test_lock_timeout_emits_timing_record(self):
         with (
-            patch("api.sessions.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.sessions.acquire_turn_lock", AsyncMock(side_effect=TurnLockTimeout("busy"))),
+            patch("services.session_turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.session_turns.acquire_turn_lock", AsyncMock(side_effect=TurnLockTimeout("busy"))),
         ):
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(FieldError) as ctx:
                 self.run_async(send_counselor_turn(501, CreateTurnRequest(content="Halo"), self.user, self.conn))
             self.assertEqual(ctx.exception.status_code, 409)
 

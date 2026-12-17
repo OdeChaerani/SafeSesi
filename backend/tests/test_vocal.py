@@ -174,7 +174,7 @@ class TestPersistence(BaseTestCase):
 class TestObservationsEndpoint(BaseTestCase):
     def call(self, user, session):
         with patch("api.sessions.get_session_by_id", AsyncMock(return_value=session)), \
-             patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[{"turn_no": 1, "usable": True}])):
+             patch("services.session_views.get_vocal_observations", AsyncMock(return_value=[{"turn_no": 1, "usable": True}])):
             return self.run_async(get_session_observations(5, user=user, conn=AsyncMock()))
 
     def test_owner_sees_turns_without_averages(self):

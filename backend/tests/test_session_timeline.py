@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from core.errors import FieldError
 import sqlite3
 from unittest.mock import AsyncMock, patch
 
@@ -68,16 +69,16 @@ class TestServerValidatesTimeline(BaseTestCase):
 
     def send(self, payload, end_ms=240_000, wall_ms=DAY_MS):
         session = self.get_sample_session(session_id=300, student_id=10)
-        with patch("api.sessions.get_session_by_id", AsyncMock(return_value=session)), \
-             patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": end_ms, "wall_ms": wall_ms})), \
-             patch("api.sessions.process_turn", new_callable=AsyncMock) as process, \
-             patch("api.sessions.acquire_turn_lock", new_callable=AsyncMock) as lock:
+        with patch("services.session_turns.get_session_by_id", AsyncMock(return_value=session)), \
+             patch("services.session_turns.get_timeline", AsyncMock(return_value={"end_ms": end_ms, "wall_ms": wall_ms})), \
+             patch("services.session_turns.process_turn", new_callable=AsyncMock) as process, \
+             patch("services.session_turns.acquire_turn_lock", new_callable=AsyncMock) as lock:
             try:
                 self.run_async(send_counselor_turn(
                     300, payload, self.get_sample_user(user_id=10, role="student"), self.create_mock_connection()
                 ))
                 return process, None
-            except HTTPException as exc:
+            except (HTTPException, FieldError) as exc:
                 process.assert_not_awaited()
                 lock.return_value.release.assert_awaited_once()  # lock tidak tertinggal
                 return process, exc.status_code
@@ -197,9 +198,9 @@ class TestSessionDuration(BaseTestCase):
         session = self.get_sample_session(session_id=301, student_id=10)
         done = {"id": 301, "status": "completed", "duration_seconds": 270, "ended_at": "2026-11-26T00:00:00Z"}
         user = self.get_sample_user(user_id=10, role="student")
-        with patch("api.sessions.get_session_by_id", AsyncMock(return_value=session)), \
-             patch("api.sessions.acquire_turn_lock", new_callable=AsyncMock), \
-             patch("api.sessions.end_session", AsyncMock(return_value=done)) as repo:
+        with patch("services.session_turns.get_session_by_id", AsyncMock(return_value=session)), \
+             patch("services.session_turns.acquire_turn_lock", new_callable=AsyncMock), \
+             patch("services.session_turns.end_session", AsyncMock(return_value=done)) as repo:
             res = self.run_async(end_active_session(301, user, self.create_mock_connection()))
         self.assertEqual(len(repo.await_args.args), 2)  # (conn, session_id): waktu akhir dihitung server
         self.assertEqual(res["end_reason"], "manual")

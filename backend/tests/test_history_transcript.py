@@ -115,8 +115,8 @@ class TestHistoryQuery(BaseTestCase):
 
     def test_endpoint_passes_only_the_logged_in_student(self):
         user = self.get_sample_user(user_id=STUDENT, role="student")
-        with patch("api.sessions.list_student_sessions", AsyncMock(return_value={"items": []})) as repo, \
-             patch("api.sessions.sweep_idle_sessions", AsyncMock()) as sweep:
+        with patch("services.session_views.list_student_sessions", AsyncMock(return_value={"items": []})) as repo, \
+             patch("services.session_views.sweep_idle_sessions", AsyncMock()) as sweep:
             self.run_async(list_my_sessions(kind="class", scenario_id=2, session_status=None, limit=50, user=user, conn=self.conn))
         repo.assert_awaited_once_with(self.conn, STUDENT, kind="class", scenario_id=2, status=None, limit=50)
         sweep.assert_awaited_once_with(self.conn, STUDENT)  # sesi diam milik mahasiswa ini ditutup sebelum daftar dibaca
@@ -212,8 +212,8 @@ class TestTranscript(BaseTestCase):
 
     def call(self, user: dict[str, Any], session: dict[str, Any] | None = None, manages: bool = False) -> dict[str, Any]:
         with patch("api.sessions.get_session_by_id", AsyncMock(return_value=session if session is not None else self.session)), \
-             patch("api.sessions.get_session_turns", AsyncMock(return_value=self.turns)), \
-             patch("api.sessions.get_class", AsyncMock(return_value={"id": 3, "name": "Kelas Uji"})), \
+             patch("services.session_views.get_session_turns", AsyncMock(return_value=self.turns)), \
+             patch("services.session_views.get_class", AsyncMock(return_value={"id": 3, "name": "Kelas Uji"})), \
              patch("api.deps.lecturer_manages_session", AsyncMock(return_value=manages)):
             return self.run_async(get_session_transcript(session_id=5, user=user, conn=self.conn))
 
@@ -283,27 +283,27 @@ class TestHistoryHttp(BaseTestCase):
         self.result = {"items": [], "total": 0, **{k: 0 for k in COUNTS}}
 
     def test_type_query_param_and_limit_reach_the_repository(self):
-        with patch("api.sessions.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
+        with patch("services.session_views.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
             res = self.client.get("/api/v1/sessions?type=class&scenario_id=3&limit=5")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(repo.call_args.kwargs, {"kind": "class", "scenario_id": 3, "status": None, "limit": 5})
         self.assertEqual(set(res.json()), {"items", "total", "total_sessions", "completed_sessions", "awaiting_evaluation", "evaluation_failed", "total_duration_seconds"})
 
     def test_status_query_param(self):
-        with patch("api.sessions.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
+        with patch("services.session_views.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
             self.assertEqual(self.client.get("/api/v1/sessions?status=completed").status_code, 200)
             self.assertEqual(repo.call_args.kwargs["status"], "completed")
             self.assertEqual(self.client.get("/api/v1/sessions?status=semua").status_code, 422)
             self.assertEqual(repo.await_count, 1)
 
     def test_invalid_type_or_limit_rejected(self):
-        with patch("api.sessions.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
+        with patch("services.session_views.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
             self.assertEqual(self.client.get("/api/v1/sessions?type=dosen").status_code, 422)
             self.assertEqual(self.client.get("/api/v1/sessions?limit=101").status_code, 422)  # batas 100 baris
         repo.assert_not_called()
 
     def test_lecturer_cannot_use_student_history(self):
         app.dependency_overrides[get_current_user] = lambda: {"id": 2, "role": "lecturer", "name": "Dosen"}
-        with patch("api.sessions.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
+        with patch("services.session_views.list_student_sessions", AsyncMock(return_value=self.result)) as repo:
             self.assertEqual(self.client.get("/api/v1/sessions").status_code, 403)
         repo.assert_not_called()

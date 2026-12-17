@@ -20,10 +20,9 @@ from core.errors import FieldError
 from core.security import decode_access_token
 from repositories.evaluations import lecturer_manages_session
 from repositories.users import get_user_by_id
-from services.simulation.idle import idle_message
+from services.session_access import FORBIDDEN_SESSION, ensure_session_open, ensure_session_owner, sees_hidden_topics  # noqa: F401 (dipakai router lain)
 
 ROLES = ("student", "lecturer", "admin")
-_FORBIDDEN_SESSION = "Tidak ada izin untuk mengakses sesi simulasi ini."
 
 
 async def get_db(request: Request) -> AsyncGenerator[asyncpg.Connection, None]:
@@ -126,27 +125,7 @@ async def can_view_session(conn: asyncpg.Connection, session: dict[str, Any], us
 async def ensure_can_view_session(conn: asyncpg.Connection, session: dict[str, Any], user: dict[str, Any]) -> None:
     """Untuk MEMBACA sesi (detail, transkrip, topik, evaluasi, audio klien). 403 bila tidak berhak."""
     if not await can_view_session(conn, session, user):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_FORBIDDEN_SESSION)
-
-
-def ensure_session_open(session: dict[str, Any], detail: str = "Sesi latihan ini sudah selesai.") -> None:
-    """Untuk aksi yang butuh sesi berjalan. Sesi yang berakhir karena tidak aktif dijawab 409 dengan penyebabnya."""
-    if session["status"] != "completed":
-        return
-    if session.get("end_reason") == "idle":
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=idle_message())
-    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
-
-
-def ensure_session_owner(session: dict[str, Any], user: dict[str, Any]) -> None:
-    """Untuk MENGUBAH sesi (kirim giliran, transkripsi, akhiri, minta evaluasi): hanya mahasiswa pemiliknya."""
-    if user.get("role") != "student" or session.get("student_id") != user.get("id"):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=_FORBIDDEN_SESSION)
-
-
-def sees_hidden_topics(user: dict[str, Any]) -> bool:
-    """Dosen kelas (yang sudah lolos ensure_can_view_session) boleh melihat semua topik, termasuk yang kosong."""
-    return user.get("role") == "lecturer"
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_SESSION)
 
 
 def sees_coding_debug(user: dict[str, Any]) -> bool:
