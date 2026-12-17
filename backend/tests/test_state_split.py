@@ -109,11 +109,11 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.mock_save_state = AsyncMock(return_value=77)
         self.mock_combined = AsyncMock()
         patches = [
-            patch("services.session_turns.acquire_turn_lock", side_effect=self.locks.acquire),
-            patch("services.session_turns.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("services.session_turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
+            patch("services.sessions.turns.acquire_turn_lock", side_effect=self.locks.acquire),
+            patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
             patch(
-                "services.session_turns.end_session",
+                "services.sessions.turns.end_session",
                 AsyncMock(side_effect=lambda *a: self.events.append("end_session") or {"id": self.session_id, "status": "completed", "duration_seconds": 60, "ended_at": "2026-11-15T10:00:00Z"}),
             ),
             patch("services.simulation.orchestrator.get_settings", return_value=self.settings),

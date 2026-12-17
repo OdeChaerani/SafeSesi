@@ -46,10 +46,10 @@ class TestAdminResetEndpoint(BaseTestCase):
         self.close = AsyncMock()
         for p in (
             patch("api.admin.get_settings", return_value=self.settings),
-            patch("services.admin_users.get_user_for_admin_reset", find_target),
-            patch("services.admin_users.issue_reset_token", self.issue),
-            patch("services.admin_users.log_admin_action", self.audit),
-            patch("services.admin_users.close_requests_for_user", self.close),
+            patch("services.admin.users.get_user_for_admin_reset", find_target),
+            patch("services.admin.users.issue_reset_token", self.issue),
+            patch("services.admin.users.log_admin_action", self.audit),
+            patch("services.admin.users.close_requests_for_user", self.close),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -171,9 +171,9 @@ class TestResetCompletion(BaseTestCase):
         self.lookup = AsyncMock(return_value=self.row)
         for p in (
             patch("api.auth.get_settings", return_value=_settings()),
-            patch("services.account_activation.get_user_by_activation_hash", self.lookup),
-            patch("services.account_activation.activate_user", self.activate_user),
-            patch("services.account_activation.revoke_all_refresh_families", self.revoke_all),
+            patch("services.auth.activation.get_user_by_activation_hash", self.lookup),
+            patch("services.auth.activation.activate_user", self.activate_user),
+            patch("services.auth.activation.revoke_all_refresh_families", self.revoke_all),
         ):
             p.start()
             self.addCleanup(p.stop)

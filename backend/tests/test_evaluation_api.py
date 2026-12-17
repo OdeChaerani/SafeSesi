@@ -5,8 +5,10 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException, Response
+from core.errors import FieldError
 
-from api.evaluations import build_input, get_evaluation, run_evaluation_job, start_evaluation, transcript_coding_notes
+from api.evaluations import get_evaluation, start_evaluation
+from services.evaluation.service import build_input, run_evaluation_job, transcript_coding_notes
 from core.config import Settings
 from tests.base import BaseTestCase
 
@@ -72,12 +74,12 @@ class TestStartEvaluation(BaseTestCase):
     @patch("api.evaluations.get_session_by_id", new_callable=AsyncMock)
     def test_session_must_be_completed(self, get_session):
         get_session.return_value = session(status="in_progress")
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             self.call(self.student)
         self.assertEqual(ctx.exception.status_code, 400)
 
-    @patch("api.evaluations.spawn_background")
-    @patch("api.evaluations.claim_evaluation", new_callable=AsyncMock)
+    @patch("services.evaluation.service.spawn_background")
+    @patch("services.evaluation.service.claim_evaluation", new_callable=AsyncMock)
     @patch("api.evaluations.get_session_by_id", new_callable=AsyncMock)
     def test_new_evaluation_runs_in_background(self, get_session, claim, spawn):
         get_session.return_value = session()
@@ -89,10 +91,10 @@ class TestStartEvaluation(BaseTestCase):
         spawn.call_args.args[0].close()  # coroutine tidak dijalankan di tes ini
         self.assertEqual(claim.call_args.args[2], "MITI 4.2.1 / Rubrik SafeSesi v1")
 
-    @patch("api.evaluations.spawn_background")
-    @patch("api.evaluations.get_evaluation_by_session", new_callable=AsyncMock)
-    @patch("api.evaluations.run_evaluation_job", new_callable=AsyncMock)
-    @patch("api.evaluations.claim_evaluation", new_callable=AsyncMock)
+    @patch("services.evaluation.service.spawn_background")
+    @patch("services.evaluation.service.get_evaluation_by_session", new_callable=AsyncMock)
+    @patch("services.evaluation.service.run_evaluation_job", new_callable=AsyncMock)
+    @patch("services.evaluation.service.claim_evaluation", new_callable=AsyncMock)
     @patch("api.evaluations.get_session_by_id", new_callable=AsyncMock)
     def test_inline_mode_finishes_before_answering(self, get_session, claim, job, reread, spawn):
         get_session.return_value = session()
@@ -104,8 +106,8 @@ class TestStartEvaluation(BaseTestCase):
         spawn.assert_not_called()
         self.assertEqual((response.status_code, res["status"]), (200, "completed"))
 
-    @patch("api.evaluations.spawn_background")
-    @patch("api.evaluations.claim_evaluation", new_callable=AsyncMock)
+    @patch("services.evaluation.service.spawn_background")
+    @patch("services.evaluation.service.claim_evaluation", new_callable=AsyncMock)
     @patch("api.evaluations.get_session_by_id", new_callable=AsyncMock)
     def test_existing_evaluation_returned_without_rerun(self, get_session, claim, spawn):
         get_session.return_value = session()
@@ -126,8 +128,8 @@ class TestGetEvaluation(BaseTestCase):
     def patches(self, sess: dict[str, Any], ev: dict[str, Any] | None, manages: bool = False):
         return (
             patch("api.evaluations.get_session_by_id", AsyncMock(return_value=sess)),
-            patch("api.evaluations.get_evaluation_by_session", AsyncMock(return_value=ev)),
-            patch("api.evaluations.get_evaluation_details", AsyncMock(return_value=DETAILS)),
+            patch("services.evaluation.service.get_evaluation_by_session", AsyncMock(return_value=ev)),
+            patch("services.evaluation.service.get_evaluation_details", AsyncMock(return_value=DETAILS)),
             patch("api.deps.lecturer_manages_session", AsyncMock(return_value=manages)),
         )
 
@@ -190,7 +192,7 @@ class TestGetEvaluation(BaseTestCase):
         self.assertNotIn("frequencies", res)
 
     def test_missing_evaluation_404(self):
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             self.run_with(self.get_sample_user(user_id=10), session(), None)
         self.assertEqual(ctx.exception.status_code, 404)
 
@@ -226,9 +228,9 @@ class TestEvaluationJob(BaseTestCase):
         self.assertEqual(inp.initial_summary, "Ringkasan publik")
         self.assertNotIn("RAHASIA", repr(inp))
 
-    @patch("api.evaluations.mark_evaluation_failed", new_callable=AsyncMock)
-    @patch("api.evaluations.run_evaluation", new_callable=AsyncMock)
-    @patch("api.evaluations.get_session_turns", new_callable=AsyncMock)
+    @patch("services.evaluation.service.mark_evaluation_failed", new_callable=AsyncMock)
+    @patch("services.evaluation.service.run_evaluation", new_callable=AsyncMock)
+    @patch("services.evaluation.service.get_session_turns", new_callable=AsyncMock)
     def test_empty_change_target_fails_with_clear_message(self, get_turns, run_eval, mark_failed):
         get_turns.return_value = [{"id": 1, "turn_no": 1, "speaker": "counselor", "content": "Halo"}]
         s = session()
@@ -238,9 +240,9 @@ class TestEvaluationJob(BaseTestCase):
             self.assertIn("target perubahan skenario kosong", mark_failed.call_args.args[2])
         run_eval.assert_not_awaited()
 
-    @patch("api.evaluations.save_evaluation_results", new_callable=AsyncMock)
-    @patch("api.evaluations.run_evaluation", new_callable=AsyncMock)
-    @patch("api.evaluations.get_session_turns", new_callable=AsyncMock)
+    @patch("services.evaluation.service.save_evaluation_results", new_callable=AsyncMock)
+    @patch("services.evaluation.service.run_evaluation", new_callable=AsyncMock)
+    @patch("services.evaluation.service.get_session_turns", new_callable=AsyncMock)
     def test_job_saves_results(self, get_turns, run_eval, save):
         get_turns.return_value = [{"id": 41, "turn_no": 1, "speaker": "counselor", "content": "Halo"}]
         run_eval.return_value = MagicMock()
@@ -249,10 +251,10 @@ class TestEvaluationJob(BaseTestCase):
         save.assert_awaited_once()
         self.assertEqual(save.call_args.args[3], {1: 41})
 
-    @patch("api.evaluations.mark_evaluation_failed", new_callable=AsyncMock)
-    @patch("api.evaluations.save_evaluation_results", new_callable=AsyncMock)
-    @patch("api.evaluations.run_evaluation", new_callable=AsyncMock)
-    @patch("api.evaluations.get_session_turns", new_callable=AsyncMock)
+    @patch("services.evaluation.service.mark_evaluation_failed", new_callable=AsyncMock)
+    @patch("services.evaluation.service.save_evaluation_results", new_callable=AsyncMock)
+    @patch("services.evaluation.service.run_evaluation", new_callable=AsyncMock)
+    @patch("services.evaluation.service.get_session_turns", new_callable=AsyncMock)
     def test_job_failure_marks_failed_with_message(self, get_turns, run_eval, save, mark_failed):
         from services.evaluation.miti_evaluator import EvaluationError
 

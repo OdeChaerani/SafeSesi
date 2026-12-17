@@ -10,7 +10,7 @@ from core.config import get_settings
 from repositories.sessions import get_session_by_id
 from schemas.session import CreateSessionRequest, CreateTurnRequest, EndSessionResponse, SessionResponse, TurnResponse
 from schemas.student import SessionHistoryResponse, TranscriptResponse
-from services import session_start, session_turns, session_views
+from services.sessions import start as session_start, turns as session_turns, views as session_views
 from services.simulation.idle import ensure_session_live
 
 router = APIRouter(prefix="/sessions", tags=["sessions"], route_class=FieldErrorRoute)

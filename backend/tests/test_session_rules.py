@@ -49,19 +49,19 @@ class TestCreateSessionRules(BaseTestCase):
             "continued": AsyncMock(return_value=continued),
         }
         m = self.mocks
-        with patch("services.session_start.get_scenario_by_id", m["scenario"]), \
-             patch("services.session_start.get_session_by_id", m["source"]), \
-             patch("services.session_start.has_continuation", m["continued"]), \
-             patch("services.session_start.validate_class_access", m["access"]), \
-             patch("services.session_start.is_class_scenario_locked", m["locked"]), \
-             patch("services.session_start.class_attempts_exhausted", m["exhausted"]), \
-             patch("services.session_start.build_scenario_snapshot", m["build"]), \
-             patch("services.session_start.create_session", m["create"]), \
-             patch("services.session_start.create_session_topics_from_snapshot", AsyncMock(return_value=[{"id": 1}])), \
-             patch("services.session_start.save_client_state", m["state"]), \
-             patch("services.session_start.save_topic_note", AsyncMock()), \
-             patch("services.session_start.get_latest_client_state", AsyncMock(return_value=None)), \
-             patch("services.session_start.copy_topic_notes_from_parent", m["notes"]):
+        with patch("services.sessions.start.get_scenario_by_id", m["scenario"]), \
+             patch("services.sessions.start.get_session_by_id", m["source"]), \
+             patch("services.sessions.start.has_continuation", m["continued"]), \
+             patch("services.sessions.start.validate_class_access", m["access"]), \
+             patch("services.sessions.start.is_class_scenario_locked", m["locked"]), \
+             patch("services.sessions.start.class_attempts_exhausted", m["exhausted"]), \
+             patch("services.sessions.start.build_scenario_snapshot", m["build"]), \
+             patch("services.sessions.start.create_session", m["create"]), \
+             patch("services.sessions.start.create_session_topics_from_snapshot", AsyncMock(return_value=[{"id": 1}])), \
+             patch("services.sessions.start.save_client_state", m["state"]), \
+             patch("services.sessions.start.save_topic_note", AsyncMock()), \
+             patch("services.sessions.start.get_latest_client_state", AsyncMock(return_value=None)), \
+             patch("services.sessions.start.copy_topic_notes_from_parent", m["notes"]):
             return self.run_async(create_new_session(payload=payload, user=self.user, conn=self.conn))
 
     def status_of(self, payload: CreateSessionRequest, **kw: Any) -> int:

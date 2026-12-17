@@ -20,7 +20,7 @@ from core.errors import FieldError
 from core.security import decode_access_token
 from repositories.evaluations import lecturer_manages_session
 from repositories.users import get_user_by_id
-from services.session_access import FORBIDDEN_SESSION, ensure_session_open, ensure_session_owner, sees_hidden_topics  # noqa: F401 (dipakai router lain)
+from services.sessions.access import FORBIDDEN_SESSION, ensure_session_open, ensure_session_owner, sees_hidden_topics  # noqa: F401 (dipakai router lain)
 
 ROLES = ("student", "lecturer", "admin")
 

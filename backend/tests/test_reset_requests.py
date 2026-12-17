@@ -33,8 +33,8 @@ class TestForgotPassword(BaseTestCase):
         self.open = AsyncMock()
         for p in (
             patch("api.auth.get_settings", return_value=_settings(RATE_LIMIT_ENABLED=True)),
-            patch("services.account_activation.find_requestable_user", self.find),
-            patch("services.account_activation.open_request", self.open),
+            patch("services.auth.activation.find_requestable_user", self.find),
+            patch("services.auth.activation.open_request", self.open),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -61,9 +61,9 @@ class TestForgotPassword(BaseTestCase):
         deliver = AsyncMock(return_value=[sent])
         for p in (
             patch("api.auth.get_settings", return_value=settings),
-            patch("services.account_activation.issue_reset_token", issue),
-            patch("services.account_activation.mail.deliver", deliver),
-            patch("services.account_activation._FORGOT_MIN_S", 0),
+            patch("services.auth.activation.issue_reset_token", issue),
+            patch("services.auth.activation.mail.deliver", deliver),
+            patch("services.auth.activation._FORGOT_MIN_S", 0),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -147,8 +147,8 @@ class TestAdminRequests(BaseTestCase):
         self.audit = AsyncMock()
         for p in (
             patch("api.admin.list_open_requests", self.listing),
-            patch("services.admin_users.dismiss_request", self.dismiss),
-            patch("services.admin_users.log_admin_action", self.audit),
+            patch("services.admin.users.dismiss_request", self.dismiss),
+            patch("services.admin.users.log_admin_action", self.audit),
         ):
             p.start()
             self.addCleanup(p.stop)

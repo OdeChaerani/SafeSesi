@@ -52,11 +52,11 @@ class TestRateLimit(BaseTestCase):
             p = patch(target, return_value=self.settings)
             p.start()
             self.addCleanup(p.stop)
-        p = patch("services.auth_sessions.get_user_for_login", side_effect=self._find_user)
+        p = patch("services.auth.sessions.get_user_for_login", side_effect=self._find_user)
         p.start()
         self.addCleanup(p.stop)
         for name in ("insert_refresh_token",):
-            p = patch(f"services.auth_sessions.{name}")
+            p = patch(f"services.auth.sessions.{name}")
             p.start()
             self.addCleanup(p.stop)
 

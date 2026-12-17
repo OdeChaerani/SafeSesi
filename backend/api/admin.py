@@ -1,4 +1,4 @@
-"""Pengelolaan akun oleh admin (BRD 3.3: akun disediakan Admin). Aturannya ada di services/admin_users dan profile_photos."""
+"""Pengelolaan akun oleh admin (BRD 3.3: akun disediakan Admin). Aturannya ada di services/admin/users dan profile_photos."""
 from __future__ import annotations
 
 from typing import Any
@@ -13,7 +13,7 @@ from repositories.password_reset import list_open_requests
 from repositories.users import list_users
 from schemas.admin import AccountStatusFilter, AdminUserList, BulkCreateUsers
 from schemas.auth import CreateUserRequest, Role, UpdateUserRequest
-from services import admin_users, profile_photos
+from services.admin import photos as profile_photos, users as admin_users
 
 router = APIRouter(prefix="/admin", tags=["admin"], route_class=FieldErrorRoute)
 

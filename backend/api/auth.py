@@ -1,5 +1,5 @@
-"""Login, refresh (rotasi), logout, dan aktivasi akun (BRD 3.3 no. 1). Aturannya ada di services/auth_sessions
-dan services/account_activation; di sini hanya HTTP dan cookie refresh token (httpOnly, tidak terbaca JavaScript)."""
+"""Login, refresh (rotasi), logout, dan aktivasi akun (BRD 3.3 no. 1). Aturannya ada di services/auth/sessions
+dan services/auth/activation; di sini hanya HTTP dan cookie refresh token (httpOnly, tidak terbaca JavaScript)."""
 from __future__ import annotations
 
 from typing import Any
@@ -13,7 +13,7 @@ from core.config import Settings, get_settings
 from core.rate_limit import client_ip
 from schemas.auth import ActivateRequest, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, TokenResponse
 from schemas.profile import AdminMe, LecturerMe, StudentMe
-from services import account_activation, auth_sessions
+from services.auth import activation as account_activation, sessions as auth_sessions
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=FieldErrorRoute)
 

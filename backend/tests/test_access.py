@@ -113,7 +113,7 @@ class TestAccessMatrix(BaseTestCase):
 
         mock_get_sess.return_value = self.session_class
         mock_manages.return_value = True
-        with patch("services.session_views.get_vocal_observations", AsyncMock(return_value=[])),              patch("services.session_views.latest_consent", AsyncMock(return_value=True)),              patch("services.session_views.get_face_frames", AsyncMock(return_value=[])),              patch("services.session_views.get_session_turns", AsyncMock(return_value=[])):
+        with patch("services.sessions.views.get_vocal_observations", AsyncMock(return_value=[])),              patch("services.sessions.views.latest_consent", AsyncMock(return_value=True)),              patch("services.sessions.views.get_face_frames", AsyncMock(return_value=[])),              patch("services.sessions.views.get_session_turns", AsyncMock(return_value=[])):
             self.assertEqual(self.run_async(call(102))["session_id"], 102)
 
         for session, manages in ((self.session_class, False), (self.session_independent, True)):
@@ -150,8 +150,8 @@ class TestAccessMatrix(BaseTestCase):
     # 3. Endpoint: GET /sessions/{id} (get_session_detail)
     # =========================================================================
     @patch("api.deps.lecturer_manages_session", new_callable=AsyncMock)
-    @patch("services.session_views.get_session_turns", new_callable=AsyncMock, return_value=[])
-    @patch("services.session_views.get_latest_topic_notes", new_callable=AsyncMock, return_value=[])
+    @patch("services.sessions.views.get_session_turns", new_callable=AsyncMock, return_value=[])
+    @patch("services.sessions.views.get_latest_topic_notes", new_callable=AsyncMock, return_value=[])
     def test_get_session_detail_access(self, _notes, _turns, mock_manages):
         self.conn.fetchrow.return_value = self.session_class
 
@@ -184,7 +184,7 @@ class TestAccessMatrix(BaseTestCase):
     # =========================================================================
     # 4. Endpoint: POST /sessions/{id}/turns & end
     # =========================================================================
-    @patch("services.session_turns.get_session_by_id", new_callable=AsyncMock)
+    @patch("services.sessions.turns.get_session_by_id", new_callable=AsyncMock)
     def test_turn_and_end_forbidden_for_non_owner(self, mock_get_sess):
         mock_get_sess.return_value = self.session_class
         payload = CreateTurnRequest(content="Halo Nadia")

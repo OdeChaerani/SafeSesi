@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from services.simulation.closing import suggests_end
+from services.simulation.intent import suggests_end
 
 
 class TestSuggestsEnd(unittest.TestCase):

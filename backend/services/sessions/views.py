@@ -13,7 +13,7 @@ from repositories.topics import get_latest_topic_notes
 from repositories.turns import get_session_turns
 from schemas.scenario import PublicScenarioInfo
 from services.observations.face import summarize_face
-from services.session_access import sees_hidden_topics
+from services.sessions.access import sees_hidden_topics
 from services.simulation.idle import sweep_idle_sessions
 
 

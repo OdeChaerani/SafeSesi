@@ -19,7 +19,7 @@ from repositories.sessions import create_session, get_session_by_id, has_continu
 from repositories.topics import copy_topic_notes_from_parent, create_session_topics_from_snapshot, save_topic_note
 from repositories.turns import session_has_turns
 from schemas.session import CreateSessionRequest
-from services.session_views import to_public_session
+from services.sessions.views import to_public_session
 from services.simulation.idle import ensure_session_live
 
 logger = logging.getLogger("safesesi.sessions")

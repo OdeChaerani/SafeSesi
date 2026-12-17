@@ -228,7 +228,7 @@ class TestAdminCreateAccount(BaseTestCase):
 
     def test_bulk_check_reports_taken_rows_without_creating(self):
         taken = AsyncMock(return_value={("email", "a@s.ac.id"), ("npm", "dev2")})
-        with patch("services.admin_users.find_taken", taken):
+        with patch("services.admin.users.find_taken", taken):
             res = self.client.post("/api/v1/admin/users/bulk/check", json={"users": [
                 {"name": "A", "email": "A@s.ac.id", "role": "student", "npm": "DEV1"},
                 {"name": "B", "email": "b@s.ac.id", "role": "student", "npm": "DEV 2"},

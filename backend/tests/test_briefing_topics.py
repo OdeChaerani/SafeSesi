@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 from fastapi import HTTPException
 
 from api.sessions import get_briefing_topics, get_session_detail
-from services.session_views import student_visible_topics
+from services.sessions.views import student_visible_topics
 from tests.base import BaseTestCase
 
 PARENT_ID = 101
@@ -77,8 +77,8 @@ class TestBriefingTopics(BaseTestCase):
         self.assertEqual(student_visible_topics(PARENT_NOTES), EXPECTED_STUDENT_TOPICS)
         self.assertEqual(student_visible_topics([]), [])
 
-    @patch("services.session_views.get_evaluation_by_session", new_callable=AsyncMock, return_value=None)
-    @patch("services.session_views.get_latest_topic_notes")
+    @patch("services.sessions.views.get_evaluation_by_session", new_callable=AsyncMock, return_value=None)
+    @patch("services.sessions.views.get_latest_topic_notes")
     @patch("api.sessions.get_session_by_id")
     def test_briefing_topics_student_only_non_empty(self, mock_get_sess, mock_notes, _evaluation):
         mock_get_sess.return_value = self.parent
@@ -91,8 +91,8 @@ class TestBriefingTopics(BaseTestCase):
         mock_notes.assert_called_once_with(self.conn, PARENT_ID)
         self.assertEqual(res["evaluation_status"], "none")  # untuk tautan hasil evaluasi di briefing lanjutan
 
-    @patch("services.session_views.get_evaluation_by_session", new_callable=AsyncMock, return_value=None)
-    @patch("services.session_views.get_latest_topic_notes")
+    @patch("services.sessions.views.get_evaluation_by_session", new_callable=AsyncMock, return_value=None)
+    @patch("services.sessions.views.get_latest_topic_notes")
     @patch("api.sessions.get_session_by_id")
     def test_briefing_topics_lecturer_sees_all(self, mock_get_sess, mock_notes, _evaluation):
         # Dosen hanya melihat sesi kelas yang dikelolanya; di sana ia melihat semua topik.
@@ -105,7 +105,7 @@ class TestBriefingTopics(BaseTestCase):
         self.assertEqual(len(res["topics"]), 4)
         self.assertIn("JUDUL-RAHASIA-H2", json.dumps(res))
 
-    @patch("services.session_views.get_latest_topic_notes")
+    @patch("services.sessions.views.get_latest_topic_notes")
     @patch("api.sessions.get_session_by_id")
     def test_briefing_topics_other_student_forbidden(self, mock_get_sess, mock_notes):
         mock_get_sess.return_value = self.parent
@@ -116,8 +116,8 @@ class TestBriefingTopics(BaseTestCase):
         self.assertEqual(ctx.exception.status_code, 403)
         mock_notes.assert_not_called()
 
-    @patch("services.session_views.get_session_turns")
-    @patch("services.session_views.get_latest_topic_notes")
+    @patch("services.sessions.views.get_session_turns")
+    @patch("services.sessions.views.get_latest_topic_notes")
     @patch("api.sessions.get_session_by_id")
     def test_continue_session_detail_student_previous_topics(self, mock_get_sess, mock_notes, mock_turns):
         mock_get_sess.return_value = self.child
@@ -132,8 +132,8 @@ class TestBriefingTopics(BaseTestCase):
         self._assert_no_hidden_titles(detail)
         mock_notes.assert_called_once_with(self.conn, PARENT_ID)
 
-    @patch("services.session_views.get_session_turns")
-    @patch("services.session_views.get_latest_topic_notes")
+    @patch("services.sessions.views.get_session_turns")
+    @patch("services.sessions.views.get_latest_topic_notes")
     @patch("api.sessions.get_session_by_id")
     def test_first_session_detail_sends_no_topics(self, mock_get_sess, mock_notes, mock_turns):
         mock_get_sess.return_value = self.get_sample_session(session_id=PARENT_ID, student_id=10)
@@ -146,8 +146,8 @@ class TestBriefingTopics(BaseTestCase):
         self.assertNotIn("topics", detail)
         mock_notes.assert_not_called()
 
-    @patch("services.session_views.get_session_turns")
-    @patch("services.session_views.get_latest_topic_notes")
+    @patch("services.sessions.views.get_session_turns")
+    @patch("services.sessions.views.get_latest_topic_notes")
     @patch("api.sessions.get_session_by_id")
     def test_continue_session_detail_lecturer_sees_all(self, mock_get_sess, mock_notes, mock_turns):
         mock_get_sess.return_value = {**self.child, "class_id": 3, "status": "completed"}

@@ -7,9 +7,9 @@ from api.classes import admin_router as admin_classes_router
 from api.classes import router as classes_router
 from api.evaluations import router as evaluations_router
 from api.face import router as face_router
+from api.lecturer import assignment_router as lecturer_assignments_router
 from api.lecturer import router as lecturer_router
-from api.lecturer_assignments import router as lecturer_assignments_router
-from api.lecturer_scenarios import router as lecturer_scenarios_router
+from api.lecturer import scenario_router as lecturer_scenarios_router
 from api.photos import router as photos_router
 from api.reviews import router as reviews_router
 from api.scenarios import router as scenarios_router

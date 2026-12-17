@@ -13,7 +13,7 @@ from core.security import decode_vocal_token
 from repositories.sessions import end_session, get_session_by_id
 from repositories.turns import get_timeline
 from schemas.session import CreateTurnRequest
-from services.session_access import ensure_session_open, ensure_session_owner
+from services.sessions.access import ensure_session_open, ensure_session_owner
 from services.simulation.idle import close_idle_locked, ensure_session_live, idle_message, is_idle
 from services.simulation.orchestrator import get_session_lock, process_turn
 from services.simulation.timing import log_turn_lock_timeout

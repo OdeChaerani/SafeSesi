@@ -1,12 +1,12 @@
 """Skenario milik dosen: validasi isian, kepemilikan, hapus, dan penambahan ke katalog. Tanpa database."""
 from __future__ import annotations
 
-from fastapi import HTTPException
+from core.errors import FieldError
 from pydantic import ValidationError
 
-from api.lecturer_scenarios import delete_scenario, publish, put_scenario
-from repositories.lecturer_scenarios import INSERT_FACT_SQL, create_scenario
-from schemas.lecturer_scenario import ScenarioInput
+from api.lecturer import delete_scenario, publish, put_scenario
+from repositories.lecturer.scenarios import INSERT_FACT_SQL, create_scenario
+from schemas.lecturer.scenario import ScenarioInput
 from services.simulation.responder import discord_line
 from tests.base import BaseTestCase
 
@@ -81,7 +81,7 @@ class ScenarioAccessTest(BaseTestCase):
         try:
             self.run_async(endpoint(3, *args, user=LECTURER, conn=conn))
             return 200, conn
-        except HTTPException as exc:
+        except FieldError as exc:
             return exc.status_code, conn
 
     def test_not_owned_is_404_and_nothing_written(self):

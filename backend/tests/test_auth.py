@@ -56,8 +56,8 @@ class TestLogin(BaseTestCase):
         }
 
     @patch("api.auth.get_settings")
-    @patch("services.auth_sessions.get_user_for_login")
-    @patch("services.auth_sessions.insert_refresh_token", new_callable=AsyncMock)
+    @patch("services.auth.sessions.get_user_for_login")
+    @patch("services.auth.sessions.insert_refresh_token", new_callable=AsyncMock)
     def test_login_success(self, mock_insert, mock_get_user, mock_get_settings):
         mock_get_settings.return_value = self.settings
         mock_get_user.return_value = self.user_data
@@ -78,7 +78,7 @@ class TestLogin(BaseTestCase):
         self.assertIn("HttpOnly", cookie_header)
 
     @patch("api.auth.get_settings")
-    @patch("services.auth_sessions.get_user_for_login")
+    @patch("services.auth.sessions.get_user_for_login")
     def test_login_wrong_password(self, mock_get_user, mock_get_settings):
         mock_get_settings.return_value = self.settings
         mock_get_user.return_value = self.user_data
@@ -92,7 +92,7 @@ class TestLogin(BaseTestCase):
         self.assertEqual(ctx.exception.detail, "Email atau kata sandi salah.")
 
     @patch("api.auth.get_settings")
-    @patch("services.auth_sessions.get_user_for_login")
+    @patch("services.auth.sessions.get_user_for_login")
     def test_login_user_not_found(self, mock_get_user, mock_get_settings):
         mock_get_settings.return_value = self.settings
         mock_get_user.return_value = None
@@ -106,7 +106,7 @@ class TestLogin(BaseTestCase):
         self.assertEqual(ctx.exception.detail, "Email atau kata sandi salah.")
 
     @patch("api.auth.get_settings")
-    @patch("services.auth_sessions.get_user_for_login")
+    @patch("services.auth.sessions.get_user_for_login")
     def test_login_unactivated_account(self, mock_get_user, mock_get_settings):
         unactivated = dict(self.user_data)
         unactivated["activated_at"] = None
@@ -159,10 +159,10 @@ class TestRefresh(BaseTestCase):
         self.assertEqual(ctx.exception.status_code, 401)
 
     @patch("api.auth.get_settings")
-    @patch("services.auth_sessions.get_refresh_token_for_update")
-    @patch("services.auth_sessions.get_user_for_login")
-    @patch("services.auth_sessions.mark_refresh_token_replaced", new_callable=AsyncMock)
-    @patch("services.auth_sessions.insert_refresh_token", new_callable=AsyncMock)
+    @patch("services.auth.sessions.get_refresh_token_for_update")
+    @patch("services.auth.sessions.get_user_for_login")
+    @patch("services.auth.sessions.mark_refresh_token_replaced", new_callable=AsyncMock)
+    @patch("services.auth.sessions.insert_refresh_token", new_callable=AsyncMock)
     def test_refresh_success(self, mock_insert, mock_replace, mock_user, mock_row, mock_settings):
         mock_settings.return_value = self.settings
         mock_row.return_value = self.token_row
@@ -181,7 +181,7 @@ class TestRefresh(BaseTestCase):
         self.assertIn(REFRESH_COOKIE, cookie_header)
 
     @patch("api.auth.get_settings")
-    @patch("services.auth_sessions.get_refresh_token_for_update")
+    @patch("services.auth.sessions.get_refresh_token_for_update")
     def test_refresh_expired_token(self, mock_row, mock_settings):
         expired_row = dict(self.token_row)
         expired_row["expires_at"] = datetime.now(timezone.utc) - timedelta(hours=1)
@@ -193,8 +193,8 @@ class TestRefresh(BaseTestCase):
         self.assertEqual(res.status_code, 401)
 
     @patch("api.auth.get_settings")
-    @patch("services.auth_sessions.get_refresh_token_for_update")
-    @patch("services.auth_sessions.revoke_refresh_family", new_callable=AsyncMock)
+    @patch("services.auth.sessions.get_refresh_token_for_update")
+    @patch("services.auth.sessions.revoke_refresh_family", new_callable=AsyncMock)
     def test_refresh_token_reuse_revokes_entire_family(self, mock_revoke, mock_row, mock_settings):
         """Token yang sudah di-replace/revoked tapi dipakai lagi dianggap dicuri: seluruh family dicabut."""
         reused_row = dict(self.token_row)
@@ -217,8 +217,8 @@ class TestLogout(BaseTestCase):
         self.settings = _settings()
 
     @patch("api.auth.get_settings")
-    @patch("services.auth_sessions.get_refresh_token_for_update")
-    @patch("services.auth_sessions.revoke_refresh_family", new_callable=AsyncMock)
+    @patch("services.auth.sessions.get_refresh_token_for_update")
+    @patch("services.auth.sessions.revoke_refresh_family", new_callable=AsyncMock)
     def test_logout_with_valid_cookie(self, mock_revoke, mock_row, mock_settings):
         mock_settings.return_value = self.settings
         mock_row.return_value = {"family_id": 88}
@@ -251,8 +251,8 @@ class TestActivation(BaseTestCase):
             self.run_async(activate_account(payload, request=make_request(), conn=self.conn))
         self.assertEqual(ctx.exception.status_code, 422)
 
-    @patch("services.account_activation.get_user_by_activation_hash")
-    @patch("services.account_activation.activate_user", new_callable=AsyncMock)
+    @patch("services.auth.activation.get_user_by_activation_hash")
+    @patch("services.auth.activation.activate_user", new_callable=AsyncMock)
     def test_activate_success(self, mock_activate, mock_user):
         mock_user.return_value = self.user_data
 
@@ -263,7 +263,7 @@ class TestActivation(BaseTestCase):
         self.assertIn("berhasil diaktifkan", res["message"])
         self.assertTrue(mock_activate.called)
 
-    @patch("services.account_activation.get_user_by_activation_hash")
+    @patch("services.auth.activation.get_user_by_activation_hash")
     def test_activate_token_not_found_or_already_used(self, mock_user):
         mock_user.return_value = None
 
@@ -273,7 +273,7 @@ class TestActivation(BaseTestCase):
         self.assertEqual(ctx.exception.status_code, 400)
         self.assertIn("tidak valid atau sudah dipakai", ctx.exception.detail)
 
-    @patch("services.account_activation.get_user_by_activation_hash")
+    @patch("services.auth.activation.get_user_by_activation_hash")
     def test_activate_expired_token(self, mock_user):
         expired = dict(self.user_data)
         expired["activation_token_expires_at"] = datetime.now(timezone.utc) - timedelta(hours=1)
@@ -292,9 +292,9 @@ class TestAdminUsers(BaseTestCase):
         self.admin = {"id": 1, "name": "Admin", "role": "admin"}
         self.settings = _settings()
 
-    @patch("services.admin_users.insert_profile", new_callable=AsyncMock)
+    @patch("services.admin.users.insert_profile", new_callable=AsyncMock)
     @patch("api.admin.get_settings")
-    @patch("services.admin_users.create_user_with_activation", new_callable=AsyncMock)
+    @patch("services.admin.users.create_user_with_activation", new_callable=AsyncMock)
     def test_admin_create_user_success(self, mock_create, mock_settings, _mock_profile):
         mock_settings.return_value = self.settings
         mock_create.return_value = {"id": 20, "name": "Mhs Baru", "email": "mhs@safesesi.ac.id", "role": "student"}
@@ -307,7 +307,7 @@ class TestAdminUsers(BaseTestCase):
         self.assertEqual(res["user"]["email"], "mhs@safesesi.ac.id")
 
     @patch("api.admin.get_settings")
-    @patch("services.admin_users.create_user_with_activation", new_callable=AsyncMock)
+    @patch("services.admin.users.create_user_with_activation", new_callable=AsyncMock)
     def test_admin_create_user_duplicate_email(self, mock_create, mock_settings):
         mock_settings.return_value = self.settings
         mock_create.side_effect = asyncpg.UniqueViolationError()
@@ -370,7 +370,7 @@ class TestChangePassword(BaseTestCase):
         }
         for name, mock in patches.items():
             self.calls.attach_mock(mock, name)
-            p = patch(f"services.auth_sessions.{name}", mock)
+            p = patch(f"services.auth.sessions.{name}", mock)
             p.start()
             self.addCleanup(p.stop)
         p = patch("api.auth.get_settings", return_value=self.settings)
@@ -424,8 +424,8 @@ class TestChangePassword(BaseTestCase):
             "revoked_at": datetime.now(timezone.utc), "replaced_by": None, "name": "Rani",
             "email": "rani@safesesi.ac.id", "role": "student", "activated_at": datetime.now(timezone.utc), "deleted_at": None,
         }
-        with patch("services.auth_sessions.get_refresh_token_for_update", AsyncMock(return_value=row)), patch(
-            "services.auth_sessions.revoke_refresh_family", AsyncMock()
+        with patch("services.auth.sessions.get_refresh_token_for_update", AsyncMock(return_value=row)), patch(
+            "services.auth.sessions.revoke_refresh_family", AsyncMock()
         ):
             res = self.run_async(refresh_session(Response(), request=make_request(), conn=self.conn, refresh_cookie=raw))
         self.assertEqual(res.status_code, 401)

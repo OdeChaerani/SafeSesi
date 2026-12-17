@@ -18,12 +18,12 @@ class TestSessions(BaseTestCase):
         self.mock_conn = self.create_mock_connection()
         self.snapshot = self.get_sample_snapshot()
 
-    @patch("services.session_start.get_scenario_by_id")
-    @patch("services.session_start.build_scenario_snapshot")
-    @patch("services.session_start.create_session")
-    @patch("services.session_start.create_session_topics_from_snapshot")
-    @patch("services.session_start.save_client_state")
-    @patch("services.session_start.save_topic_note")
+    @patch("services.sessions.start.get_scenario_by_id")
+    @patch("services.sessions.start.build_scenario_snapshot")
+    @patch("services.sessions.start.create_session")
+    @patch("services.sessions.start.create_session_topics_from_snapshot")
+    @patch("services.sessions.start.save_client_state")
+    @patch("services.sessions.start.save_topic_note")
     def test_create_session_success(
         self,
         mock_save_note,
@@ -73,7 +73,7 @@ class TestSessions(BaseTestCase):
         )
         self.assertEqual(mock_save_note.call_count, 2)
 
-    @patch("services.session_start.get_scenario_by_id")
+    @patch("services.sessions.start.get_scenario_by_id")
     def test_create_session_catalog_access_denied(self, mock_get_scen):
         """Memastikan latihan mandiri ditolak jika skenario bukan berstatus katalog umum."""
         mock_get_scen.return_value = {
@@ -94,14 +94,14 @@ class TestSessions(BaseTestCase):
         self.assertEqual(ctx.exception.status_code, 403)
         self.assertIn("katalog", ctx.exception.message)
 
-    @patch("services.session_start.get_scenario_by_id")
-    @patch("services.session_start.get_session_by_id")
-    @patch("services.session_start.build_scenario_snapshot")
-    @patch("services.session_start.create_session")
-    @patch("services.session_start.create_session_topics_from_snapshot")
-    @patch("services.session_start.get_latest_client_state")
-    @patch("services.session_start.save_client_state")
-    @patch("services.session_start.copy_topic_notes_from_parent")
+    @patch("services.sessions.start.get_scenario_by_id")
+    @patch("services.sessions.start.get_session_by_id")
+    @patch("services.sessions.start.build_scenario_snapshot")
+    @patch("services.sessions.start.create_session")
+    @patch("services.sessions.start.create_session_topics_from_snapshot")
+    @patch("services.sessions.start.get_latest_client_state")
+    @patch("services.sessions.start.save_client_state")
+    @patch("services.sessions.start.copy_topic_notes_from_parent")
     def test_create_session_continue_mode_inheritance(
         self,
         mock_copy_notes,
@@ -171,8 +171,8 @@ class TestSessions(BaseTestCase):
         mock_copy_notes.assert_called_once_with(self.mock_conn, 101, 102)
 
     @patch("api.sessions.get_session_by_id")
-    @patch("services.session_views.get_session_turns")
-    @patch("services.session_views.get_latest_topic_notes")
+    @patch("services.sessions.views.get_session_turns")
+    @patch("services.sessions.views.get_latest_topic_notes")
     def test_get_session_detail_success(
         self, mock_get_notes, mock_get_turns, mock_get_sess
     ):
@@ -198,8 +198,8 @@ class TestSessions(BaseTestCase):
         self.assertEqual(detail["scenario"]["client_name"], "Nadia Maharani")
         mock_get_notes.assert_not_called()
 
-    @patch("services.session_turns.get_session_by_id")
-    @patch("services.session_turns.end_session")
+    @patch("services.sessions.turns.get_session_by_id")
+    @patch("services.sessions.turns.end_session")
     def test_end_session_success(self, mock_end_sess, mock_get_sess):
         """Memastikan pengakhiran sesi mengupdate status menjadi completed dan menghitung durasi."""
         mock_sess = self.get_sample_session(

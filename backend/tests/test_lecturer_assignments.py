@@ -5,13 +5,13 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import asyncpg
-from fastapi import HTTPException
+from core.errors import FieldError
 from pydantic import ValidationError
 
-from api.lecturer_assignments import assign, change_due, give_override, overrides, revoke_override, unassign
-from repositories.lecturer_assignments import DELETE_SQL, INSERT_SQL, UPDATE_SQL
-from repositories.overrides import DELETE_SQL as OVERRIDE_DELETE_SQL, UPSERT_SQL as OVERRIDE_UPSERT_SQL
-from schemas.lecturer_assignment import AssignmentInput, DueInput, OverrideInput
+from api.lecturer import assign, change_due, give_override, overrides, revoke_override, unassign
+from repositories.lecturer.assignments import DELETE_SQL, INSERT_SQL, UPDATE_SQL
+from repositories.lecturer.overrides import DELETE_SQL as OVERRIDE_DELETE_SQL, UPSERT_SQL as OVERRIDE_UPSERT_SQL
+from schemas.lecturer.assignment import AssignmentInput, DueInput, OverrideInput
 from tests.base import BaseTestCase
 
 LECTURER = {"id": 5, "role": "lecturer", "name": "D"}
@@ -22,12 +22,12 @@ RULES = {"max_attempts": 1, "required_sessions": 1}
 
 class AssignmentTest(BaseTestCase):
     def call(self, endpoint, conn, *args, managed=True):
-        with patch("api.lecturer_assignments.get_class", AsyncMock(return_value={"id": 1})), \
-             patch("api.lecturer_assignments.get_managed_class", AsyncMock(return_value={"id": 1} if managed else None)):
+        with patch("services.lecturer.classes.get_class", AsyncMock(return_value={"id": 1})), \
+             patch("services.lecturer.classes.get_managed_class", AsyncMock(return_value={"id": 1} if managed else None)):
             try:
                 self.run_async(endpoint(1, *args, user=LECTURER, conn=conn))
                 return 204
-            except HTTPException as exc:
+            except FieldError as exc:
                 return exc.status_code
 
     def written(self, conn):
@@ -146,8 +146,8 @@ class OverrideTest(BaseTestCase):
         self.assertEqual(self.call(revoke_override, conn, 3, 77, managed=False), 403)
         self.assertIn("DELETE", OVERRIDE_DELETE_SQL)
         conn.fetch.return_value = [{"student_id": 77, "due_at": None, "max_attempts": 2, "reason": None, "updated_at": FUTURE}]
-        with patch("api.lecturer_assignments.get_class", AsyncMock(return_value={"id": 1})), \
-             patch("api.lecturer_assignments.get_managed_class", AsyncMock(return_value={"id": 1})):
+        with patch("services.lecturer.classes.get_class", AsyncMock(return_value={"id": 1})), \
+             patch("services.lecturer.classes.get_managed_class", AsyncMock(return_value={"id": 1})):
             result = self.run_async(overrides(1, 3, user=LECTURER, conn=conn))
         self.assertEqual(result[0]["student_id"], 77)
         self.assertEqual(conn.fetch.call_args.args[1:], (1, 3))

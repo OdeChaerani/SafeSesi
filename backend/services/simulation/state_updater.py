@@ -20,7 +20,7 @@ from schemas.client_state import (
 )
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
 from services.simulation.disclosure import resolve_disclosure
-from services.simulation.topic_visibility import visible_topic_notes
+from services.simulation.disclosure import visible_topic_notes
 
 logger = logging.getLogger("safesesi.simulation.state")
 

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-from api.evaluations import build_input
+from services.evaluation.service import build_input
 from prompts.prompt_evaluation import behavior_coding_prompts, global_scoring_prompts, turn_labels
 from repositories.evaluations import save_evaluation_results
 from schemas.evaluation import (

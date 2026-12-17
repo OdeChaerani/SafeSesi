@@ -166,11 +166,11 @@ class TestEndedSessionMessages(BaseTestCase):
 class TestSendTurnIdleRules(BaseTestCase):
     def send(self, session, *, current=None):
         user = self.get_sample_user(user_id=10, role="student")
-        with patch("services.session_turns.get_session_by_id", AsyncMock(side_effect=[session, current or session])), \
-             patch("services.session_turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})), \
-             patch("services.session_turns.process_turn", new_callable=AsyncMock) as process, \
-             patch("services.session_turns.close_idle_locked", AsyncMock()) as close, \
-             patch("services.session_turns.acquire_turn_lock", new_callable=AsyncMock) as lock:
+        with patch("services.sessions.turns.get_session_by_id", AsyncMock(side_effect=[session, current or session])), \
+             patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})), \
+             patch("services.sessions.turns.process_turn", new_callable=AsyncMock) as process, \
+             patch("services.sessions.turns.close_idle_locked", AsyncMock()) as close, \
+             patch("services.sessions.turns.acquire_turn_lock", new_callable=AsyncMock) as lock:
             try:
                 self.run_async(send_counselor_turn(5, CreateTurnRequest(content="Halo"), user, self.create_mock_connection()))
                 return None, process, close, lock
@@ -186,10 +186,10 @@ class TestSendTurnIdleRules(BaseTestCase):
     def test_response_carries_the_server_clock_for_frontend_sync(self):
         user = self.get_sample_user(user_id=10, role="student")
         reply = TurnResponse(turn_no=2, content="Iya.")
-        with patch("services.session_turns.get_session_by_id", AsyncMock(return_value=running(10))), \
-             patch("services.session_turns.get_timeline", AsyncMock(return_value={"end_ms": 7_000, "wall_ms": 9_000})), \
-             patch("services.session_turns.process_turn", AsyncMock(return_value=reply)), \
-             patch("services.session_turns.acquire_turn_lock", new_callable=AsyncMock):
+        with patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=running(10))), \
+             patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 7_000, "wall_ms": 9_000})), \
+             patch("services.sessions.turns.process_turn", AsyncMock(return_value=reply)), \
+             patch("services.sessions.turns.acquire_turn_lock", new_callable=AsyncMock):
             res = self.run_async(send_counselor_turn(5, CreateTurnRequest(content="Halo", start_ms=7_000, sent_ms=8_000), user,
                                                      self.create_mock_connection()))
         self.assertEqual((res.elapsed_ms, res.end_ms), (9_000, 7_000))
@@ -237,9 +237,9 @@ class TestOtherEndpointsApplyTheCheck(BaseTestCase):
         self.assertEqual(ctx.exception.status_code, 409)
 
     def test_end_after_idle_close_returns_the_idle_result(self):
-        with patch("services.session_turns.get_session_by_id", AsyncMock(return_value=running(LIMIT_S + 60))), \
-             patch("services.session_turns.ensure_session_live", AsyncMock(return_value=ended("idle", duration_seconds=240))), \
-             patch("services.session_turns.end_session", AsyncMock()) as end:
+        with patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=running(LIMIT_S + 60))), \
+             patch("services.sessions.turns.ensure_session_live", AsyncMock(return_value=ended("idle", duration_seconds=240))), \
+             patch("services.sessions.turns.end_session", AsyncMock()) as end:
             res = self.run_async(end_active_session(5, self.user, self.conn))
         end.assert_not_awaited()
         self.assertEqual((res["end_reason"], res["duration_seconds"]), ("idle", 240))
@@ -249,7 +249,7 @@ class TestOtherEndpointsApplyTheCheck(BaseTestCase):
                    "idle_seconds": 99, "elapsed_ms": 123_000}
         with patch("api.sessions.get_session_by_id", AsyncMock(return_value=running(LIMIT_S + 60))), \
              patch("api.sessions.ensure_session_live", AsyncMock(return_value=session)), \
-             patch("services.session_views.get_session_turns", AsyncMock(return_value=[])):
+             patch("services.sessions.views.get_session_turns", AsyncMock(return_value=[])):
             res = self.run_async(get_session_detail(5, self.user, self.conn))
         self.assertEqual((res["end_reason"], res["elapsed_ms"], res["idle_limit_minutes"]), ("idle", 123_000, 5))
         self.assertEqual(res["idle_seconds"], 99)  # untuk peringatan sebelum sesi ditutup
@@ -259,7 +259,7 @@ class TestOtherEndpointsApplyTheCheck(BaseTestCase):
         self.conn.fetchval.return_value = False
         with patch("api.evaluations.get_session_by_id", AsyncMock(return_value=ended("idle"))), \
              patch("api.evaluations.ensure_session_live", AsyncMock(return_value=ended("idle"))):
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises((HTTPException, FieldError)) as ctx:
                 self.run_async(start_evaluation(5, request, MagicMock(), self.conn, self.user))
         self.assertEqual(ctx.exception.status_code, 400)
         self.assertIn("tidak memiliki percakapan", ctx.exception.detail)

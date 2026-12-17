@@ -24,7 +24,7 @@ class TestTurns(BaseTestCase):
         self.mock_user = self.get_sample_user(user_id=10, role="student")
         self.mock_conn = self.create_mock_connection()
         self.mock_session = self.get_sample_session(session_id=100, student_id=10)
-        timeline = patch("services.session_turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9}))
+        timeline = patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9}))
         timeline.start()
         self.addCleanup(timeline.stop)
 
