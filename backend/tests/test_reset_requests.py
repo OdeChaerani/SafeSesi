@@ -33,8 +33,8 @@ class TestForgotPassword(BaseTestCase):
         self.open = AsyncMock()
         for p in (
             patch("api.auth.get_settings", return_value=_settings(RATE_LIMIT_ENABLED=True)),
-            patch("api.auth.find_requestable_user", self.find),
-            patch("api.auth.open_request", self.open),
+            patch("services.account_activation.find_requestable_user", self.find),
+            patch("services.account_activation.open_request", self.open),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -61,9 +61,9 @@ class TestForgotPassword(BaseTestCase):
         deliver = AsyncMock(return_value=[sent])
         for p in (
             patch("api.auth.get_settings", return_value=settings),
-            patch("api.auth.issue_reset_token", issue),
-            patch("api.auth.mail.deliver", deliver),
-            patch("api.auth._FORGOT_MIN_S", 0),
+            patch("services.account_activation.issue_reset_token", issue),
+            patch("services.account_activation.mail.deliver", deliver),
+            patch("services.account_activation._FORGOT_MIN_S", 0),
         ):
             p.start()
             self.addCleanup(p.stop)

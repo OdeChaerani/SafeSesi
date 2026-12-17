@@ -17,6 +17,10 @@ class FieldError(SafeSesiError):
         super().__init__(message, status_code)
         self.field = field
 
+    @property
+    def detail(self) -> str:
+        return self.message  # sama dengan HTTPException.detail, agar penanganan galat bisa seragam
+
 
 class NotFoundError(SafeSesiError):
     def __init__(self, message: str = "Resource not found"):

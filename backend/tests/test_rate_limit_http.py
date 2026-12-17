@@ -42,7 +42,7 @@ class TestRateLimitHttp(BaseTestCase):
             return USER if email.strip().lower() == USER["email"] else None
 
         for p in (
-            patch("api.auth.get_user_for_login", side_effect=find_user),
+            patch("services.auth_sessions.get_user_for_login", side_effect=find_user),
             patch.dict(rate_limit.RULES, {"login_pair": (3, 60)}),
         ):
             p.start()

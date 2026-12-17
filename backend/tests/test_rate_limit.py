@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from unittest.mock import patch
 
 from fastapi import HTTPException, Response
+from core.errors import FieldError
 
 from api.auth import activate_account, login, refresh_session
 from core import rate_limit
@@ -51,11 +52,11 @@ class TestRateLimit(BaseTestCase):
             p = patch(target, return_value=self.settings)
             p.start()
             self.addCleanup(p.stop)
-        p = patch("api.auth.get_user_for_login", side_effect=self._find_user)
+        p = patch("services.auth_sessions.get_user_for_login", side_effect=self._find_user)
         p.start()
         self.addCleanup(p.stop)
         for name in ("insert_refresh_token",):
-            p = patch(f"api.auth.{name}")
+            p = patch(f"services.auth_sessions.{name}")
             p.start()
             self.addCleanup(p.stop)
 
@@ -68,7 +69,7 @@ class TestRateLimit(BaseTestCase):
         )
 
     def _expect(self, status, **kw):
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             self._login(**kw)
         self.assertEqual(ctx.exception.status_code, status)
         return ctx.exception
@@ -139,10 +140,10 @@ class TestRateLimit(BaseTestCase):
     def test_activate_limited_per_ip(self):
         payload = ActivateRequest(token=new_opaque_token(), password="x")  # ditolak aturan password (422)
         for _ in range(2):
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises((HTTPException, FieldError)) as ctx:
                 self.run_async(activate_account(payload, request=make_request(), conn=self.conn))
             self.assertEqual(ctx.exception.status_code, 422)
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             self.run_async(activate_account(payload, request=make_request(), conn=self.conn))
         self.assertEqual(ctx.exception.status_code, 429)
         self.assertIn("Retry-After", ctx.exception.headers)
@@ -152,13 +153,13 @@ class TestRateLimit(BaseTestCase):
             return self.run_async(refresh_session(Response(), request=make_request(ip), conn=self.conn, refresh_cookie=None))
 
         for _ in range(2):
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises((HTTPException, FieldError)) as ctx:
                 call()
             self.assertEqual(ctx.exception.status_code, 401)
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             call()
         self.assertEqual(ctx.exception.status_code, 429)
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             call("10.0.0.2")
         self.assertEqual(ctx.exception.status_code, 401)
 
