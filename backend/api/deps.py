@@ -11,9 +11,12 @@ from __future__ import annotations
 from typing import Any, AsyncGenerator, Awaitable, Callable
 
 import asyncpg
-from fastapi import Depends, Header, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 
 from core.config import get_settings
+from core.errors import FieldError
 from core.security import decode_access_token
 from repositories.evaluations import lecturer_manages_session
 from repositories.users import get_user_by_id
@@ -33,6 +36,24 @@ async def get_db(request: Request) -> AsyncGenerator[asyncpg.Connection, None]:
         )
     async with pool.acquire() as connection:
         yield connection
+
+
+class FieldErrorRoute(APIRoute):
+    """Rute yang mengubah FieldError dari service jadi respons. Tanpa `field` berbentuk HTTPException biasa;
+    dengan `field` isiannya ikut dikirim agar formulir bisa menandai kolom yang salah."""
+
+    def get_route_handler(self) -> Callable[[Request], Awaitable[Response]]:
+        handler = super().get_route_handler()
+
+        async def wrapped(request: Request) -> Response:
+            try:
+                return await handler(request)
+            except FieldError as exc:
+                if exc.field is None:
+                    raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+                return JSONResponse(status_code=exc.status_code, content={"detail": exc.message, "field": exc.field})
+
+        return wrapped
 
 
 def _unauthorized(detail: str = "Silakan masuk terlebih dahulu.") -> HTTPException:

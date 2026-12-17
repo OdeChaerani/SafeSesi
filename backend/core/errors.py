@@ -10,6 +10,14 @@ class SafeSesiError(Exception):
         self.status_code = status_code
 
 
+class FieldError(SafeSesiError):
+    """Galat permintaan dengan kode status bebas; `field` (bila ada) menunjuk isian formulir yang bermasalah."""
+
+    def __init__(self, message: str, status_code: int = 400, field: str | None = None):
+        super().__init__(message, status_code)
+        self.field = field
+
+
 class NotFoundError(SafeSesiError):
     def __init__(self, message: str = "Resource not found"):
         super().__init__(message, status_code=404)
