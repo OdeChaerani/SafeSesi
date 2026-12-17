@@ -57,8 +57,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 asyncpg.create_pool(
                     dsn=settings.DATABASE_URL,
                     statement_cache_size=0,
-                    min_size=1,
-                    max_size=10,
+                    min_size=3,  # koneksi hangat: membuka koneksi baru ke DB remote memakan beberapa RTT
+                    max_size=20,  # satu giliran memegang 2 koneksi (request + lock), lihat turn_lock.py
                 ),
                 timeout=3.0,
             )
@@ -117,7 +117,7 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException) -> J
 async def safesesi_error_handler(request: Request, exc: SafeSesiError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.message},
+        content={"detail": exc.message, **({"field": exc.field} if getattr(exc, "field", None) else {})},
     )
 
 
