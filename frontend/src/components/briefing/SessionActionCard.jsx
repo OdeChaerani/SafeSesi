@@ -153,7 +153,7 @@ export default function SessionActionCard({
   const exhausted = rules !== null && rules !== undefined && rules.used >= rules.max
 
   return (
-    <Panel as="section" round="2xl" aria-labelledby="mulai-latihan" className="ss-fade-up p-5 flex flex-col gap-3">
+    <Panel as="section" round="2xl" aria-labelledby="mulai-latihan" className="ss-fade-up p-5 flex flex-col gap-3 lg:flex-1">
       <h2 id="mulai-latihan" className="text-lg font-bold font-display text-ink">Mulai latihan</h2>
 
       {activeSessionId && (
@@ -195,9 +195,11 @@ export default function SessionActionCard({
 
       <PrivacyNote isClass={Boolean(className)} idleMinutes={idleMinutes} />
 
-      <Button size="sm" iconRight="play_arrow" loading={isStarting} disabled={startBlocked} onClick={onStart} className="hidden lg:inline-flex w-full min-h-11">
-        {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
-      </Button>
+      <div className="hidden lg:block mt-auto">
+        <Button size="sm" iconRight="play_arrow" loading={isStarting} disabled={startBlocked} onClick={onStart} className="w-full min-h-11">
+          {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
+        </Button>
+      </div>
     </Panel>
   )
 }

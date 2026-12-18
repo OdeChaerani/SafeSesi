@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Euler, Quaternion } from 'three'
+import { Euler, Quaternion, Vector3 } from 'three'
 import { useAnimations, useGLTF } from '@react-three/drei'
 
 // Avatar Ready Player Me: tidak punya tulang rahang, tapi punya morph target jawOpen dan viseme_*.
@@ -165,7 +165,11 @@ function compressVolume(rawLevel) {
   return (x * (1 + k)) / (1 + k * x)
 }
 
-function Avatar({ url, getSpeech, getExpression, expression }) {
+const headPos = new Vector3()
+const HEAD_SIDE = 0.12 // meter di kanan tulang kepala (lebar kepala + jarak)
+const HEAD_UP = 0.165 // meter di atas tulang kepala: sekitar dahi
+
+function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
   const group = useRef()
   const { scene } = useGLTF(url)
   const { animations: baseClips } = useGLTF(ANIMATIONS_URL)
@@ -197,6 +201,8 @@ function Avatar({ url, getSpeech, getExpression, expression }) {
   const face = useRef(Object.fromEntries(FACE_MORPHS.map((n) => [n, 0])))
   const pose = useRef('Idle') // animasi tubuh yang sedang jalan: Idle, atau Talking_* saat klien bicara
 
+  const headTick = useRef(0)
+  const headSent = useRef(null)
   const bones = useRef({})
   const eyes = useRef([])
   const mirrorPairs = useRef([]) // [tulang kiri, tulang kanan]
@@ -372,12 +378,23 @@ function Avatar({ url, getSpeech, getExpression, expression }) {
       }
     }
     BLINK_TARGETS.forEach((n) => setMorph(meshes, n, closed))
+
+    // Laporkan letak sisi kepala di layar (persen kanvas) agar gelembung ucapan bisa ditaruh di sampingnya.
+    if (onHeadScreen && head.current && ++headTick.current % 30 === 1) {
+      head.current.getWorldPosition(headPos)
+      headPos.x += HEAD_SIDE
+      headPos.y += HEAD_UP
+      headPos.project(state.camera)
+      const x = Math.round(((headPos.x + 1) / 2) * 1000) / 10
+      const y = Math.round(((1 - headPos.y) / 2) * 1000) / 10
+      if (x !== headSent.current?.x || y !== headSent.current?.y) onHeadScreen((headSent.current = { x, y }))
+    }
   })
 
   return <primitive ref={group} object={scene} position={[0, -1.52, 0]} />
 }
 
-export default function ClientAvatar({ url, getSpeech, getExpression, expression = 'neutral' }) {
+export default function ClientAvatar({ url, getSpeech, getExpression, expression = 'neutral', onHeadScreen }) {
   return (
     // Kamera dekat & sejajar mata: klien terlihat dari dada ke atas, seperti duduk di seberang meja.
     // Latar transparan; ruangan dan meja berupa gambar di VirtualClientStage.
@@ -386,7 +403,7 @@ export default function ClientAvatar({ url, getSpeech, getExpression, expression
       <directionalLight position={[-1.5, 1.8, 2]} intensity={1.5} color="#fff4e2" />
       <directionalLight position={[2, 1, -1]} intensity={0.4} color="#f5b51b" />
       <Suspense fallback={null}>
-        <Avatar url={url} getSpeech={getSpeech} getExpression={getExpression} expression={expression} />
+        <Avatar url={url} getSpeech={getSpeech} getExpression={getExpression} expression={expression} onHeadScreen={onHeadScreen} />
       </Suspense>
     </Canvas>
   )

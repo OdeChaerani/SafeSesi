@@ -67,7 +67,6 @@ export function activityStudents(students, scenario, sessions) {
       reviewerCount: reviewers,
       average: reviewers ? Math.round((weighted / reviewers) * 10) / 10 : null,
       needsReview: own.length > 0 && !own.some((item) => item.reviewed_by_me),
-      evaluationPending: own.some((item) => item.evaluation_status !== 'completed'),
     }
   }
   const members = new Set(students.map((s) => s.user_id))
@@ -89,29 +88,13 @@ export function gradingSummary(entries) {
   return { graded: scores.length, total: withSessions.length, average: mean(scores) }
 }
 
-/** filter: '' | status progres | 'pending' (perlu tinjauan) | 'incomplete' (evaluasi belum selesai). */
+/** filter: '' | status progres | 'pending' (perlu tinjauan). */
 export function filterActivityStudents(entries, search, filter) {
   const needle = search.trim().toLowerCase()
   return entries.filter((entry) => {
     if (needle && !`${entry.name} ${entry.npm ?? ''}`.toLowerCase().includes(needle)) return false
     if (!filter) return true
     if (filter === 'pending') return entry.needsReview
-    if (filter === 'incomplete') return entry.evaluationPending
     return entry.status === filter
   })
-}
-
-/**
- * Alasan seorang mahasiswa layak diberi pengaturan khusus, kosong bila tidak ada. Tombolnya hanya muncul bila
- * ada alasan (atau pengaturan khusus sudah ada, agar bisa diubah atau dicabut): tenggat yang berlaku untuknya
- * sudah lewat, atau seluruh percobaan yang diizinkan sudah terpakai.
- */
-export function overrideReasons(entry, scenario, override, now = Date.now()) {
-  if (entry.leftClass) return []
-  const reasons = []
-  const due = override?.due_at ?? scenario.due_at
-  if (due && new Date(due).getTime() < now) reasons.push('Tenggat sudah lewat')
-  const limit = override?.max_attempts ?? scenario.max_attempts
-  if (entry.attempts.length >= limit) reasons.push(`Percobaan habis (${entry.attempts.length} dari ${limit})`)
-  return reasons
 }

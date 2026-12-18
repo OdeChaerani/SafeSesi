@@ -3,18 +3,22 @@
 ## Peta folder
 
 Satu permintaan mengalir: `api` (terima dan cek hak akses) → `services` (aturan dan logika) → `repositories`
-(query SQL). Satu fitur biasanya punya file bernama mirip di `api`, `repositories`, dan `schemas`.
+(query SQL). Router di `api/` dibuat setipis mungkin: tiap endpoint memeriksa akses lalu memanggil satu fungsi
+di `services/`. Galat aturan dilempar service sebagai `FieldError` (`core/errors.py`) dan diubah jadi respons
+oleh `FieldErrorRoute` (`api/deps.py`). Router dipecah per domain, bukan per peran; hak akses per endpoint
+lewat `require_role`.
 
 | Folder | Isi |
 |---|---|
 | `main.py` | Titik masuk FastAPI: pool database, middleware, memasang semua router. `hf_app.py` membungkusnya untuk Hugging Face. |
-| `api/` | Endpoint HTTP per fitur (auth, admin, sesi simulasi, evaluasi, dosen, ...). `deps.py` berisi login dan cek peran. |
-| `schemas/` | Bentuk data masuk dan keluar API (Pydantic), satu file per fitur. |
-| `repositories/` | Semua query SQL (asyncpg), satu file per tabel atau fitur. Tidak ada aturan bisnis di sini. |
+| `api/` | Endpoint HTTP per domain: `auth`, `admin` (akun dan foto), `classes` (kelas mahasiswa dan admin), `lecturer` (ringkasan, penugasan, skenario dosen), `reviews`, `sessions`, `evaluations`, `speech`, `face`, `photos`, `scenarios`, `system`. `deps.py` berisi login, cek peran, dan aturan akses sesi. |
+| `schemas/` | Bentuk data masuk dan keluar API (Pydantic), satu file per fitur; area dosen ada di `schemas/lecturer/`. |
+| `repositories/` | Semua query SQL (asyncpg), satu file per tabel atau fitur; query area dosen ada di `repositories/lecturer/`. Tidak ada aturan bisnis di sini. |
+| `services/sessions/`, `services/lecturer/`, `services/auth/`, `services/admin/` | Aturan per domain di luar simulasi: sesi (`start`, `turns`, `views`, `access`), dosen (`classes`, `scenarios`, `reviews`), auth (`sessions`, `activation`), admin (`users`, `photos`). `services/classes.py` untuk kelas. |
 | `services/simulation/` | Satu giliran simulasi: Peran A (state klien), B (ucapan klien), C (catatan topik), aturan disclosure, kunci giliran. `orchestrator.py` menyusun urutannya. |
-| `services/evaluation/` | Evaluasi MITI: pengodean, aturan penghitungan, ringkasan. |
+| `services/evaluation/` | Evaluasi MITI: pengodean, aturan penghitungan, ringkasan, dan `service.py` (menjalankan evaluasi di background dan menyusun laporannya). |
 | `services/llm/` | Klien Gemini dan konfigurasi model per peran. |
-| `services/speech/`, `services/observations/` | Suara (STT, TTS) dan pengamatan wajah/suara. |
+| `services/speech/`, `services/observations/` | Suara (STT, TTS, dan `service.py` untuk alur transkripsi dan audio klien) dan pengamatan wajah/suara. |
 | `services/mail.py`, `services/storage.py` | Email (Brevo atau SMTP) dan penyimpanan foto. |
 | `prompts/` | Teks prompt per peran dan untuk evaluator (`prompts/miti/` berisi definisi MITI yang dikurasi). |
 | `core/` | Konfigurasi, keamanan (kata sandi, token), pembatasan percobaan, kelas galat. |

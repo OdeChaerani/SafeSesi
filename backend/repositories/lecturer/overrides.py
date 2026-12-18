@@ -20,6 +20,15 @@ UPSERT_SQL = """
     ON CONFLICT (class_id, scenario_id, student_id)
     DO UPDATE SET due_at = EXCLUDED.due_at, max_attempts = EXCLUDED.max_attempts, reason = EXCLUDED.reason
 """
+ACTIVE_STUDENTS_SQL = """
+    SELECT cm.user_id FROM class_members cm
+    JOIN users u ON u.id = cm.user_id AND u.role = 'student' AND u.deleted_at IS NULL
+    WHERE cm.class_id = $1 AND cm.user_id = ANY($2::bigint[]) AND cm.deleted_at IS NULL
+"""
+LOCK_MANY_SQL = """
+    SELECT student_id, due_at FROM class_scenario_overrides
+    WHERE class_id = $1 AND scenario_id = $2 AND student_id = ANY($3::bigint[]) FOR UPDATE
+"""
 DELETE_SQL = """
     DELETE FROM class_scenario_overrides WHERE class_id = $1 AND scenario_id = $2 AND student_id = $3 RETURNING id
 """
@@ -41,6 +50,21 @@ async def lock_override(conn: asyncpg.Connection, class_id: int, scenario_id: in
 
 async def is_active_student(conn: asyncpg.Connection, class_id: int, student_id: int) -> bool:
     return await conn.fetchval(MEMBER_SQL, class_id, student_id) is not None
+
+
+async def active_student_ids(conn: asyncpg.Connection, class_id: int, student_ids: list[int]) -> set[int]:
+    return {r["user_id"] for r in await conn.fetch(ACTIVE_STUDENTS_SQL, class_id, student_ids)}
+
+
+async def lock_overrides(conn: asyncpg.Connection, class_id: int, scenario_id: int, student_ids: list[int]) -> dict[int, datetime | None]:
+    return {r["student_id"]: r["due_at"] for r in await conn.fetch(LOCK_MANY_SQL, class_id, scenario_id, student_ids)}
+
+
+async def save_overrides(
+    conn: asyncpg.Connection, class_id: int, scenario_id: int, student_ids: list[int],
+    due_at: datetime | None, max_attempts: int | None, reason: str | None, lecturer_id: int,
+) -> None:
+    await conn.executemany(UPSERT_SQL, [(class_id, scenario_id, sid, due_at, max_attempts, reason, lecturer_id) for sid in student_ids])
 
 
 async def save_override(

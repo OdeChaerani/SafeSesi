@@ -8,7 +8,7 @@ from typing import Any
 
 import asyncpg
 
-from schemas.lecturer_scenario import ScenarioInput
+from schemas.lecturer.scenario import ScenarioInput
 
 # Kelas aktif yang memakai skenario sc.
 _CLASS_COUNT = """(SELECT count(*) FROM class_scenarios cs JOIN classes cl ON cl.id = cs.class_id AND cl.deleted_at IS NULL

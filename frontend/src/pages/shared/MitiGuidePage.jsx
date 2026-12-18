@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MITI_MANUAL_URL } from '../../config'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import PageHeader from '../../components/ui/PageHeader'
@@ -123,8 +124,7 @@ function RingkasanTab({ onJump }) {
             <div>
               <h2 className="text-base font-bold font-display text-ink">Apa yang dinilai di SafeSesi?</h2>
               <p className="text-xs text-slate-700 mt-0.5 leading-relaxed max-w-2xl">
-                Evaluasi otomatis SafeSesi mengacu pada <b>MITI Coding Manual 4.2.1</b> untuk memetakan perilaku konselor di tiap giliran bicara, memberi skor global 1–5, serta mengamati proses MI yang muncul selama sesi.
-              </p>
+                Evaluasi otomatis SafeSesi mengacu pada <b>MITI Coding Manual 4.2.1</b> untuk memetakan perilaku konselor di tiap giliran bicara, memberi skor global 1–5, serta mengamati proses MI yang muncul selama sesi.              </p>
             </div>
           </div>
           <Button variant="secondary" size="sm" iconRight="arrow_forward" onClick={() => onJump('kode')} className="shrink-0 self-start sm:self-center">
@@ -349,7 +349,18 @@ export default function MitiGuidePage({ isLecturer = false }) {
           title="Panduan MITI 4.2.1"
           action={
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="neutral" size="md" icon="menu_book">Acuan Evaluasi SafeSesi</Badge>
+              {/* Membuka manual resmi MITI 4.2.1 (PDF) di tab baru. */}
+              <a
+                href={MITI_MANUAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-brand-deep active:scale-95 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 outline-none"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+                Acuan Evaluasi SafeSesi
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+                <span className="sr-only">(manual MITI 4.2.1, PDF, tab baru)</span>
+              </a>
               {!isLecturer && (
                 <Button to="/latihan-mandiri" size="sm" iconRight="arrow_forward">
                   Mulai latihan

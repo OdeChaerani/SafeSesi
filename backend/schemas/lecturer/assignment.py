@@ -1,4 +1,6 @@
-"""Penugasan latihan ke kelas: pilihan skenario, tenggat, penguncian setelah tenggat, dan aturan percobaan."""
+"""Penugasan latihan ke kelas: pilihan skenario, tenggat, penguncian setelah tenggat, dan jumlah sesi per percobaan.
+
+Setiap latihan kelas satu percobaan; tambahan percobaan hanya lewat pengaturan khusus mahasiswa."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -8,13 +10,13 @@ from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_val
 
 MAX_ATTEMPTS_LIMIT = 5
 MAX_REQUIRED_SESSIONS = 5
+MAX_BULK_STUDENTS = 500
 
 
 class DueInput(BaseModel):
     due_at: AwareDatetime | None = None
     lock_after_due: bool = False
-    # Wajib diisi dosen (tanpa bawaan di API) agar mengubah tenggat tidak diam-diam mengembalikan aturan percobaan.
-    max_attempts: int = Field(ge=1, le=MAX_ATTEMPTS_LIMIT)
+    # Wajib diisi dosen (tanpa bawaan di API) agar mengubah tenggat tidak diam-diam mengembalikan aturan sesi.
     required_sessions: int = Field(ge=1, le=MAX_REQUIRED_SESSIONS)
 
     @model_validator(mode="after")
@@ -62,6 +64,17 @@ class OverrideInput(BaseModel):
         if self.due_at is None and self.max_attempts is None:
             raise ValueError("Isi tenggat khusus atau batas percobaan khusus.")
         return self
+
+
+class BulkOverrideInput(OverrideInput):
+    """Pengaturan khusus yang sama untuk beberapa mahasiswa sekaligus. Menimpa pengaturan khusus yang sudah ada."""
+
+    student_ids: list[int] = Field(min_length=1, max_length=MAX_BULK_STUDENTS)
+
+    @field_validator("student_ids")
+    @classmethod
+    def _unique_ids(cls, value: list[int]) -> list[int]:
+        return list(dict.fromkeys(value))
 
 
 class OverrideItem(BaseModel):

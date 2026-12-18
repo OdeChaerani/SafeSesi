@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from core.errors import FieldError
 import logging
 from pathlib import Path
 import tempfile
@@ -187,9 +188,9 @@ class TestSimulationPipelineTiming(BaseTestCase):
             return out
 
         with (
-            patch("api.sessions.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
-            patch("api.sessions.acquire_turn_lock", AsyncMock(return_value=fake_lock)),
+            patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
+            patch("services.sessions.turns.acquire_turn_lock", AsyncMock(return_value=fake_lock)),
             patch("services.simulation.orchestrator.spawn_background", side_effect=capture_bg),
             patch("services.simulation.orchestrator.asyncio.wait_for", side_effect=fake_wait_for),
             patch("services.simulation.orchestrator.asyncio.gather", side_effect=fake_gather),
@@ -237,8 +238,8 @@ class TestSimulationPipelineTiming(BaseTestCase):
         settings.DEBUG_INCLUDE_INTERNAL = False
 
         with (
-            patch("api.sessions.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
+            patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
             patch("services.simulation.orchestrator.get_settings", return_value=settings),
             patch("services.simulation.orchestrator.get_latest_client_state", AsyncMock(return_value=self.session["scenario_snapshot"]["initial_state"])),
             patch("services.simulation.orchestrator.get_latest_topic_notes", AsyncMock(return_value=[])),
@@ -246,7 +247,7 @@ class TestSimulationPipelineTiming(BaseTestCase):
             patch("services.simulation.orchestrator.update_client_state_llm", AsyncMock(return_value=ClientState(emotion_type="Cemas", disclosure_level="medium", ambivalence_lean="both"))),
             patch("services.simulation.orchestrator.generate_client_response_llm", AsyncMock(side_effect=LLMServiceError("down"))),
         ):
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(FieldError) as ctx:
                 self.run_async(send_counselor_turn(501, CreateTurnRequest(content="Halo"), self.user, self.conn))
             self.assertEqual(ctx.exception.status_code, 503)
 
@@ -259,10 +260,10 @@ class TestSimulationPipelineTiming(BaseTestCase):
 
     def test_lock_timeout_emits_timing_record(self):
         with (
-            patch("api.sessions.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.sessions.acquire_turn_lock", AsyncMock(side_effect=TurnLockTimeout("busy"))),
+            patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.sessions.turns.acquire_turn_lock", AsyncMock(side_effect=TurnLockTimeout("busy"))),
         ):
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(FieldError) as ctx:
                 self.run_async(send_counselor_turn(501, CreateTurnRequest(content="Halo"), self.user, self.conn))
             self.assertEqual(ctx.exception.status_code, 409)
 
@@ -291,16 +292,16 @@ class TestSpeechBreakdownTiming(BaseTestCase):
         with (
             patch("api.speech.get_session_by_id", AsyncMock(return_value=self.session)),
             patch("api.speech.get_settings", return_value=cfg),
-            patch("api.speech.transcribe", AsyncMock(return_value=transcript)),
-            patch("api.speech.asyncio.to_thread", AsyncMock(return_value={"speaking_rate": 2.0, "mean_pitch": 150.0, "mean_energy": 0.1, "usable": True, "note": None})),
+            patch("services.speech.service.transcribe", AsyncMock(return_value=transcript)),
+            patch("services.speech.service.asyncio.to_thread", AsyncMock(return_value={"speaking_rate": 2.0, "mean_pitch": 150.0, "mean_energy": 0.1, "usable": True, "note": None})),
         ):
             self.run_async(transcribe_counselor_audio(5, req, preview=False, user=self.user, conn=self.conn))
 
         with (
             patch("api.speech.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.speech.get_turn", AsyncMock(return_value={"id": 1, "turn_no": 2, "speaker": "client", "content": "Iya, Kak."})),
+            patch("services.speech.service.get_turn", AsyncMock(return_value={"id": 1, "turn_no": 2, "speaker": "client", "content": "Iya, Kak."})),
             patch("api.speech.get_settings", return_value=cfg),
-            patch("api.speech.synthesize", AsyncMock(return_value=Speech(audio=b"ID3mp3", visemes=[], char_end_ms=[]))),
+            patch("services.speech.service.synthesize", AsyncMock(return_value=Speech(audio=b"ID3mp3", visemes=[], char_end_ms=[]))),
         ):
             self.run_async(client_turn_audio(5, 2, user=self.user, conn=self.conn))
 

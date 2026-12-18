@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { ConfirmContext } from '../../hooks/useConfirm'
 import Button from './Button'
+import CloseButton from './CloseButton'
 import Modal from './Modal'
 
 /** Satu dialog konfirmasi untuk seluruh aplikasi, dipanggil lewat useConfirm(). */
@@ -30,13 +31,13 @@ export default function ConfirmProvider({ children }) {
       <div className="ss-app">
         {req && (
           <Modal labelledBy="confirm-title" onClose={() => settle(false)} closeOnBackdrop className="w-[min(24rem,calc(100vw-2rem))]">
-            <h2 id="confirm-title" className="bg-brand-line px-5 py-4 text-base font-bold font-display text-ink">{req.title}</h2>
+            <div className="flex items-center justify-between gap-3 bg-brand-line py-2 pl-5 pr-3">
+              <h2 id="confirm-title" className="text-base font-bold font-display text-ink">{req.title}</h2>
+              <CloseButton label="Batal" onClick={() => settle(false)} />
+            </div>
             <div className="flex flex-col gap-4 p-5">
-              <p className="text-sm text-slate-700">{req.message}</p>
-              <div className="flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => settle(false)} className="min-h-10">Batal</Button>
-                <Button variant={req.danger ? 'danger' : 'primary'} onClick={() => settle(true)} className="min-h-10">{req.confirmLabel ?? 'Ya'}</Button>
-              </div>
+              <div className="flex flex-col gap-2 text-sm text-slate-700">{req.message}</div>
+              <Button variant={req.danger ? 'danger' : 'primary'} onClick={() => settle(true)} className="w-full min-h-11">{req.confirmLabel ?? 'Ya'}</Button>
             </div>
           </Modal>
         )}

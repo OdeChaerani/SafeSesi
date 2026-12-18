@@ -11,10 +11,12 @@ import { MINA_CODES, MITI_CODES, codeFullName, codeLabel } from '../../utils/mit
 import { transcriptNotes } from '../../utils/evaluationView'
 import { TurnLabels } from './evaluationShared'
 import { Term, Reason } from './Bits'
+import { usePrinting } from './printContext'
 
 // Hanya isi percakapan dan kode MITI. Kondisi klien dan informasi tersembunyi tidak pernah dikirim ke mahasiswa.
 export function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, onOpenTurn }) {
   const labels = useContext(TurnLabels)
+  const printing = usePrinting() // PDF: gelembung terang, tanpa chip suara/wajah dan tanpa alasan
   // Ekspresi wajah dan suara per giliran konselor; bila pengamatan tidak bisa dimuat, transkrip tetap tampil tanpa keduanya.
   const loadObserved = useCallback(
     () => getObservations(sessionId).then((o) => ({ face: expressionByTurn(o.face), voice: voiceByTurn(o.vocal) })).catch(() => ({ face: {}, voice: {} })),
@@ -39,7 +41,7 @@ export function TranscriptTab({ sessionId, evaluation, turns, clientName, focusT
       title={`Transkrip percakapan · ${turns.length} giliran`}
       icon="forum"
       action={
-        evaluation && (
+        evaluation && !printing && (
           <label className="min-h-8 flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
             Tampilkan kode MITI
             <input type="checkbox" role="switch" checked={showCodes} onChange={(e) => setShowCodes(e.target.checked)} className="peer sr-only" />
@@ -65,47 +67,49 @@ export function TranscriptTab({ sessionId, evaluation, turns, clientName, focusT
               key={t.turn_no}
               id={`giliran-${t.turn_no}`}
               style={{ animationDelay: focusTurn ? '0ms' : `${Math.min(idx * 40, 600)}ms` }}
-              className={`${focusTurn === t.turn_no ? 'ss-flash rounded-xl' : 'ss-fade-up'} flex flex-col gap-1 max-w-[85%] md:max-w-[70%] ${mine ? 'self-end items-end' : 'self-start items-start'}`}
+              className={`${focusTurn === t.turn_no ? 'ss-flash rounded-xl' : 'ss-fade-up'} break-inside-avoid flex flex-col gap-1 ${printing ? 'max-w-[96%]' : 'max-w-[85%] md:max-w-[70%]'} ${mine ? 'self-end items-end' : 'self-start items-start'}`}
             >
               <TurnMeta turn={t} label={labelFor(labels, t.turn_no)} name={mine ? 'Konselor' : clientName} />
               <div
                 className={`rounded-2xl px-4 py-2.5 flex flex-col gap-2 ${
-                  mine ? 'bg-brand-muted text-white rounded-tr-sm' : 'bg-brand-soft text-ink rounded-tl-sm'
+                  mine ? (printing ? 'border border-slate-300 bg-white text-ink rounded-tr-sm' : 'bg-brand-muted text-white rounded-tr-sm') : 'bg-brand-soft text-ink rounded-tl-sm'
                 }`}
               >
                 <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{t.content}</p>
-                {mine && ((showCodes && (codes.length > 0 || uncounted.length > 0)) || face || voice) && (
-                  <hr className="border-0 border-t border-white/25" />
+                {mine && ((showCodes && (codes.length > 0 || uncounted.length > 0)) || (!printing && (face || voice))) && (
+                  <hr className={`border-0 border-t ${printing ? 'border-slate-200' : 'border-white/25'}`} />
                 )}
                 {mine && showCodes && (codes.length > 0 || uncounted.length > 0) && (
                   <ul aria-label="Kode MITI" className="flex flex-wrap justify-end gap-1.5">
                     {codes.map((u) => (
                       <li
                         key={u.unit_no}
-                        className={`text-[11px] font-semibold rounded-md px-2 py-0.5 ${MINA_CODES.includes(u.code) ? 'bg-rose-100 text-rose-800' : 'bg-white/15 text-white'}`}
+                        className={`text-[11px] font-semibold rounded-md px-2 py-0.5 ${MINA_CODES.includes(u.code) ? 'bg-rose-100 text-rose-800' : printing ? 'bg-brand-soft text-brand' : 'bg-white/15 text-white'}`}
                       >
                         <Term meaning={MITI_CODES[u.code].info}>{codeFullName(u.code)}</Term>
                       </li>
                     ))}
                     {uncounted.map((u) => (
-                      <li key={`x${u.unit_no}`} className="text-[11px] rounded-md px-2 py-0.5 border border-dashed border-white/40 text-white/80">
+                      <li key={`x${u.unit_no}`} className={`text-[11px] rounded-md px-2 py-0.5 border border-dashed ${printing ? 'border-slate-400 text-slate-600' : 'border-white/40 text-white/80'}`}>
                         <Term meaning={u.note}><s>{codeLabel(u.code)}</s> · tidak dihitung</Term>
                       </li>
                     ))}
                   </ul>
                 )}
-                {mine && (face || voice) && (
+                {mine && !printing && (face || voice) && (
                   <ul aria-label="Pengamatan suara dan wajah" className="flex flex-wrap justify-end gap-1.5">
                     {face && (
                       <li className="text-[11px] rounded-md px-2 py-0.5 bg-white/15 text-white">
                         <ExpressionBadge expression={face.expression} tone="dark" />
                       </li>
                     )}
-                    {voice && (
-                      <li className="text-[11px] font-semibold rounded-md px-2 py-0.5 bg-white/15 text-white" title="Hasil ukur suara pada giliran ini; bukan penilaian.">
-                        Suara: {voice}
+                    {voice?.map((v) => (
+                      <li key={v.key} title={v.full} className="inline-flex items-center gap-1 text-[11px] font-semibold rounded-md px-2 py-0.5 bg-white/15 text-white">
+                        <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">{v.icon}</span>
+                        <span className="sr-only">{v.label}: </span>
+                        {v.text}
                       </li>
-                    )}
+                    ))}
                   </ul>
                 )}
               </div>

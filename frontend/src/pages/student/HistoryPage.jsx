@@ -39,7 +39,6 @@ export default function HistoryPage() {
       (kind === 'all' || group[0].kind === kind) &&
       group.some((item) => `${item.scenario_title} ${item.client_name}`.toLowerCase().includes(query)),
   )
-  const sessionCount = matches.reduce((sum, group) => sum + group.length, 0)
   const totalPages = Math.max(1, Math.ceil(matches.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const visible = matches.slice((currentPage - 1) * pageSize, currentPage * pageSize)
@@ -139,9 +138,6 @@ export default function HistoryPage() {
             <option key={value} value={value}>{label}</option>
           ))}
         </Select>
-        <p aria-live="polite" className="sm:pl-1 min-h-4 text-[11px] text-slate-600">
-          {data ? `${matches.length} skenario · ${sessionCount} sesi` : ''}
-        </p>
       </div>
 
       {isTruncated && (

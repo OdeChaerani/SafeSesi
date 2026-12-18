@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Badge from '../ui/Badge'
 import { MITI_CODES, codeFullName } from '../../utils/mitiCodes'
+import { usePrinting } from './printContext'
 
 export function CodeChip({ code }) {
   const c = MITI_CODES[code]
@@ -40,14 +41,17 @@ export function Term({ meaning, children }) {
 }
 
 // end: tombol tetap di kanan saat isinya terbuka (dipakai di bawah gelembung chatmu).
-export function Reason({ children, label = 'Lihat alasan', end = false }) {
+// Saat dicetak isinya tampil terbuka bila showInPrint, selain itu tidak dicetak sama sekali (tombol mati tidak berguna di kertas).
+export function Reason({ children, label = 'Lihat alasan', end = false, showInPrint = false }) {
+  const printing = usePrinting()
+  if (printing) return showInPrint ? <div className="text-xs leading-relaxed text-slate-700">{children}</div> : null
   return (
     <details className="group text-xs text-ink">
       <summary className={`cursor-pointer list-none text-brand font-semibold flex items-center gap-0.5 w-fit hover:text-ink transition-colors ${end ? 'ml-auto' : ''}`}>
         <span className="material-symbols-outlined text-[16px] group-open:rotate-90 transition-transform">chevron_right</span>
         {label}
       </summary>
-      <div className="ss-fade-in mt-2 leading-relaxed text-[#475569]">{children}</div>
+      <div className="ss-fade-in mt-2 leading-relaxed text-slate-600">{children}</div>
     </details>
   )
 }

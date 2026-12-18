@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from core.errors import FieldError
 import itertools
 import unittest
 from typing import Any
@@ -104,10 +105,10 @@ class TestBackgroundNotesOrdering(unittest.IsolatedAsyncioTestCase):
             return {"id": session_id, "status": "completed", "duration_seconds": 60, "ended_at": "2026-11-12T10:00:00Z"}
 
         patches = [
-            patch("api.sessions.acquire_turn_lock", side_effect=self.locks.acquire),
-            patch("api.sessions.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
-            patch("api.sessions.end_session", side_effect=fake_end_session),
+            patch("services.sessions.turns.acquire_turn_lock", side_effect=self.locks.acquire),
+            patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
+            patch("services.sessions.turns.end_session", side_effect=fake_end_session),
             patch("services.simulation.orchestrator.get_settings", return_value=settings),
             patch("services.simulation.orchestrator.get_latest_client_state", AsyncMock(return_value=None)),
             patch("services.simulation.orchestrator.get_latest_topic_notes", side_effect=fake_load_notes),
@@ -188,10 +189,11 @@ class TestBackgroundNotesOrdering(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res2.turn_no, 4)
         self.assertEqual(self.events.count("load_notes"), 2)
 
+    @patch("api.sessions.auto_evaluate_class_session", AsyncMock())
     async def test_end_session_waits_for_last_role_c(self):
         await self.turn()
         end_task = asyncio.create_task(
-            end_active_session(session_id=self.session_id, user=self.user, conn=self.conn)
+            end_active_session(session_id=self.session_id, request=MagicMock(), user=self.user, conn=self.conn)
         )
         await settle()
 
@@ -210,7 +212,7 @@ class TestBackgroundNotesOrdering(unittest.IsolatedAsyncioTestCase):
             "services.simulation.orchestrator.update_client_state_llm",
             AsyncMock(side_effect=LLMServiceError("Gemini tidak tersedia")),
         ):
-            with self.assertRaises(HTTPException) as ctx:
+            with self.assertRaises(FieldError) as ctx:
                 await asyncio.wait_for(self.turn(), timeout=2)
         self.assertEqual(ctx.exception.status_code, 503)
         self.assertEqual(self.locks.releases, [False])
@@ -225,14 +227,14 @@ class TestBackgroundNotesOrdering(unittest.IsolatedAsyncioTestCase):
         from services.simulation.turn_lock import NullTurnLock
 
         self.c_gate.set()
-        with patch("api.sessions.acquire_turn_lock", AsyncMock(return_value=NullTurnLock())):
+        with patch("services.sessions.turns.acquire_turn_lock", AsyncMock(return_value=NullTurnLock())):
             res = await asyncio.wait_for(self.turn(), timeout=2)
         self.assertEqual(res.content, "Iya, begitu Kak.")
         self.assertEqual(self.events[-2:], ["c_done", "note_saved"])  # selesai sebelum respons
 
     async def test_turn_rejected_after_end_releases_lock(self):
         completed = {**self.session, "status": "completed"}
-        with patch("api.sessions.get_session_by_id", AsyncMock(side_effect=[self.session, completed])):
+        with patch("services.sessions.turns.get_session_by_id", AsyncMock(side_effect=[self.session, completed])):
             with self.assertRaises(HTTPException) as ctx:
                 await self.turn()
         self.assertEqual(ctx.exception.status_code, 400)

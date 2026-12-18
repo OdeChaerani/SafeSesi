@@ -24,7 +24,7 @@ createRoot(document.getElementById('root')).render(
       </BrowserRouter>
     )}
     {import.meta.env.DEV && FaceTestPage && !onFaceTest && (
-      <a href={DEV_FACE_PATH} className="fixed bottom-1 left-1 z-[9999] rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white/80 hover:text-white">
+      <a data-noprint href={DEV_FACE_PATH} className="fixed bottom-1 left-1 z-[9999] rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white/80 hover:text-white">
         dev: uji wajah
       </a>
     )}

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 from fastapi import FastAPI, HTTPException
+from core.errors import FieldError
 from fastapi.testclient import TestClient
 
 from api import admin
@@ -45,10 +46,10 @@ class TestAdminResetEndpoint(BaseTestCase):
         self.close = AsyncMock()
         for p in (
             patch("api.admin.get_settings", return_value=self.settings),
-            patch("api.admin.get_user_for_admin_reset", find_target),
-            patch("api.admin.issue_reset_token", self.issue),
-            patch("api.admin.log_admin_action", self.audit),
-            patch("api.admin.close_requests_for_user", self.close),
+            patch("services.admin.users.get_user_for_admin_reset", find_target),
+            patch("services.admin.users.issue_reset_token", self.issue),
+            patch("services.admin.users.log_admin_action", self.audit),
+            patch("services.admin.users.close_requests_for_user", self.close),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -170,9 +171,9 @@ class TestResetCompletion(BaseTestCase):
         self.lookup = AsyncMock(return_value=self.row)
         for p in (
             patch("api.auth.get_settings", return_value=_settings()),
-            patch("api.auth.get_user_by_activation_hash", self.lookup),
-            patch("api.auth.activate_user", self.activate_user),
-            patch("api.auth.revoke_all_refresh_families", self.revoke_all),
+            patch("services.auth.activation.get_user_by_activation_hash", self.lookup),
+            patch("services.auth.activation.activate_user", self.activate_user),
+            patch("services.auth.activation.revoke_all_refresh_families", self.revoke_all),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -182,7 +183,7 @@ class TestResetCompletion(BaseTestCase):
         return self.run_async(activate_account(payload, request=make_request(), conn=self.conn))
 
     def _rejected(self, detail_part):
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             self._complete()
         self.assertEqual(ctx.exception.status_code, 400)
         self.assertIn(detail_part, ctx.exception.detail)
@@ -201,7 +202,7 @@ class TestResetCompletion(BaseTestCase):
     def test_token_cannot_be_used_twice(self):
         self._complete()
         self.lookup.return_value = None  # hash dihapus oleh activate_user pada pemakaian pertama
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             self._complete()
         self.assertEqual(ctx.exception.status_code, 400)
         self.assertEqual(self.activate_user.call_count, 1)

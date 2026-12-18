@@ -109,11 +109,11 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.mock_save_state = AsyncMock(return_value=77)
         self.mock_combined = AsyncMock()
         patches = [
-            patch("api.sessions.acquire_turn_lock", side_effect=self.locks.acquire),
-            patch("api.sessions.get_session_by_id", AsyncMock(return_value=self.session)),
-            patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
+            patch("services.sessions.turns.acquire_turn_lock", side_effect=self.locks.acquire),
+            patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=self.session)),
+            patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9})),
             patch(
-                "api.sessions.end_session",
+                "services.sessions.turns.end_session",
                 AsyncMock(side_effect=lambda *a: self.events.append("end_session") or {"id": self.session_id, "status": "completed", "duration_seconds": 60, "ended_at": "2026-11-15T10:00:00Z"}),
             ),
             patch("services.simulation.orchestrator.get_settings", return_value=self.settings),
@@ -195,6 +195,7 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.assertIn("lock_released", self.events)
         self.assertTrue(any("timeout" in line for line in logs.output))
 
+    @patch("api.sessions.auto_evaluate_class_session", AsyncMock())
     async def test_next_turn_and_end_session_wait_for_detail(self):
         self.c_gate.set()
         await self.turn("Giliran pertama")
@@ -209,7 +210,7 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.assertLess(self.events.index("detail_saved"), second_load)
 
         await settle()
-        end_task = asyncio.create_task(end_active_session(session_id=self.session_id, user=self.user, conn=self.conn))
+        end_task = asyncio.create_task(end_active_session(session_id=self.session_id, request=MagicMock(), user=self.user, conn=self.conn))
         await asyncio.wait_for(end_task, timeout=2)
         last_detail = max(i for i, e in enumerate(self.events) if e == "detail_saved")
         self.assertLess(last_detail, self.events.index("end_session"))

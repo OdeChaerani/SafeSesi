@@ -8,5 +8,11 @@ export const API_BASE_URL = import.meta.env.DEV
   ? ''
   : (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
+/** Tautan ke MITI 4.2.1 Coding Manual untuk rujukan bagian di alasan evaluasi dan Panduan. Kosong = tanpa tautan. */
+export const MITI_MANUAL_URL = 'https://casaa.unm.edu/assets/docs/miti4_2.pdf'
+
+/** Kotak ketik respons konselor hanya untuk development; di production giliran hanya lewat mikrofon. */
+export const ALLOW_TYPING = import.meta.env.DEV
+
 /** URL lengkap endpoint API, mis. apiUrl('/api/v1/sessions') */
 export const apiUrl = (path) => `${API_BASE_URL}${path}`

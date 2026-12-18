@@ -36,7 +36,14 @@ test('suara per giliran: nilai terukur apa adanya, tanpa pembanding', () => {
     { turn_no: 3, usable: false, speaking_rate: null, mean_pitch: null, mean_energy: null },
     { turn_no: 5, usable: true, speaking_rate: null, mean_pitch: 150, mean_energy: null },
   ] }
-  assert.deepEqual(voiceByTurn(vocal), { 1: 'kecepatan 4,8 suku kata/detik · nada 182 Hz · kekuatan 0,042 RMS', 5: 'nada 150 Hz' })
+  const out = voiceByTurn(vocal)
+  assert.deepEqual(out[1].map((v) => [v.icon, v.text, v.full]), [
+    ['speed', '4,8 suku kata/dtk', 'Kecepatan: 4,8 suku kata/detik'],
+    ['music_note', '182 Hz', 'Nada: 182 Hz'],
+    ['volume_up', '0,042 RMS', 'Kekuatan: 0,042 RMS'],
+  ])
+  assert.deepEqual(out[5].map((v) => v.text), ['150 Hz'])
+  assert.equal(out[3], undefined)
   assert.deepEqual(voiceByTurn(undefined), {})
 })
 
