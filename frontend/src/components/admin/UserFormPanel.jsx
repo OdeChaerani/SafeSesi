@@ -5,7 +5,7 @@ import BulkUserForm from './BulkUserForm'
 import PhotoField from './PhotoField'
 import Tabs from '../ui/Tabs'
 import Collapse from '../ui/Collapse'
-import PanelField from './PanelField'
+import FormField from '../ui/FormField'
 import SidePanel from './SidePanel'
 import { useTakenAccounts } from '../../hooks/useTakenAccounts'
 
@@ -133,7 +133,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
 
           <PhotoField name={name} value={photo} onChange={setPhoto} disabled={isLoading} />
 
-          <PanelField
+          <FormField
             id="user-name"
             label="Nama Lengkap"
             inputRef={nameRef}
@@ -143,7 +143,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
             required
             error={errorFor('name')}
           />
-          <PanelField
+          <FormField
             id="user-email"
             label="Email Kampus"
             type="email"
@@ -194,7 +194,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
                   Mahasiswa kampus lain (tanpa NPM)
                 </label>
                 {!isExternal && (
-                  <PanelField
+                  <FormField
                     id="user-npm"
                     label="NPM"
                     value={npm}
@@ -206,7 +206,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
                     error={errorFor('npm')}
                   />
                 )}
-                <PanelField
+                <FormField
                   id="user-institution"
                   label={isExternal ? 'Asal institusi' : 'Asal institusi (opsional)'}
                   value={institution}
@@ -217,7 +217,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
               </div>
             </Collapse>
             <Collapse open={role === 'lecturer'}>
-              <PanelField
+              <FormField
                 id="user-nip"
                 label="NIP"
                 value={nip}
