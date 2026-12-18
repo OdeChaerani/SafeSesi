@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
 
 from api.deps import ensure_can_view_session, get_current_user, get_db, require_role, FieldErrorRoute
 from core.config import get_settings
@@ -11,7 +12,7 @@ from repositories.sessions import get_session_by_id
 from schemas.session import CreateSessionRequest, CreateTurnRequest, EndSessionResponse, SessionResponse, TurnResponse
 from schemas.student import SessionHistoryResponse, TranscriptResponse
 from services.evaluation.service import auto_evaluate_class_session
-from services.sessions import start as session_start, turns as session_turns, views as session_views
+from services.sessions import start as session_start, turn_stream, turns as session_turns, views as session_views
 from services.simulation.idle import ensure_session_live
 
 router = APIRouter(prefix="/sessions", tags=["sessions"], route_class=FieldErrorRoute)
@@ -83,6 +84,20 @@ async def send_counselor_turn(
 ) -> Any:
     """Mengirim giliran ucapan konselor dan menerima respons klien virtual."""
     return await session_turns.send_turn(conn, session_id, user, payload)
+
+
+@router.post("/{session_id}/turns/stream")
+async def send_counselor_turn_stream(
+    session_id: int, payload: CreateTurnRequest, request: Request, user: dict[str, Any] = User
+) -> StreamingResponse:
+    """Seperti POST /turns, tetapi kalimat balasan klien beserta suaranya dikirim selagi Peran B masih menulis (NDJSON).
+
+    Urutan peristiwa dan bentuknya: services/sessions/turn_stream.py. Galat sebelum kalimat pertama = respons HTTP biasa.
+    """
+    stream = await turn_stream.open_turn_stream(request.app.state.db_pool, session_id, user, payload)
+    return StreamingResponse(
+        stream, media_type="application/x-ndjson", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    )
 
 
 @router.post("/{session_id}/end", response_model=EndSessionResponse)
