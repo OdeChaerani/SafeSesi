@@ -1,5 +1,5 @@
-// Klasifikasi ekspresi enet_b2_7 di browser (onnxruntime-web, WASM). Inferensi dijalankan di worker bawaan
-// onnxruntime-web (env.wasm.proxy) agar avatar dan perekaman suara tidak tersendat. Gambar tidak keluar dari browser.
+// Klasifikasi ekspresi enet_b2_7 di browser (onnxruntime-web, WASM). Inferensi dijalankan di thread utama
+// (env.wasm.proxy = false; worker proxy bawaan gagal di build produksi). Gambar tidak keluar dari browser.
 import * as ort from 'onnxruntime-web/wasm'
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import { scoresByExpression } from './labels.js'
@@ -12,7 +12,9 @@ let sessionPromise = null
 export function loadClassifier() {
   if (!sessionPromise) {
     ort.env.wasm.wasmPaths = { wasm: wasmUrl } // berkas wasm dilayani lokal (tanpa CDN)
-    ort.env.wasm.proxy = true
+    // shortcut: tanpa worker proxy (di build produksi worker-nya error "document is not defined");
+    // upgrade ke Worker sendiri bila avatar/suara tersendat saat inferensi.
+    ort.env.wasm.proxy = false
     sessionPromise = ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' })
     sessionPromise.catch(() => { sessionPromise = null })
   }
