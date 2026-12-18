@@ -1,4 +1,4 @@
-import practiceTimeStat from '../../components/dashboard/practiceTimeStat'
+import practiceTimeStat from '../../utils/practiceTimeStat'
 import { useNavigate } from 'react-router-dom'
 import ClassActivities from '../../components/dashboard/ClassActivities'
 import DueSchedule from '../../components/dashboard/DueSchedule'
@@ -75,7 +75,6 @@ export default function DashboardPage({ user }) {
           sessions={sessions}
           onStartFirst={() => navigate('/latihan-mandiri')}
           onOpen={(id) => navigate(`/evaluasi/${id}`)}
-          onSeeAll={() => navigate('/riwayat')}
         />
       </div>
     </>

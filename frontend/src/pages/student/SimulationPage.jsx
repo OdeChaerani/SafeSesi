@@ -2,37 +2,48 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import SimulationHeader from '../../components/simulation/SimulationHeader'
 import VirtualClientStage from '../../components/simulation/VirtualClientStage'
-import { ErrorState } from '../../components/dashboard/SectionState'
+import { ErrorState } from '../../components/ui/SectionState'
 import Button from '../../components/ui/Button'
 import { useRequest } from '../../hooks/useRequest'
 import { useConfirm } from '../../hooks/useConfirm'
 import { useToasts } from '../../hooks/useToasts'
 import useClientVoice from '../../hooks/useClientVoice'
-import { flushFaceObservations } from '../../hooks/useFaceObservation'
-import { endSession, getSession, sendTurn } from '../../services/sessions'
-import { getClientAudio } from '../../services/speech'
+import { useSimulationApi } from '../../context/SimulationApiContext'
 import Panel from '../../components/ui/Panel'
 import FeatureGuide from '../../components/tour/FeatureGuide'
 import IdleEndedModal from '../../components/simulation/IdleEndedModal'
 import TopBar from '../../components/layout/TopBar'
 import CloseButton from '../../components/ui/CloseButton'
-
-const formatTimestamp = (totalSecs) => {
-  const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0')
-  const secs = String(totalSecs % 60).padStart(2, '0')
-  return `${mins}:${secs}`
+import { SHORT_SESSION_S, LIMITED_SESSION_S } from '../../utils/evaluationShared'
+import { formatClock } from '../../utils/format'
+import { Bone, HeroSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
+// Isi konfirmasi mengakhiri sesi; dampak evaluasi mengikuti aturan durasi Rubrik 2.1 (lihat miti_evaluator.agents_to_run).
+function endMessage({ seconds, hasTurns, suggested }) {
+  let impact
+  if (!hasTurns) impact = 'Belum ada percakapan yang tersimpan, jadi sesi ini tidak bisa dievaluasi.'
+  else if (seconds <= SHORT_SESSION_S) {
+    impact = 'Durasi belum lebih dari 5 menit, jadi evaluasi hanya memuat kode perilaku dan ukuran dari jumlah kode (%CR, R:Q, MIA, MINA). Skor global, proses MI, dan umpan balik tidak dinilai.'
+  } else if (seconds < LIMITED_SESSION_S) {
+    impact = 'Durasi sudah lebih dari 5 menit tetapi belum 10 menit. Evaluasi tetap lengkap, hanya saja skor global lebih sulit ditetapkan pada sesi pendek.'
+  } else impact = 'Durasi sudah lebih dari 10 menit, jadi evaluasi akan memuat semua komponen.'
+  return (
+    <>
+      <p>{suggested ? 'Percakapan sudah tampak menuju akhir. Sesi akan diakhiri sekarang.' : 'Percakapan belum tampak menuju akhir, jadi sesi ini akan ditutup lebih awal.'}</p>
+      <p className="border-t border-slate-200 pt-3 text-[11px] leading-snug text-slate-600">{impact}</p>
+    </>
+  )
 }
 
 // Waktu kirim ditampilkan di samping awal bicara hanya bila jeda setelah selesai bicara terasa (data lama: tidak ada).
 const SENT_GAP_MS = 3000
 const sentLabel = (endMs, sentMs) =>
-  sentMs != null && sentMs - (endMs || 0) >= SENT_GAP_MS ? formatTimestamp(Math.floor(sentMs / 1000)) : null
+  sentMs != null && sentMs - (endMs || 0) >= SENT_GAP_MS ? formatClock(sentMs) : null
 
 const toMessages = (session, counselorName) =>
   (session.turns || []).map((t) => ({
     sender: t.speaker,
     name: t.speaker === 'counselor' ? counselorName : session.scenario.client_name,
-    time: formatTimestamp(Math.floor((t.start_ms || 0) / 1000)),
+    time: formatClock(t.start_ms || 0),
     sentTime: t.speaker === 'counselor' && t.input_mode === 'voice' ? sentLabel(t.end_ms, t.sent_ms) : null,
     text: t.content,
     isTyping: false,
@@ -54,9 +65,11 @@ export default function SimulationPage({ user }) {
 }
 
 // Memuat sesi, lalu memilih layar: memuat, gagal, sudah selesai, atau ruang simulasi.
-function SimulationSession({ sessionId, user }) {
+// practice: ruang latihan pengantar (API skrip lewat SimulationApiContext), tanpa evaluasi dan panduan fitur biasa.
+export function SimulationSession({ sessionId, user, practice = false }) {
   const navigate = useNavigate()
-  const load = useCallback(() => getSession(sessionId), [sessionId])
+  const api = useSimulationApi()
+  const load = useCallback(() => api.getSession(sessionId), [api, sessionId])
   const session = useRequest(load)
   const [endedHere, setEndedHere] = useState(false)
   const markEnded = useCallback(() => setEndedHere(true), []) // stabil: dipakai di dependensi efek ruang simulasi
@@ -72,10 +85,23 @@ function SimulationSession({ sessionId, user }) {
             </Button>
           </>
         ) : (
-          <p role="status" className="flex items-center gap-2 text-sm font-semibold text-brand">
-            <span className="ss-spinner" aria-hidden="true" /> Memuat sesi…
-          </p>
+          <SkeletonShell label="Memuat sesi"><HeroSkeleton /><Bone className="h-48 rounded-2xl" /></SkeletonShell>
         )}
+      </Screen>
+    )
+  }
+
+  if (practice && (endedHere || session.data.status === 'completed')) {
+    return (
+      <Screen>
+        <Panel round="2xl" className="p-6 md:p-8 flex flex-col items-center text-center gap-3 max-w-md">
+          <div className="w-12 h-12 rounded-full bg-brand-line text-brand flex items-center justify-center">
+            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">task_alt</span>
+          </div>
+          <h1 className="text-lg md:text-xl text-ink font-bold font-display">Latihan contoh selesai</h1>
+          <p className="text-xs md:text-sm text-slate-500">Percakapan ini hanya untuk mencoba fitur. Tidak ada yang disimpan dan tidak ada evaluasi.</p>
+          <Button className="mt-2" onClick={() => navigate('/beranda')}>Lanjutkan pengenalan</Button>
+        </Panel>
       </Screen>
     )
   }
@@ -113,10 +139,11 @@ function SimulationSession({ sessionId, user }) {
     )
   }
 
-  return <SimulationRoom session={session.data} user={user} onEnded={markEnded} />
+  return <SimulationRoom session={session.data} user={user} onEnded={markEnded} practice={practice} />
 }
 
-function SimulationRoom({ session, user, onEnded }) {
+function SimulationRoom({ session, user, onEnded, practice }) {
+  const api = useSimulationApi()
   const sessionId = session.id
   const { scenario } = session
   // Backend hanya mengirim ringkasan publik skenario (tanpa persona/kasus/hidden facts).
@@ -158,6 +185,7 @@ function SimulationRoom({ session, user, onEnded }) {
   const [voiceError, setVoiceError] = useState(null)
   const [endHint, setEndHint] = useState(false) // saran mengakhiri sesi, tampil sekali per sesi
   const endHintShownRef = useRef(false)
+  const [endSuggested, setEndSuggested] = useState(false) // klien sudah menandai percakapan menuju akhir; tetap true walau saran ditutup
   // Ekspresi wajah avatar untuk ucapan yang sedang/terakhir disampaikan (label kasar dari backend, bukan Client State)
   const [clientExpression, setClientExpression] = useState('neutral')
   const voice = useClientVoice()
@@ -206,11 +234,11 @@ function SimulationRoom({ session, user, onEnded }) {
   useEffect(() => {
     if (idleEnd) return undefined
     const onVisible = () => {
-      if (document.visibilityState === 'visible') getSession(sessionId).then(applyServerState).catch(() => {})
+      if (document.visibilityState === 'visible') api.getSession(sessionId).then(applyServerState).catch(() => {})
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [sessionId, idleEnd, applyServerState])
+  }, [api, sessionId, idleEnd, applyServerState])
 
   // Saat ruang ditutup: hentikan efek ketik dan jangan memutar suara yang baru tiba.
   useEffect(() => {
@@ -238,7 +266,7 @@ function SimulationRoom({ session, user, onEnded }) {
       {
         sender: 'client',
         name: clientInfo.name,
-        time: formatTimestamp(Math.floor(getElapsedMs() / 1000)),
+        time: formatClock(getElapsedMs()),
         text: '',
         isTyping: true,
       },
@@ -259,6 +287,7 @@ function SimulationRoom({ session, user, onEnded }) {
       if (suggestEnd && !endHintShownRef.current) {
         endHintShownRef.current = true
         setEndHint(true)
+        setEndSuggested(true)
       }
     }
 
@@ -300,7 +329,8 @@ function SimulationRoom({ session, user, onEnded }) {
     }
 
     setVoiceError(null)
-    getClientAudio(sessionId, turnNo, firstExpression)
+    if (!api.getClientAudio) return present(typewriter) // ruang latihan pengantar: tanpa suara
+    api.getClientAudio(sessionId, turnNo, firstExpression)
       .then(
         (speech) =>
           isOpenRef.current &&
@@ -331,7 +361,7 @@ function SimulationRoom({ session, user, onEnded }) {
     const counselorMsg = {
       sender: 'counselor',
       name: counselorName,
-      time: formatTimestamp(Math.floor(turn.start_ms / 1000)),
+      time: formatClock(turn.start_ms),
       sentTime: timing ? sentLabel(turn.end_ms, sentMs) : null,
       text,
       isTyped: !timing,
@@ -342,7 +372,7 @@ function SimulationRoom({ session, user, onEnded }) {
     setEndHint(false) // percakapan berlanjut
 
     try {
-      const data = await sendTurn(sessionId, { content: text, ...turn, sent_ms: sentMs })
+      const data = await api.sendTurn(sessionId, { content: text, ...turn, sent_ms: sentMs })
       lastSentRef.current = sentMs
       syncClock(data.elapsed_ms, data.end_ms)
       markActivity()
@@ -350,7 +380,7 @@ function SimulationRoom({ session, user, onEnded }) {
       return true
     } catch (err) {
       // Balasan bisa hilang di jalan padahal giliran sudah tersimpan: cek server agar tidak terkirim dua kali.
-      const fresh = await getSession(sessionId).catch(() => null)
+      const fresh = await api.getSession(sessionId).catch(() => null)
       setIsProcessing(false)
       if (fresh?.turns?.some((t) => t.speaker === 'counselor' && t.start_ms === turn.start_ms && t.content === text)) {
         setMessages(toMessages(fresh, counselorName))
@@ -364,11 +394,16 @@ function SimulationRoom({ session, user, onEnded }) {
   }
 
   const handleConfirmExit = async () => {
-    if (!(await confirm({ title: 'Akhiri sesi?', message: 'Sesi latihan ini akan diakhiri sekarang.', confirmLabel: 'Akhiri sesi', danger: true }))) return
+    const message = endMessage({
+      seconds: Math.floor(getElapsedMs() / 1000),
+      hasTurns: messages.some((m) => m.sender === 'counselor'),
+      suggested: endSuggested,
+    })
+    if (!(await confirm({ title: endSuggested ? 'Akhiri sesi?' : 'Akhiri sesi lebih awal?', message, confirmLabel: 'Akhiri sesi', danger: true }))) return
     setIsEnding(true)
     try {
-      await flushFaceObservations().catch(() => {}) // data wajah yang tertunda harus terkirim sebelum sesi ditutup
-      await endSession(sessionId)
+      await api.flushFaceObservations().catch(() => {}) // data wajah yang tertunda harus terkirim sebelum sesi ditutup
+      await api.endSession(sessionId)
     } catch (err) {
       setIsEnding(false)
       addToast('error', `Sesi belum diakhiri. ${err.message}`)
@@ -383,7 +418,7 @@ function SimulationRoom({ session, user, onEnded }) {
       {/* 1. Header Bar: Navbar Putih dengan Timer di samping tombol Akhiri Sesi */}
       <SimulationHeader
         scenarioTitle={scenario.title}
-        category={session.class_id ? 'Latihan Kelas' : 'Latihan Mandiri'}
+        category={practice ? 'Latihan Pengantar' : session.class_id ? 'Latihan Kelas' : 'Latihan Mandiri'}
         elapsedSeconds={elapsedSeconds}
         onExitSession={handleConfirmExit}
         isEnding={isEnding}
@@ -404,9 +439,11 @@ function SimulationRoom({ session, user, onEnded }) {
           getElapsedMs={getElapsedMs}
           voice={voice}
           expression={clientExpression}
+          cameraLocked={Boolean(session.class_id)}
+          practice={practice}
         />
 
-        {user && !idleEnd && <FeatureGuide userId={user.id} userRole={user.role} params={{ menit: session.idle_limit_minutes }} />}
+        {user && !idleEnd && !practice && <FeatureGuide userId={user.id} userRole={user.role} params={{ menit: session.idle_limit_minutes }} />}
 
         {idleEnd && (
           <IdleEndedModal

@@ -4,13 +4,15 @@ import { getObservations } from '../../services/sessions'
 import { VOICE_MEASURES, voiceValue } from '../../utils/observationView'
 import { formatClock } from '../../utils/format'
 import { labelFor } from '../../utils/turnLabels'
-import { ErrorState } from '../dashboard/SectionState'
-import Card, { EmptyNote } from './Card'
+import { EmptyState, ErrorState } from '../ui/SectionState'
+import Card from './Card'
 import FaceSection from './FaceSection'
 import ObservationNote from './ObservationNote'
+import { usePrinting } from '../../context/printContext'
 import { useChartTip } from './useChartTip'
 
-const BAR = { counselor: '#352f55', client: '#d4cdf7' }
+// Variabel CSS (styles/index.css) agar batang konselor yang gelap tidak tenggelam di mode gelap.
+const BAR = { counselor: 'var(--bar-counselor)', client: 'var(--bar-client)' }
 const focusRing = 'focus-visible:ring-2 focus-visible:ring-accent outline-none'
 
 function Legend({ color, children, hollow }) {
@@ -80,10 +82,18 @@ export default function VocalTab({ sessionId, turns, labels, onOpenTurn }) {
   const load = useCallback(() => getObservations(sessionId), [sessionId])
   const { data, error, reload } = useRequest(load)
   const [measureKey, setMeasureKey] = useState(VOICE_MEASURES[0].key)
+  const printing = usePrinting() // PDF: grafik suara tidak ikut, hanya ekspresi wajah
 
   if (!data) {
-    if (error) return <ErrorState message={`Pengamatan suara belum bisa dimuat. ${error.message}`} onRetry={reload} />
-    return <p role="status" className="text-sm text-onpage-muted">Memuat pengamatan suara...</p>
+    if (error) return <ErrorState message={`Pengamatan suara belum bisa dimuat. ${error.message}`} onRetry={reload} plain compact />
+    // Tinggi minimum: halaman tidak boleh menciut sesaat saat tab dibuka (posisi gulir terpotong, lalu melompat saat data tiba).
+    return (
+      <div role="status" className="flex min-h-[70vh] flex-col gap-3">
+        <span className="sr-only">Memuat pengamatan suara</span>
+        <span className="ss-skeleton block h-40 rounded-2xl" />
+        <span className="ss-skeleton block h-56 rounded-2xl" />
+      </div>
+    )
   }
   const byTurn = Object.fromEntries(data.vocal.turns.map((o) => [o.turn_no, o]))
   const measure = VOICE_MEASURES.find((m) => m.key === measureKey)
@@ -91,9 +101,9 @@ export default function VocalTab({ sessionId, turns, labels, onOpenTurn }) {
   return (
     <>
       <ObservationNote />
-      <Card title="Suara" subtitle="Hasil ukur per giliran" icon="graphic_eq">
+      {!printing && <Card title="Suara" subtitle="Hasil ukur per giliran" icon="graphic_eq">
         {data.vocal.turns.length === 0 ? (
-          <EmptyNote icon="mic_off" title="Belum ada pengamatan suara">Hanya giliran yang diucapkan yang diukur.</EmptyNote>
+          <EmptyState plain titleAs="h3" icon="mic_off" title="Belum ada pengamatan suara">Hanya giliran yang diucapkan yang diukur.</EmptyState>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -120,7 +130,7 @@ export default function VocalTab({ sessionId, turns, labels, onOpenTurn }) {
             </div>
           </>
         )}
-      </Card>
+      </Card>}
 
       {data.face && <FaceSection face={data.face} turns={turns} />}
     </>

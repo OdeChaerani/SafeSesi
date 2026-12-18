@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import HTTPException
+from core.errors import FieldError
 
 from api.sessions import send_counselor_turn
 from core.errors import LLMServiceError
@@ -23,7 +24,7 @@ class TestTurns(BaseTestCase):
         self.mock_user = self.get_sample_user(user_id=10, role="student")
         self.mock_conn = self.create_mock_connection()
         self.mock_session = self.get_sample_session(session_id=100, student_id=10)
-        timeline = patch("api.sessions.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9}))
+        timeline = patch("services.sessions.turns.get_timeline", AsyncMock(return_value={"end_ms": 0, "wall_ms": 10**9}))
         timeline.start()
         self.addCleanup(timeline.stop)
 
@@ -406,7 +407,7 @@ class TestTurns(BaseTestCase):
         mock_state_llm.side_effect = LLMServiceError("Koneksi Gemini gagal.")
 
         payload = CreateTurnRequest(content="Bisa ceritakan masalahmu?")
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises(FieldError) as ctx:
             self.run_async(
                 send_counselor_turn(
                     session_id=100,
@@ -416,5 +417,5 @@ class TestTurns(BaseTestCase):
                 )
             )
         self.assertEqual(ctx.exception.status_code, 503)
-        self.assertIn("Klien virtual sedang tidak bisa menjawab", ctx.exception.detail)
+        self.assertIn("Klien virtual sedang tidak bisa menjawab", ctx.exception.message)
 

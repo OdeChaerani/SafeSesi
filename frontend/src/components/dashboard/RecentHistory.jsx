@@ -1,15 +1,16 @@
 import { SESSION_COLUMNS, SessionListSkeleton, SessionRow } from '../history/SessionRow'
 import Button from '../ui/Button'
-import { EmptyState, ErrorState } from './SectionState'
+import SeeAllLink from '../ui/SeeAllLink'
+import { EmptyState, ErrorState } from '../ui/SectionState'
 
 /** sessions = hasil useRequest daftar sesi. */
-export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll }) {
+export default function RecentHistory({ sessions, onStartFirst, onOpen }) {
   const { data, error, reload } = sessions
 
   let content
   if (data === undefined) {
     content = error ? (
-      <ErrorState message={`Riwayat belum bisa dimuat. ${error.message}`} onRetry={reload} />
+      <ErrorState message={`Riwayat belum bisa dimuat. ${error.message}`} onRetry={reload} compact />
     ) : (
       <SessionListSkeleton />
     )
@@ -50,14 +51,7 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll
           <h2 className="text-lg md:text-xl text-ink font-bold font-display">Riwayat terbaru</h2>
           <p className="text-xs md:text-sm text-slate-600">Tiga sesi terakhir</p>
         </div>
-        <button
-          type="button"
-          onClick={onSeeAll}
-          className="min-h-8 text-xs text-slate-600 hover:text-brand flex items-center gap-1 font-medium rounded-lg cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-brand outline-none"
-        >
-          <span>Lihat semua</span>
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
-        </button>
+        <SeeAllLink to="/riwayat" label="Lihat semua riwayat" />
       </div>
       {content}
     </div>

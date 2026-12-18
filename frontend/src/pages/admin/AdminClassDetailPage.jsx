@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import MemberPicker from '../../components/admin/MemberPicker'
-import { ErrorState } from '../../components/dashboard/SectionState'
+import { ErrorState } from '../../components/ui/SectionState'
 import Button from '../../components/ui/Button'
 import { useToasts } from '../../hooks/useToasts'
 import {
@@ -18,7 +18,8 @@ import {
 } from '../../services/admin'
 import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
-
+import {  } from '../../components/ui/SectionState'
+import { Bone, HeroSkeleton, RowsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 const TABS = [
   { id: 'anggota', label: 'Anggota' },
   { id: 'mahasiswa', label: 'Tambah mahasiswa' },
@@ -111,9 +112,9 @@ function ClassDetail({ cls, onChanged, addToast }) {
       {(tab === 'anggota' || !cls.active) && (
         <div role="tabpanel">
           {membersError ? (
-            <div className="p-3"><ErrorState message={`Anggota belum bisa dimuat. ${membersError}`} onRetry={loadMembers} /></div>
+            <ErrorState message={`Anggota belum bisa dimuat. ${membersError}`} onRetry={loadMembers} plain compact />
           ) : members === null ? (
-            <p className="p-3 text-xs text-slate-600">Memuat anggota...</p>
+            <SkeletonShell label="Memuat anggota" className="w-full"><RowsSkeleton rows={4} panel={false} /></SkeletonShell>
           ) : members.length === 0 ? (
             <p className="p-6 text-center text-xs text-slate-600">Belum ada anggota. Buka tab Tambah mahasiswa atau Tambah dosen.</p>
           ) : (
@@ -188,7 +189,7 @@ export default function AdminClassDetailPage() {
     <>
       <div className="flex flex-col gap-3 w-full -my-2">
         <BackLink to="/admin/kelas" />
-        {cls === undefined && <p className="text-sm text-onpage-muted">Memuat kelas...</p>}
+        {cls === undefined && <SkeletonShell label="Memuat kelas"><HeroSkeleton /><Bone className="h-10 w-64 rounded-full" /><RowsSkeleton /></SkeletonShell>}
         {cls === null && <p className="bg-white rounded-2xl p-6 text-sm text-slate-600">Kelas tidak ditemukan.</p>}
         {cls && <ClassDetail key={cls.id} cls={cls} onChanged={reload} addToast={addToast} />}
       </div>

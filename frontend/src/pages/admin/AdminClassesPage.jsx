@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
-import { ErrorState } from '../../components/dashboard/SectionState'
+import { ErrorState } from '../../components/ui/SectionState'
 import { useToasts } from '../../hooks/useToasts'
 import { listClasses } from '../../services/admin'
 import InfoCard from '../../components/ui/InfoCard'
@@ -13,7 +13,8 @@ import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
 import Panel from '../../components/ui/Panel'
-
+import {  } from '../../components/ui/SectionState'
+import { RowsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 export default function AdminClassesPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
@@ -70,9 +71,9 @@ export default function AdminClassesPage() {
         <Panel round="2xl" data-tour="admin-kelas-tabel" className="overflow-hidden">
           <p aria-live="polite" className="sr-only">{classes ? `${shown.length} kelas ditemukan` : ''}</p>
           {loadError ? (
-            <div className="p-3"><ErrorState message={`Kelas belum bisa dimuat. ${loadError}`} onRetry={reload} /></div>
+            <ErrorState message={`Kelas belum bisa dimuat. ${loadError}`} onRetry={reload} plain compact />
           ) : classes === null ? (
-            <p className="p-6 text-sm text-slate-600">Memuat kelas...</p>
+            <SkeletonShell label="Memuat kelas" className="w-full"><RowsSkeleton rows={5} panel={false} /></SkeletonShell>
           ) : classes.length > 0 && shown.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
               <span className="material-symbols-outlined text-[40px] text-brand" aria-hidden="true">search_off</span>

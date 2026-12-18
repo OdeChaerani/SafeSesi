@@ -5,29 +5,29 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import asyncpg
-from fastapi import HTTPException
+from core.errors import FieldError
 from pydantic import ValidationError
 
-from api.lecturer_assignments import assign, change_due, give_override, overrides, revoke_override, unassign
-from repositories.lecturer_assignments import DELETE_SQL, INSERT_SQL, UPDATE_SQL
-from repositories.overrides import DELETE_SQL as OVERRIDE_DELETE_SQL, UPSERT_SQL as OVERRIDE_UPSERT_SQL
-from schemas.lecturer_assignment import AssignmentInput, DueInput, OverrideInput
+from api.lecturer import assign, change_due, give_override, give_overrides, overrides, revoke_override, unassign
+from repositories.lecturer.assignments import DELETE_SQL, INSERT_SQL, UPDATE_SQL
+from repositories.lecturer.overrides import DELETE_SQL as OVERRIDE_DELETE_SQL, UPSERT_SQL as OVERRIDE_UPSERT_SQL
+from schemas.lecturer.assignment import AssignmentInput, BulkOverrideInput, DueInput, OverrideInput
 from tests.base import BaseTestCase
 
 LECTURER = {"id": 5, "role": "lecturer", "name": "D"}
 FUTURE = datetime.now(timezone.utc) + timedelta(days=7)
 PAST = datetime.now(timezone.utc) - timedelta(days=7)
-RULES = {"max_attempts": 1, "required_sessions": 1}
+RULES = {"required_sessions": 1}
 
 
 class AssignmentTest(BaseTestCase):
     def call(self, endpoint, conn, *args, managed=True):
-        with patch("api.lecturer_assignments.get_class", AsyncMock(return_value={"id": 1})), \
-             patch("api.lecturer_assignments.get_managed_class", AsyncMock(return_value={"id": 1} if managed else None)):
+        with patch("services.lecturer.classes.get_class", AsyncMock(return_value={"id": 1})), \
+             patch("services.lecturer.classes.get_managed_class", AsyncMock(return_value={"id": 1} if managed else None)):
             try:
                 self.run_async(endpoint(1, *args, user=LECTURER, conn=conn))
                 return 204
-            except HTTPException as exc:
+            except FieldError as exc:
                 return exc.status_code
 
     def written(self, conn):
@@ -38,22 +38,21 @@ class AssignmentTest(BaseTestCase):
             with self.assertRaises(ValidationError):
                 DueInput(**RULES, **bad)
 
-    def test_attempt_rules_are_required_and_bounded(self):
-        for bad in ({}, {"max_attempts": 0, "required_sessions": 1}, {"max_attempts": 6, "required_sessions": 1},
-                    {"max_attempts": 1, "required_sessions": 0}, {"max_attempts": 1, "required_sessions": 6}):
+    def test_session_rule_is_required_and_bounded(self):
+        for bad in ({}, {"required_sessions": 0}, {"required_sessions": 6}):
             with self.assertRaises(ValidationError):
                 DueInput(**bad)
-        self.assertEqual(DueInput(max_attempts=5, required_sessions=5).max_attempts, 5)
+        self.assertEqual(DueInput(required_sessions=5).required_sessions, 5)
 
-    def test_attempt_rules_are_written(self):
+    def test_session_rule_is_written(self):
         conn = self.create_mock_connection()
         conn.fetchval.return_value = 3
-        rules = {"max_attempts": 3, "required_sessions": 2}
+        rules = {"required_sessions": 2}
         self.assertEqual(self.call(assign, conn, AssignmentInput(**rules, scenario_id=3)), 204)
-        self.assertEqual(conn.execute.call_args.args[-2:], (3, 2))
+        self.assertEqual(conn.execute.call_args.args[-1], 2)
         conn.fetchrow.return_value = {"due_at": None}
         self.assertEqual(self.call(change_due, conn, 3, DueInput(**rules)), 204)
-        self.assertEqual(conn.execute.call_args.args[-2:], (3, 2))
+        self.assertEqual(conn.execute.call_args.args[-1], 2)
 
     def test_assign_rules(self):
         conn = self.create_mock_connection()
@@ -146,8 +145,56 @@ class OverrideTest(BaseTestCase):
         self.assertEqual(self.call(revoke_override, conn, 3, 77, managed=False), 403)
         self.assertIn("DELETE", OVERRIDE_DELETE_SQL)
         conn.fetch.return_value = [{"student_id": 77, "due_at": None, "max_attempts": 2, "reason": None, "updated_at": FUTURE}]
-        with patch("api.lecturer_assignments.get_class", AsyncMock(return_value={"id": 1})), \
-             patch("api.lecturer_assignments.get_managed_class", AsyncMock(return_value={"id": 1})):
+        with patch("services.lecturer.classes.get_class", AsyncMock(return_value={"id": 1})), \
+             patch("services.lecturer.classes.get_managed_class", AsyncMock(return_value={"id": 1})):
             result = self.run_async(overrides(1, 3, user=LECTURER, conn=conn))
         self.assertEqual(result[0]["student_id"], 77)
         self.assertEqual(conn.fetch.call_args.args[1:], (1, 3))
+
+
+class BulkOverrideTest(BaseTestCase):
+    """Pengaturan khusus untuk beberapa mahasiswa: satu transaksi, semua harus anggota aktif kelas."""
+
+    call = AssignmentTest.call
+
+    def give(self, conn, payload, **kw):
+        return self.call(give_overrides, conn, 3, payload, **kw)
+
+    def test_needs_students_and_a_value_and_dedupes(self):
+        for bad in ({"student_ids": [], "max_attempts": 2}, {"student_ids": [1], "reason": "x"}, {"max_attempts": 2},
+                    {"student_ids": list(range(501)), "max_attempts": 2}):
+            with self.assertRaises(ValidationError):
+                BulkOverrideInput(**bad)
+        self.assertEqual(BulkOverrideInput(student_ids=[7, 8, 7], max_attempts=2).student_ids, [7, 8])
+
+    def test_saved_in_one_batch_for_active_students(self):
+        conn = self.create_mock_connection()
+        conn.fetchrow.return_value = {"due_at": None}  # penugasan ada
+        conn.fetch.side_effect = [[{"user_id": 7}, {"user_id": 8}], []]  # anggota aktif, belum ada pengaturan khusus
+        payload = BulkOverrideInput(student_ids=[7, 8], due_at=FUTURE, max_attempts=2, reason="internet putus")
+        self.assertEqual(self.give(conn, payload, managed=False), 403)
+        conn.executemany.assert_not_called()
+        self.assertEqual(self.give(conn, payload), 204)
+        self.assertEqual(conn.executemany.call_args.args[0], OVERRIDE_UPSERT_SQL)
+        self.assertEqual(
+            conn.executemany.call_args.args[1],
+            [(1, 3, 7, FUTURE, 2, "internet putus", LECTURER["id"]), (1, 3, 8, FUTURE, 2, "internet putus", LECTURER["id"])],
+        )
+
+    def test_any_non_member_rejects_the_whole_batch(self):
+        conn = self.create_mock_connection()
+        conn.fetchrow.return_value = {"due_at": None}
+        conn.fetch.side_effect = [[{"user_id": 7}]]  # 8 bukan anggota aktif
+        self.assertEqual(self.give(conn, BulkOverrideInput(student_ids=[7, 8], max_attempts=2)), 404)
+        conn.executemany.assert_not_called()
+        conn.fetchrow.return_value = None  # penugasan tidak ada
+        self.assertEqual(self.give(conn, BulkOverrideInput(student_ids=[7], max_attempts=2)), 404)
+
+    def test_past_due_only_stays_if_everyone_already_has_it(self):
+        conn = self.create_mock_connection()
+        conn.fetchrow.return_value = {"due_at": None}
+        conn.fetch.side_effect = [[{"user_id": 7}, {"user_id": 8}], [{"student_id": 7, "due_at": PAST}]]
+        self.assertEqual(self.give(conn, BulkOverrideInput(student_ids=[7, 8], due_at=PAST)), 422)
+        conn.executemany.assert_not_called()
+        conn.fetch.side_effect = [[{"user_id": 7}], [{"student_id": 7, "due_at": PAST}]]
+        self.assertEqual(self.give(conn, BulkOverrideInput(student_ids=[7], due_at=PAST)), 204)

@@ -24,7 +24,7 @@ from services.simulation.expression import (
     expression_for_emotion,
     resolve_expression_segments,
 )
-from services.simulation.intent import classify_greeting, generate_greeting_response
+from services.simulation.intent import classify_greeting, generate_greeting_response, suggests_end
 from services.simulation.notes_updater import update_topic_notes_llm
 from services.simulation.responder import generate_client_response_llm
 from services.simulation.state_updater import (
@@ -34,7 +34,6 @@ from services.simulation.state_updater import (
     update_client_state_llm,
 )
 from services.simulation.timing import TurnTimings
-from services.simulation.closing import suggests_end
 from services.simulation.turn_lock import DbTurnLock, NullTurnLock, spawn_background
 
 logger = logging.getLogger("safesesi.simulation.orchestrator")

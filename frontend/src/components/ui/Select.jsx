@@ -94,7 +94,13 @@ export default function Select({ size = 'sm', className = '', value, onChange, c
         onClick={position}
         className={controlClass(size, `inline-flex items-center justify-between gap-2 text-left cursor-pointer ${className}`)}
       >
-        <span className="truncate">{selected?.label}</span>
+        {/* Semua label ditumpuk di satu sel (yang tidak terpilih disembunyikan), jadi lebar tombol mengikuti label
+            terpanjang dan tidak berubah-ubah saat pilihan diganti. */}
+        <span className="grid min-w-0">
+          {options.map((o) => (
+            <span key={o.value} className={`col-start-1 row-start-1 truncate ${o.value === selected?.value ? '' : 'invisible'}`}>{o.label}</span>
+          ))}
+        </span>
         <span className={`material-symbols-outlined shrink-0 !text-[18px] text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
       </button>
       <div

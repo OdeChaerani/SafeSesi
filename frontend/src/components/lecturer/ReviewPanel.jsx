@@ -17,7 +17,7 @@ const parseScore = (text) => (/^\d{1,3}$/.test(text.trim()) && Number(text) <= S
 
 function Note({ review }) {
   return (
-    <li className="border border-slate-100 rounded-lg p-3">
+    <li className="flex flex-col border border-slate-100 rounded-lg p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 text-[11px] text-slate-600">
           <p className="font-bold text-ink break-words">{review.reviewer_name}</p>
@@ -25,7 +25,9 @@ function Note({ review }) {
         </div>
         <span className="shrink-0 rounded-full bg-brand-soft text-brand text-xs font-bold px-2.5 py-0.5">Nilai {review.score}</span>
       </div>
-      {review.note && <p className="mt-1 text-xs text-ink whitespace-pre-wrap break-words">{review.note}</p>}
+      {review.note
+        ? <p className="mt-2 text-xs leading-relaxed text-ink whitespace-pre-wrap break-words">{review.note}</p>
+        : <p className="mt-2 text-xs italic text-slate-600">Tanpa catatan tertulis.</p>}
     </li>
   )
 }
@@ -40,20 +42,59 @@ function Average({ average, count }) {
   )
 }
 
+/** Nilai dan catatan dosen versi ringkas untuk PDF; hanya dipanggil saat ada penilaian. */
+export function PrintReviews({ reviews, average }) {
+  return (
+    <section aria-label="Penilaian dosen" className="break-inside-avoid rounded-xl border border-slate-200 p-3">
+      <h2 className="text-xs font-bold text-ink">
+        Penilaian dosen
+        <span className="font-normal text-slate-600"> · rata-rata {formatScore(average)} / {SCORE_MAX}{reviews.length > 1 && ` dari ${reviews.length} dosen`}</span>
+      </h2>
+      <ul className="mt-1.5 flex flex-col gap-1 text-[11px] leading-snug text-ink">
+        {reviews.map((r) => (
+          <li key={r.reviewer_id}>
+            <b>{r.reviewer_name}</b> · Nilai {r.score}
+            {r.note && <span className="whitespace-pre-wrap text-slate-700"> — {r.note}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** Nilai dan catatan dosen untuk mahasiswa pemilik sesi. Kartu tetap tampil saat belum ada penilaian. */
 export function StudentNotes({ reviews, average }) {
   return (
-    <Panel as="section" round="2xl" data-tour="evaluasi-nilai-dosen" className="p-4 flex flex-col gap-2">
-      <h2 className="text-sm font-bold text-ink">Nilai dan catatan dosen</h2>
+    <Panel as="section" round="2xl" data-tour="evaluasi-nilai-dosen" className="p-4 flex flex-col gap-3">
+      <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+        <span className="material-symbols-outlined text-brand !text-[20px]" aria-hidden="true">rate_review</span>
+        Nilai dan catatan dosen
+      </h2>
       {reviews.length ? (
         <>
-          <Average average={average} count={reviews.length} />
-          <ul className="flex flex-col gap-2">
+          <div className="rounded-xl border border-slate-200 p-3">
+            <p className="text-xs text-slate-600">
+              Rata-rata nilai{reviews.length > 1 && <> dari <b className="text-ink">{reviews.length} dosen</b></>}
+            </p>
+            <p className="mt-0.5 text-ink">
+              <b className="text-3xl font-display text-brand">{formatScore(average)}</b>
+              <span className="text-xs text-slate-600"> / {SCORE_MAX}</span>
+            </p>
+            <div role="img" aria-label={`Nilai ${formatScore(average)} dari ${SCORE_MAX}`} className="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div className="ss-grow-x h-full rounded-full bg-brand-muted" style={{ width: `${Math.min(100, average)}%` }} />
+            </div>
+          </div>
+          <h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-600">Catatan</h3>
+          {/* Kartu ini disamakan tingginya dengan header; catatan terakhir mengisi sisanya. */}
+          <ul className="flex flex-1 flex-col gap-2 [&>li:last-child]:flex-1">
             {reviews.map((r) => <Note key={r.reviewer_id} review={r} />)}
           </ul>
         </>
       ) : (
-        <p className="text-xs text-slate-600">Belum ada nilai dari dosen untuk sesi ini.</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-200 px-3 py-6 text-center">
+          <span className="material-symbols-outlined text-slate-500 !text-[28px]" aria-hidden="true">hourglass_empty</span>
+          <p className="text-xs text-slate-600">Belum ada nilai dari dosen untuk sesi ini.</p>
+        </div>
       )}
     </Panel>
   )

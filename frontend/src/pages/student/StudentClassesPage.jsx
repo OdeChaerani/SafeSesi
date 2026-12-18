@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import ClassCard from '../../components/classes/ClassCard'
-import { EmptyState, ErrorState } from '../../components/dashboard/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import Button from '../../components/ui/Button'
 import InfoCard from '../../components/ui/InfoCard'
 import { useRequest } from '../../hooks/useRequest'
@@ -11,19 +11,7 @@ import DueSortSelect from '../../components/ui/DueSortSelect'
 import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
-
-function CardSkeleton() {
-  return (
-    <div role="status" className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-      <span className="sr-only">Memuat kelas</span>
-      <span className="ss-skeleton block h-28" />
-      <div className="p-4 space-y-2">
-        <span className="ss-skeleton block h-3 w-1/3 rounded" />
-        <span className="ss-skeleton block h-4 w-3/4 rounded" />
-      </div>
-    </div>
-  )
-}
+import { Bone, CardGridSkeleton, InfoCardsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 
 // Daftar kelas yang diikuti mahasiswa; isi kelas (latihan) ada di halaman detail.
 export default function StudentClassesPage() {
@@ -59,11 +47,17 @@ export default function StudentClassesPage() {
         error ? (
           <ErrorState message={`Daftar kelas belum bisa dimuat. ${error.message}`} onRetry={reload} />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            <CardSkeleton />
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
+          <SkeletonShell label="Memuat kelas">
+            <InfoCardsSkeleton count={3} cols="sm:grid-cols-3" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3" aria-hidden="true">
+              <Bone className="h-11 rounded-full md:col-span-2" />
+              <div className="grid grid-cols-2 gap-2">
+                <Bone className="h-11 rounded-full" />
+                <Bone className="h-11 rounded-full" />
+              </div>
+            </div>
+            <CardGridSkeleton />
+          </SkeletonShell>
         )
       ) : data.length === 0 ? (
         <EmptyState icon="school" title="Belum terdaftar di kelas">
@@ -88,16 +82,19 @@ export default function StudentClassesPage() {
             </InfoCard>
           </div>
 
-          <div data-tour="kelas-filter" role="search" className="flex flex-col md:flex-row gap-2">
-            <SearchInput className="md:flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas, dosen, atau tahun akademik" label="Cari kelas" />
-            <Select className="!h-11 !rounded-full" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik">
-              <option value="">Semua tahun akademik</option>
-              {years.map((y) => <option key={y} value={y}>{y}</option>)}
-            </Select>
-            <DueSortSelect value={sort} onChange={setSort} label="Urutkan kelas">
-              <option value="tahun">Urutkan: tahun terbaru</option>
-              <option value="nama">Urutkan: nama kelas</option>
-            </DueSortSelect>
+          {/* Tiga kolom dan jarak yang sama dengan kartu ringkasan di atas: cari = kolom 1-2, dua dropdown = kolom 3. */}
+          <div data-tour="kelas-filter" role="search" className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3">
+            <SearchInput className="md:col-span-2" value={search} onChange={setSearch} placeholder="Cari nama kelas, dosen, atau tahun akademik" label="Cari kelas" />
+            <div className="grid grid-cols-2 gap-2">
+              <Select className="!h-11 !rounded-full w-full" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik">
+                <option value="">Semua tahun akademik</option>
+                {years.map((y) => <option key={y} value={y}>{y}</option>)}
+              </Select>
+              <DueSortSelect className="w-full" value={sort} onChange={setSort} label="Urutkan kelas">
+                <option value="tahun">Urutkan: tahun terbaru</option>
+                <option value="nama">Urutkan: nama kelas</option>
+              </DueSortSelect>
+            </div>
           </div>
           <p aria-live="polite" className="sr-only">{shown.length} kelas ditemukan</p>
 

@@ -79,13 +79,13 @@ async def fetch_public_scenarios(
     conditions = ["sc.deleted_at IS NULL"]
     if class_id is not None:
         args.append(class_id)
-        # Pengaturan khusus dosen untuk mahasiswa ini (bila ada) menggantikan tenggat dan batas percobaan kelas.
+        # Pengaturan khusus dosen untuk mahasiswa ini (bila ada) menggantikan tenggat dan batas percobaan; tanpa itu latihan kelas satu percobaan.
         class_join = (
             f"JOIN class_scenarios cs ON cs.scenario_id = sc.id AND cs.class_id = ${len(args)} "
             "LEFT JOIN class_scenario_overrides o ON o.class_id = cs.class_id AND o.scenario_id = cs.scenario_id AND o.student_id = $1"
         )
-        due_cols = "COALESCE(o.due_at, cs.due_at) AS due_at, cs.lock_after_due, COALESCE(o.max_attempts, cs.max_attempts) AS max_attempts, cs.required_sessions"
-        due_group = ", o.due_at, o.max_attempts, cs.due_at, cs.lock_after_due, cs.max_attempts, cs.required_sessions"
+        due_cols = "COALESCE(o.due_at, cs.due_at) AS due_at, cs.lock_after_due, COALESCE(o.max_attempts, 1) AS max_attempts, cs.required_sessions"
+        due_group = ", o.due_at, o.max_attempts, cs.due_at, cs.lock_after_due, cs.required_sessions"
         session_scope = f"se.class_id = ${len(args)}"
     if catalog_only:
         conditions.append("sc.visibility = 'catalog'")
@@ -217,7 +217,7 @@ async def class_attempts_exhausted(conn: asyncpg.Connection, scenario_id: int, c
     return bool(
         await conn.fetchval(
             f"""
-            SELECT COALESCE(o.max_attempts, cs.max_attempts) <= (
+            SELECT COALESCE(o.max_attempts, 1) <= (
                 SELECT count(*) FROM sessions se
                 WHERE se.class_id = cs.class_id AND se.scenario_id = cs.scenario_id AND se.student_id = $3
                   AND se.parent_session_id IS NULL AND {active_session('se')} AND {counted_attempt('se')}

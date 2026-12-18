@@ -7,7 +7,7 @@ import PreviousSessionNotes from '../../components/briefing/PreviousSessionNotes
 import ResumeSessionCard from '../../components/briefing/ResumeSessionCard'
 import SessionActionCard from '../../components/briefing/SessionActionCard'
 import SessionSteps from '../../components/briefing/SessionSteps'
-import { ErrorState } from '../../components/dashboard/SectionState'
+import { ErrorState } from '../../components/ui/SectionState'
 import Button from '../../components/ui/Button'
 import Collapse from '../../components/ui/Collapse'
 import useBack from '../../hooks/useBack'
@@ -188,7 +188,8 @@ function Briefing({ scenarioId, classId, resumeId }) {
         </div>
 
         <div className="lg:col-span-4">
-          <div data-tour="briefing-aksi" className="flex flex-col gap-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
+          {/* Mode baru: kartu setinggi kolom kiri. Mode lanjutkan: kolom kiri bisa panjang, jadi kartu tetap menempel agar tombol mulai terjangkau. */}
+          <div data-tour="briefing-aksi" className={`flex flex-col gap-4 lg:sticky lg:top-[4.5rem] ${mode === 'continue' ? '' : 'lg:min-h-full'}`}>
             {resumeId ? (
               <ResumeSessionCard
                 history={history}
@@ -223,7 +224,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
 
       {/* Layar sempit: tombol mulai menempel di bawah agar selalu terjangkau. */}
       {(!resumeId || resumable) && (
-        <div className="lg:hidden sticky bottom-3 z-20">
+        <div data-tour="briefing-mulai" className="lg:hidden sticky bottom-3 z-20">
           <Button
             iconRight="play_arrow"
             loading={isStarting || isWaitingHistory}

@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 from fastapi import HTTPException
+from core.errors import FieldError
 
 from api.speech import client_turn_audio, transcribe_counselor_audio
 from core.config import ELEVEN_LABS_VOICES, Settings
@@ -287,30 +288,30 @@ class TestSpeechApi(BaseTestCase):
              patch("api.speech.get_settings", return_value=settings()):
             return self.run_async(transcribe_counselor_audio(5, req, preview=preview, user=self.user, conn=self.conn))
 
-    @patch("api.speech.log_speech_timing")
-    @patch("api.speech.transcribe", new_callable=AsyncMock)
+    @patch("services.speech.service.log_speech_timing")
+    @patch("services.speech.service.transcribe", new_callable=AsyncMock)
     def test_preview_logged_separately(self, stt, log):
         stt.return_value = parse_transcription(VERBOSE)
         self.transcribe_call(self.request(AUDIO), preview=True)
         self.assertEqual(log.call_args.args[0], "stt_preview")
 
-    @patch("api.speech.transcribe", new_callable=AsyncMock)
+    @patch("services.speech.service.transcribe", new_callable=AsyncMock)
     def test_transcribe_returns_words(self, stt):
         stt.return_value = parse_transcription(VERBOSE)
         res = self.transcribe_call(self.request(AUDIO))
         self.assertEqual(res["text"], "Apa yang paling kamu khawatirkan?")
         self.assertEqual(res["words"][1]["start_ms"], 350)
 
-    @patch("api.speech.transcribe", new_callable=AsyncMock)
+    @patch("services.speech.service.transcribe", new_callable=AsyncMock)
     def test_unusable_audio_is_422_with_message(self, stt):
         stt.side_effect = UnusableAudioError("Tidak ada ucapan yang terdengar.")
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises(FieldError) as ctx:
             self.transcribe_call(self.request(AUDIO))
         self.assertEqual(ctx.exception.status_code, 422)
         self.assertIn("terdengar", ctx.exception.detail)
 
     def test_non_audio_rejected(self):
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises(FieldError) as ctx:
             self.transcribe_call(self.request(b"{}", "application/json"))
         self.assertEqual(ctx.exception.status_code, 415)
 
@@ -322,11 +323,11 @@ class TestSpeechApi(BaseTestCase):
 
     def audio_call(self, turn):
         with patch("api.speech.get_session_by_id", AsyncMock(return_value=self.session)), \
-             patch("api.speech.get_turn", AsyncMock(return_value=turn)), \
+             patch("services.speech.service.get_turn", AsyncMock(return_value=turn)), \
              patch("api.speech.get_settings", return_value=settings()):
             return self.run_async(client_turn_audio(5, 2, user=self.user, conn=self.conn))
 
-    @patch("api.speech.synthesize", new_callable=AsyncMock)
+    @patch("services.speech.service.synthesize", new_callable=AsyncMock)
     def test_client_turn_audio(self, tts):
         cues = [{"viseme": "viseme_I", "start_ms": 0, "end_ms": 90}]
         tts.return_value = Speech(audio=b"ID3mp3", visemes=cues, char_end_ms=[50, 90])
@@ -338,9 +339,9 @@ class TestSpeechApi(BaseTestCase):
         self.assertEqual(res.media_type, "application/json")
         self.assertEqual(tts.call_args.args[:2], ("Iya, Kak.", "Perempuan"))
 
-    @patch("api.speech.synthesize", new_callable=AsyncMock)
+    @patch("services.speech.service.synthesize", new_callable=AsyncMock)
     def test_counselor_turn_not_synthesized(self, tts):
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises(FieldError) as ctx:
             self.audio_call({"id": 1, "turn_no": 1, "speaker": "counselor", "content": "Halo"})
         self.assertEqual(ctx.exception.status_code, 404)
         tts.assert_not_called()

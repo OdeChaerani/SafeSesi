@@ -2,11 +2,15 @@ import { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import useFaceObservation from '../../hooks/useFaceObservation'
 import AvatarErrorBoundary from './AvatarErrorBoundary'
 import CameraPreview from './CameraPreview'
+import ClientBubble from './ClientBubble'
 import ToolbarDropdown from './ToolbarDropdown'
 import TranscriptPanel from './TranscriptPanel'
+import CloseButton from '../ui/CloseButton'
+import ListeningPanel from './ListeningPanel'
 import RecordingBar from './RecordingBar'
 import VoiceInput from './VoiceInput'
-import { avatarUrl } from './avatarModels'
+import { avatarUrl } from '../../utils/avatarModels'
+import { ALLOW_TYPING } from '../../config'
 import roomImage from '../../assets/background.png'
 import tableImage from '../../assets/table.png' // lapisan transparan seukuran latar: meja & vas di depan klien
 
@@ -31,13 +35,19 @@ export default function VirtualClientStage({
   getElapsedMs = () => 0,
   voice,
   expression = 'neutral',
+  cameraLocked = false, // latihan kelas: kamera selalu menyala, tanpa tombol mematikan
+  practice = false, // ruang latihan pengantar: kamera hanya pratinjau, tanpa pengamatan wajah
 }) {
   const [openPanel, setOpenPanel] = useState(null) // 'bio' | 'cam' | null: satu dropdown kiri saja
   const togglePanel = (panel) => setOpenPanel((open) => (open === panel ? null : panel))
-  const [isTranscriptOpen, setIsTranscriptOpen] = useState(true)
+  const [isTranscriptOpen, setIsTranscriptOpen] = useState(false)
+  const [headAnchor, setHeadAnchor] = useState(null) // letak sisi kepala klien di panggung (%)
+  const lastClient = messages.findLast((m) => m.sender === 'client')
+  // Gelembung tetap ada sampai klien mulai menjawab lagi; tidak hilang saat konselor mengirim.
+  const showBubble = !isTranscriptOpen && Boolean(lastClient)
   const [isCamActive, setIsCamActive] = useState(true)
   const [camera, setCamera] = useState(null)
-  const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera })
+  const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera: practice ? null : camera })
 
   const [inputText, setInputText] = useState('')
   const [isReviewingVoice, setIsReviewingVoice] = useState(false)
@@ -50,6 +60,7 @@ export default function VirtualClientStage({
   }, [])
   const getLevel = useCallback(() => voiceInputRef.current?.getLevel() ?? 0, [])
   const recording = Boolean(voiceStatus?.recording)
+  const listening = Boolean(voiceStatus?.listening) // masih menangkap suara (belum diselesaikan)
   const canSend = !isProcessing && Boolean(inputText.trim())
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -61,16 +72,36 @@ export default function VirtualClientStage({
     if (!(await onSendMessage(text))) setInputText(text) // gagal terkirim: ketikan dikembalikan
   }
 
+  const voiceInput = (
+    <VoiceInput
+      ref={voiceInputRef}
+      sessionId={sessionId}
+      getElapsedMs={getElapsedMs}
+      onSend={onSendMessage}
+      onPress={() => {
+        voice?.unlock()
+        setInputText('') // kosongkan agar status terlihat
+      }}
+      onStatus={setVoiceStatus}
+      onReviewChange={handleReviewChange}
+      disabled={isProcessing}
+      sendOnStop={!ALLOW_TYPING}
+      large={!ALLOW_TYPING}
+    />
+  )
+
   return (
     <div
-      className="flex-1 flex flex-col items-center justify-between p-4 md:p-6 relative overflow-hidden"
+      className="flex-1 flex flex-col items-center justify-between p-4 md:p-6 relative overflow-hidden select-none" // select-none: Ctrl+A atau seret tidak menyorot gambar avatar dan ruangan
       // Latar dan meja dipotong dengan cara yang sama (cover, rata bawah) agar posisinya tetap sejajar.
       style={{ background: `url(${roomImage}) center bottom / cover no-repeat, #f4efe7` }}
     >
 
+      {showBubble && <ClientBubble message={lastClient} anchor={headAnchor} />}
+
       {/* Kiri atas: Info Klien & Kamera; kanan atas: Transkrip (semua berupa dropdown) */}
       <div className="absolute top-8 left-4 z-30 flex items-center gap-2">
-        <ToolbarDropdown tour="sim-info"
+        <ToolbarDropdown tour="sim-info" tourContent="sim-info-isi"
           icon="badge"
           label="Klien"
           title="Profil Klien"
@@ -118,10 +149,12 @@ export default function VirtualClientStage({
             icon={isCamActive ? 'videocam' : 'videocam_off'}
             label="Kamera"
             tour="sim-kamera"
+            tourContent="sim-kamera-isi"
             open={openPanel === 'cam'}
             onToggle={() => togglePanel('cam')}
             width="w-52"
             headerAction={
+              !cameraLocked && (
               <button
                 type="button"
                 onClick={() => setIsCamActive((prev) => !prev)}
@@ -133,6 +166,7 @@ export default function VirtualClientStage({
                   {isCamActive ? 'videocam' : 'videocam_off'}
                 </span>
               </button>
+              )
             }
             keepMounted // kamera tetap menyala saat dropdown ditutup (untuk pengamatan ekspresi)
             indicator={<span className={`w-1.5 h-1.5 rounded-full ${isCamActive ? 'bg-emerald-500' : 'bg-slate-300'}`} />}
@@ -160,6 +194,7 @@ export default function VirtualClientStage({
           icon="forum"
           label="Transkrip"
           tour="sim-transkrip"
+          tourContent="sim-transkrip-isi"
           title="Transkrip Sesi"
           open={isTranscriptOpen}
           onToggle={() => setIsTranscriptOpen((prev) => !prev)}
@@ -172,6 +207,8 @@ export default function VirtualClientStage({
 
       {/* Klien duduk di seberang meja: latar (seluruh halaman) -> avatar -> gambar meja di depan */}
       <div className="absolute inset-0 z-10">
+        {/* Penanda area avatar untuk pengenalan; hanya di ruang latihan. */}
+        {practice && <div data-tour="sim-avatar" aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[6%] h-[78%] w-[min(50%,20rem)] pointer-events-none" />}
         <AvatarErrorBoundary key={avatarUrl(client.avatarFile, client.gender)}>
         <Suspense
           fallback={
@@ -180,7 +217,7 @@ export default function VirtualClientStage({
             </div>
           }
         >
-          <ClientAvatar url={avatarUrl(client.avatarFile, client.gender)} getSpeech={voice?.getSpeech} getExpression={voice?.getExpression} expression={expression} />
+          <ClientAvatar url={avatarUrl(client.avatarFile, client.gender)} getSpeech={voice?.getSpeech} getExpression={voice?.getExpression} expression={expression} onHeadScreen={setHeadAnchor} />
         </Suspense>
         </AvatarErrorBoundary>
       </div>
@@ -202,16 +239,19 @@ export default function VirtualClientStage({
       )}
       <div className="flex-1" />
 
-      {/* Input konselor: suara (satu rekaman = satu giliran) atau teks */}
+      {/* Input konselor: suara (satu rekaman = satu giliran). Kotak ketik hanya di development. */}
       <div className="relative w-full max-w-xl z-20 pb-3 px-4">
         <form
-          data-tour="sim-input"
+          data-tour={ALLOW_TYPING ? 'sim-input' : undefined}
           onSubmit={handleSubmit}
-          className="relative flex items-center gap-2 bg-white border border-slate-200 rounded-full p-1.5 shadow-lg"
+          className={
+            ALLOW_TYPING
+              ? 'relative flex items-center gap-2 bg-white border border-slate-200 rounded-full p-1.5 shadow-lg'
+              : 'relative flex flex-col items-center gap-2'
+          }
         >
-          {recording ? (
-            <RecordingBar getLevel={getLevel} onCancel={() => voiceInputRef.current?.cancel()} />
-          ) : (
+          {ALLOW_TYPING && recording && <RecordingBar getLevel={getLevel} onCancel={() => voiceInputRef.current?.cancel()} />}
+          {ALLOW_TYPING && !recording && (
             <input
               type="text"
               value={inputText}
@@ -226,28 +266,35 @@ export default function VirtualClientStage({
               className="flex-1 min-w-0 h-11 bg-slate-50 border border-slate-200 rounded-full px-4 text-xs md:text-sm text-ink placeholder-slate-400 focus:outline-none focus:border-accent focus:bg-white transition"
             />
           )}
-          <VoiceInput
-            ref={voiceInputRef}
-            sessionId={sessionId}
-            getElapsedMs={getElapsedMs}
-            onSend={onSendMessage}
-            onPress={() => {
-              voice?.unlock()
-              setInputText('') // kosongkan agar status terlihat
-            }}
-            onStatus={setVoiceStatus}
-            onReviewChange={handleReviewChange}
-            disabled={isProcessing}
-          />
-          <button
-            type={recording ? 'button' : 'submit'}
-            onClick={recording ? () => voiceInputRef.current?.stopAndSend() : undefined}
-            disabled={!recording && !canSend}
-            aria-label={recording ? 'Selesai bicara dan kirim' : 'Kirim respons'}
-            className="justify-center w-11 h-11 rounded-full bg-accent hover:bg-accent-light disabled:opacity-50 disabled:cursor-not-allowed text-brand font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
-          >
-            <span className="material-symbols-outlined text-base">send</span>
-          </button>
+          {!ALLOW_TYPING && recording && <ListeningPanel label={listening ? 'Mendengarkan...' : (voiceStatus.message ?? 'Mengirim...')} getLevel={getLevel} frozen={!listening} />}
+          <div data-tour={ALLOW_TYPING ? undefined : 'sim-input'} className={ALLOW_TYPING ? 'contents' : 'flex items-center gap-3'}>
+            {/* Tombol mikrofon tetap di tempatnya (ikon jadi centang = selesai dan kirim); ✕ membuang rekaman. Struktur tetap agar VoiceInput tidak dibuat ulang. */}
+            <div className={ALLOW_TYPING ? 'contents' : 'relative'}>
+              {!ALLOW_TYPING && listening && (
+                <CloseButton
+                  label="Batalkan rekaman"
+                  onClick={() => voiceInputRef.current?.cancel()}
+                  className="absolute right-full top-1/2 mr-5 -translate-y-1/2 h-12 w-12 bg-white shadow-lg"
+                />
+              )}
+              {voiceInput}
+            </div>
+            {(ALLOW_TYPING || (!recording && inputText)) && (
+              <button
+                type={recording ? 'button' : 'submit'}
+                onClick={recording ? () => voiceInputRef.current?.stopAndSend() : undefined}
+                disabled={!recording && !canSend}
+                aria-label={recording ? 'Selesai bicara dan kirim' : 'Kirim respons'}
+                className="justify-center w-11 h-11 rounded-full bg-accent hover:bg-accent-light disabled:opacity-50 disabled:cursor-not-allowed text-brand font-bold text-xs flex items-center gap-1 transition shadow-sm cursor-pointer shrink-0"
+              >
+                <span className="material-symbols-outlined text-base">send</span>
+              </button>
+            )}
+          </div>
+          {/* Hasil rekaman yang gagal terkirim: teksnya tampil di sini, kirim ulang lewat tombol kirim. */}
+          {!ALLOW_TYPING && !recording && inputText && (
+            <p className="max-w-full truncate rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-lg">{inputText}</p>
+          )}
         </form>
       </div>
     </div>

@@ -22,6 +22,9 @@ const dateTime = new Intl.DateTimeFormat('id-ID', {
   minute: '2-digit',
 })
 
+/** Tanggal panjang, mis. "20 Desember 2026". */
+export const formatDate = (value) => new Date(value).toLocaleDateString('id-ID', { dateStyle: 'long' })
+
 /** Tanggal dan jam di zona Asia/Jakarta. */
 export const formatDateTime = (value) => `${dateTime.format(new Date(value))} WIB`
 

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useOutsidePointerDown } from '../../hooks/useOutsidePointerDown'
 import { menuClass, menuItemClass, menuTone } from '../ui/menuClass'
+import Spinner from '../ui/Spinner'
 
 /**
  * Menu aksi satu baris. Posisi fixed agar tidak terpotong wadah tabel yang bisa digulir.
@@ -25,17 +27,14 @@ export default function RowMenu({ label, items, busy = false }) {
 
   const close = () => setPosition(null)
 
+  useOutsidePointerDown(isOpen, [menuRef, buttonRef], close)
+
   useEffect(() => {
     if (!isOpen) return undefined
     menuRef.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true })
-    const onPointerDown = (e) => {
-      if (!menuRef.current?.contains(e.target) && !buttonRef.current?.contains(e.target)) close()
-    }
-    document.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('scroll', close, true)
     window.addEventListener('resize', close)
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('scroll', close, true)
       window.removeEventListener('resize', close)
     }
@@ -75,7 +74,7 @@ export default function RowMenu({ label, items, busy = false }) {
         className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer aria-disabled:cursor-wait transition"
       >
         {busy ? (
-          <span className="ss-spinner" aria-hidden="true" />
+          <Spinner />
         ) : (
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
         )}

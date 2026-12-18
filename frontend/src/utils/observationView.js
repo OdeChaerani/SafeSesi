@@ -47,21 +47,24 @@ export const expressionByTurn = (face) =>
   Object.fromEntries((face?.turns ?? []).filter((r) => r.enough && r.expression).map((r) => [r.turn_no, { expression: r.expression, score: r.score }]))
 
 export const VOICE_MEASURES = [
-  { key: 'speaking_rate', label: 'Kecepatan', unit: 'suku kata/detik', digits: 1 },
-  { key: 'mean_pitch', label: 'Nada', unit: 'Hz', digits: 0 },
-  { key: 'mean_energy', label: 'Kekuatan', unit: 'RMS', digits: 3 },
+  { key: 'speaking_rate', label: 'Kecepatan', unit: 'suku kata/detik', short: 'suku kata/dtk', icon: 'speed', digits: 1 },
+  { key: 'mean_pitch', label: 'Nada', unit: 'Hz', short: 'Hz', icon: 'music_note', digits: 0 },
+  { key: 'mean_energy', label: 'Kekuatan', unit: 'RMS', short: 'RMS', icon: 'volume_up', digits: 3 },
 ]
 
 /** Nilai terukur satu giliran apa adanya, tanpa pembanding (mis. '4,8 suku kata/detik'); null bila tidak terukur. */
 export const voiceValue = (row, { key, unit, digits }) =>
   row?.usable && row[key] != null ? `${row[key].toLocaleString('id-ID', { maximumFractionDigits: digits })} ${unit}` : null
 
-/** Suara per giliran terukur untuk transkrip: { turn_no: 'kecepatan 4,8 suku kata/detik · nada 182 Hz' }. */
+/** Suara per giliran terukur untuk transkrip: { turn_no: [{ key, icon, label, text: '4,8 suku kata/dtk', full: 'Kecepatan: 4,8 suku kata/detik' }] }. */
 export function voiceByTurn(vocal) {
   const out = {}
   for (const r of vocal?.turns ?? []) {
-    const parts = VOICE_MEASURES.flatMap((m) => (voiceValue(r, m) ? [`${m.label.toLowerCase()} ${voiceValue(r, m)}`] : []))
-    if (parts.length) out[r.turn_no] = parts.join(' · ')
+    const parts = VOICE_MEASURES.flatMap((m) => {
+      const full = voiceValue(r, m)
+      return full ? [{ key: m.key, icon: m.icon, label: m.label, text: full.replace(m.unit, m.short), full: `${m.label}: ${full}` }] : []
+    })
+    if (parts.length) out[r.turn_no] = parts
   }
   return out
 }

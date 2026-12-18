@@ -2,17 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRequest } from '../../hooks/useRequest'
 import { assignScenario, changeAssignment, listAssignableScenarios } from '../../services/lecturer'
 import { fromDueInput, toDueInput } from '../../utils/dueInput'
-import { avatarThumb } from '../simulation/avatarModels'
+import { avatarThumb } from '../../utils/avatarModels'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
+import CloseButton from '../ui/CloseButton'
 import FieldLabel from '../ui/FieldLabel'
 import Input from '../ui/Input'
 import SearchInput from '../ui/SearchInput'
 import Modal from '../ui/Modal'
-
+import {  } from '../ui/SectionState'
+import { RowsSkeleton, SkeletonShell } from '../ui/Skeleton'
 // Sama dengan batas di backend (schemas/lecturer_assignment.py) dan basis data.
-const MAX_ATTEMPTS_LIMIT = 5
 const MAX_SESSIONS_LIMIT = 5
 
 const wholeNumber = (text, max) => (/^\d{1,2}$/.test(text.trim()) && Number(text) >= 1 && Number(text) <= max ? Number(text) : null)
@@ -58,7 +59,7 @@ function ScenarioPicker({ classId, selected, onSelect, preselect }) {
   }, [data, preselect, onSelect])
 
   if (data === undefined) {
-    if (!error) return <p role="status" className="text-xs text-slate-600">Memuat skenario...</p>
+    if (!error) return <SkeletonShell label="Memuat skenario" className="w-full"><RowsSkeleton rows={3} panel={false} /></SkeletonShell>
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-rose-700">
         Skenario belum bisa dimuat. {error.message}
@@ -125,7 +126,6 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
   const [selected, setSelected] = useState(null)
   const [due, setDue] = useState(() => toDueInput(assignment?.due_at))
   const [lock, setLock] = useState(Boolean(assignment?.lock_after_due))
-  const [attempts, setAttempts] = useState(String(assignment?.max_attempts ?? 1))
   const [sessions, setSessions] = useState(String(assignment?.required_sessions ?? 1))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -134,13 +134,11 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
     e.preventDefault()
     if (!assignment && !selected) return setError('Pilih skenario terlebih dahulu.')
     if (lock && !due) return setError('Isi tenggat bila latihan dikunci setelah tenggat.')
-    const maxAttempts = wholeNumber(attempts, MAX_ATTEMPTS_LIMIT)
     const requiredSessions = wholeNumber(sessions, MAX_SESSIONS_LIMIT)
-    if (maxAttempts === null) return setError(`Batas percobaan harus bilangan bulat 1 sampai ${MAX_ATTEMPTS_LIMIT}.`)
     if (requiredSessions === null) return setError(`Jumlah sesi per percobaan harus bilangan bulat 1 sampai ${MAX_SESSIONS_LIMIT}.`)
     setSaving(true)
     setError('')
-    const body = { due_at: fromDueInput(due, assignment?.due_at), lock_after_due: lock, max_attempts: maxAttempts, required_sessions: requiredSessions }
+    const body = { due_at: fromDueInput(due, assignment?.due_at), lock_after_due: lock, required_sessions: requiredSessions }
     try {
       if (assignment) await changeAssignment(classId, assignment.id, body)
       else await assignScenario(classId, { ...body, scenario_id: selected.id })
@@ -154,12 +152,13 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
   return (
     <Modal labelledBy="assignment-title" onClose={onClose} className="w-[min(44rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)]">
       <form onSubmit={submit} noValidate>
-        <div className="flex items-center gap-3 bg-brand-line text-ink px-5 py-4">
+        <div className="flex items-center gap-3 bg-brand-line text-ink py-3 pl-5 pr-3">
           <span className="material-symbols-outlined !text-[26px] text-accent" aria-hidden="true">{assignment ? 'event' : 'assignment_add'}</span>
           <div className="min-w-0">
             <h2 id="assignment-title" className="text-base font-bold font-display">{assignment ? 'Ubah pengaturan latihan' : 'Tambah latihan'}</h2>
             <p className="text-[11px] text-slate-700">{assignment ? 'Berlaku untuk seluruh mahasiswa di kelas ini.' : 'Pilih skenario, lalu atur tenggat dan percobaannya.'}</p>
           </div>
+          <CloseButton label="Batal" onClick={onClose} disabled={saving} className="ml-auto" />
         </div>
         <div className="flex flex-col gap-3 p-4 sm:p-5">
         {assignment ? (
@@ -180,28 +179,17 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
           Kunci setelah tenggat: mahasiswa tidak bisa memulai sesi baru
         </label>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-brand-faint p-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="max-percobaan"><FieldLabel label="Batas percobaan" required /></label>
-            <span id="max-percobaan-help" className="text-[11px] leading-snug text-slate-600">
-              Berapa kali mahasiswa boleh memulai dari awal (maks. {MAX_ATTEMPTS_LIMIT}). Sesi lanjutan tidak dihitung.
-            </span>
-            <Input id="max-percobaan" size="md" type="number" inputMode="numeric" min={1} max={MAX_ATTEMPTS_LIMIT} step={1} className="w-28"
-              value={attempts} onChange={(e) => setAttempts(e.target.value)} aria-describedby="max-percobaan-help" aria-invalid={wholeNumber(attempts, MAX_ATTEMPTS_LIMIT) === null} />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="sesi-percobaan"><FieldLabel label="Sesi per percobaan" required /></label>
-            <span id="sesi-percobaan-help" className="text-[11px] leading-snug text-slate-600">
-              Jumlah sesi (dengan lanjutan) agar satu percobaan dianggap lengkap (maks. {MAX_SESSIONS_LIMIT}).
-            </span>
-            <Input id="sesi-percobaan" size="md" type="number" inputMode="numeric" min={1} max={MAX_SESSIONS_LIMIT} step={1} className="w-28"
-              value={sessions} onChange={(e) => setSessions(e.target.value)} aria-describedby="sesi-percobaan-help" aria-invalid={wholeNumber(sessions, MAX_SESSIONS_LIMIT) === null} />
-          </div>
+        <div className="flex flex-col gap-1 rounded-2xl bg-brand-faint p-3">
+          <label htmlFor="sesi-percobaan"><FieldLabel label="Sesi per percobaan" required /></label>
+          <span id="sesi-percobaan-help" className="text-[11px] leading-snug text-slate-600">
+            Jumlah sesi (dengan lanjutan) agar satu percobaan dianggap lengkap (maks. {MAX_SESSIONS_LIMIT}). Latihan kelas satu percobaan; tambahan untuk mahasiswa tertentu lewat Atur khusus.
+          </span>
+          <Input id="sesi-percobaan" size="md" type="number" inputMode="numeric" min={1} max={MAX_SESSIONS_LIMIT} step={1} className="w-28"
+            value={sessions} onChange={(e) => setSessions(e.target.value)} aria-describedby="sesi-percobaan-help" aria-invalid={wholeNumber(sessions, MAX_SESSIONS_LIMIT) === null} />
         </div>
         {error && <p role="alert" className="text-xs font-semibold text-rose-700">{error}</p>}
         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
           {selected && <p className="mr-auto min-w-0 text-xs text-slate-600 break-words">Dipilih: <b className="text-ink">{selected.title}</b></p>}
-          <Button variant="ghost" onClick={onClose} disabled={saving} className="min-h-10">Batal</Button>
           <Button type="submit" icon="check" loading={saving} className="min-h-10">{assignment ? 'Simpan' : 'Tambahkan'}</Button>
         </div>
         </div>

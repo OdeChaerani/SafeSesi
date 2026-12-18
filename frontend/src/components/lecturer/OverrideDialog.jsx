@@ -4,6 +4,7 @@ import { removeOverride, saveOverride } from '../../services/lecturer'
 import { fromDueInput, toDueInput } from '../../utils/dueInput'
 import { formatDateTime } from '../../utils/format'
 import Button from '../ui/Button'
+import CloseButton from '../ui/CloseButton'
 import FieldLabel from '../ui/FieldLabel'
 import Input from '../ui/Input'
 import Modal from '../ui/Modal'
@@ -68,12 +69,13 @@ export default function OverrideDialog({ classId, scenario, student, existing, o
   return (
     <Modal labelledBy="override-title" onClose={onClose} className="w-[min(32rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)]">
       <form onSubmit={submit} noValidate>
-        <div className="flex items-center gap-3 bg-brand-line text-ink px-5 py-4">
+        <div className="flex items-center gap-3 bg-brand-line text-ink py-3 pl-5 pr-3">
           <span className="material-symbols-outlined !text-[26px] text-accent" aria-hidden="true">more_time</span>
           <div className="min-w-0">
             <h2 id="override-title" className="text-base font-bold font-display">Pengaturan khusus mahasiswa</h2>
             <p className="text-[11px] text-slate-700 break-words">{student.name} · {scenario.title}</p>
           </div>
+          <CloseButton label="Batal" onClick={onClose} disabled={saving} className="ml-auto" />
         </div>
         <div className="flex flex-col gap-3 p-4 sm:p-5">
           <dl className="grid grid-cols-2 gap-3 rounded-xl bg-brand-faint p-3">
@@ -107,7 +109,6 @@ export default function OverrideDialog({ classId, scenario, student, existing, o
           {error && <p role="alert" className="text-xs font-semibold text-rose-700">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
             {existing && <Button variant="ghost" onClick={revoke} disabled={saving} className="mr-auto min-h-10">Cabut pengaturan khusus</Button>}
-            <Button variant="ghost" onClick={onClose} disabled={saving} className="min-h-10">Batal</Button>
             <Button type="submit" icon="check" loading={saving} className="min-h-10">Simpan</Button>
           </div>
         </div>

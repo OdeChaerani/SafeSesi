@@ -2,7 +2,7 @@ import { TurnChips, TurnText } from './Evidence'
 import InfoPopover from './InfoPopover'
 import Card from './Card'
 import { MITI_GLOBALS } from '../../utils/mitiGlobals'
-import { SHORT_SESSION_S, LIMITED_SESSION_S, num } from './evaluationShared'
+import { SHORT_SESSION_S, LIMITED_SESSION_S, num } from '../../utils/evaluationShared'
 import { Term, Reason } from './Bits'
 import { MeasureCard } from './MitiTab'
 
@@ -44,7 +44,7 @@ const SCORE_TONES = { cultivating_change_talk: 'bg-brand-line', softening_sustai
 function GlobalScore({ score: g }) {
   const meta = MITI_GLOBALS[g.dimension]
   return (
-    <div className={`rounded-2xl p-4 flex flex-col gap-2 ${SCORE_TONES[g.dimension]}`}>
+    <div className={`break-inside-avoid rounded-2xl p-4 flex flex-col gap-2 ${SCORE_TONES[g.dimension]}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 break-words">
           <h3 className="text-xs font-bold text-ink">{meta.name}</h3>
@@ -59,7 +59,7 @@ function GlobalScore({ score: g }) {
           </span>
         ))}
       </div>
-      <Reason>
+      <Reason showInPrint>
         <TurnText text={g.reason} />
         <EvidenceRow label="Yang sudah dilakukan" turnNos={g.supporting_turn_nos} />
         <EvidenceRow label="Yang menahan skor" turnNos={g.limiting_turn_nos} />

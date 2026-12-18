@@ -51,10 +51,10 @@ class TestUpdateUser(_Base):
     def setUp(self):
         self._app(admin.router)
         self.target = {"id": 20, "name": "Ani", "email": "ani@s.ac.id", "role": "student", "npm": "DEV1", "asal_institusi": None, "nip": None}
-        self.edit = self._patch("api.admin.get_user_for_admin_edit", return_value=self.target)
-        self.identity = self._patch("api.admin.update_user_identity")
-        self.profile = self._patch("api.admin.update_profile_fields")
-        self.audit = self._patch("api.admin.log_admin_action")
+        self.edit = self._patch("services.admin.users.get_user_for_admin_edit", return_value=self.target)
+        self.identity = self._patch("services.admin.users.update_user_identity")
+        self.profile = self._patch("services.admin.users.update_profile_fields")
+        self.audit = self._patch("services.admin.users.log_admin_action")
 
     def _patch_user(self, body, user_id=20):
         return self.client.patch(f"/api/v1/admin/users/{user_id}", json=body)
@@ -110,10 +110,10 @@ class TestUpdateUser(_Base):
 class TestDeleteUser(_Base):
     def setUp(self):
         self._app(admin.router)
-        self.target = self._patch("api.admin.get_user_for_admin_reset", return_value={"id": 20, "role": "student", "activated_at": None})
-        self.delete = self._patch("api.admin.soft_delete_user")
-        self.audit = self._patch("api.admin.log_admin_action")
-        self.remove = self._patch("api.admin.storage.remove")
+        self.target = self._patch("services.admin.users.get_user_for_admin_reset", return_value={"id": 20, "role": "student", "activated_at": None})
+        self.delete = self._patch("services.admin.users.soft_delete_user")
+        self.audit = self._patch("services.admin.users.log_admin_action")
+        self.remove = self._patch("services.admin.photos.storage.remove")
 
     def _delete(self, user_id=20):
         return self.client.delete(f"/api/v1/admin/users/{user_id}")
@@ -150,8 +150,8 @@ class TestDeleteUser(_Base):
 class TestRestoreUser(_Base):
     def setUp(self):
         self._app(admin.router)
-        self.restore = self._patch("api.admin.restore_user", return_value=True)
-        self.audit = self._patch("api.admin.log_admin_action")
+        self.restore = self._patch("services.admin.users.restore_user", return_value=True)
+        self.audit = self._patch("services.admin.users.log_admin_action")
 
     def _restore(self):
         return self.client.post("/api/v1/admin/users/20/restore")
@@ -178,11 +178,11 @@ class TestRestoreUser(_Base):
 class TestPutPhoto(_Base):
     def setUp(self):
         self._app(admin.router)
-        self._patch("api.admin.get_user_for_admin_edit", return_value={"id": 20, "role": "student", "npm": "DEV-20", "nip": None})
-        self.swap = self._patch("api.admin.swap_photo", return_value=(True, "20/lama.webp", 1700000000))
-        self.audit = self._patch("api.admin.log_admin_action")
-        self.upload = self._patch("api.admin.storage.upload")
-        self.remove = self._patch("api.admin.storage.remove")
+        self._patch("services.admin.photos.get_user_for_admin_edit", return_value={"id": 20, "role": "student", "npm": "DEV-20", "nip": None})
+        self.swap = self._patch("services.admin.photos.swap_photo", return_value=(True, "20/lama.webp", 1700000000))
+        self.audit = self._patch("services.admin.photos.log_admin_action")
+        self.upload = self._patch("services.admin.photos.storage.upload")
+        self.remove = self._patch("services.admin.photos.storage.remove")
         p = patch("api.admin.get_settings", return_value=_settings())
         p.start()
         self.addCleanup(p.stop)

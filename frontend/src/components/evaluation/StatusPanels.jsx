@@ -1,7 +1,9 @@
 import Button from '../ui/Button'
-import Card, { EmptyNote } from './Card'
-import { SHORT_SESSION_S } from './evaluationShared'
+import Card from './Card'
+import { EmptyState } from '../ui/SectionState'
+import { SHORT_SESSION_S } from '../../utils/evaluationShared'
 import Panel from '../ui/Panel'
+import Spinner from '../ui/Spinner'
 
 // Isi yang dijanjikan harus sama dengan aturan durasi evaluator (sesi 5 menit atau kurang: kode perilaku saja).
 const RESULTS = [
@@ -54,7 +56,7 @@ export function StatusPanel({ evaluation, onRun, busy }) {
     return (
       <Card>
         <div className="flex flex-col items-center text-center gap-2 py-8" role="status">
-          <span className="material-symbols-outlined animate-spin text-[32px] text-brand">progress_activity</span>
+          <Spinner size="lg" className="text-brand" />
           <h3 className="text-sm font-bold text-ink">Sedang dinilai</h3>
           <p className="text-xs text-slate-500">Biasanya butuh 1–2 menit. Halaman ini akan diperbarui sendiri.</p>
         </div>
@@ -64,7 +66,7 @@ export function StatusPanel({ evaluation, onRun, busy }) {
   return (
     <Card>
       <div role="alert">
-        <EmptyNote icon="error" title="Penilaian gagal">{evaluation.error_message || 'Terjadi kendala saat menilai.'}</EmptyNote>
+        <EmptyState plain titleAs="h3" icon="error" title="Penilaian gagal">{evaluation.error_message || 'Terjadi kendala saat menilai.'}</EmptyState>
       </div>
       <div className="flex justify-center -mt-4 pb-4">
         <Button icon={busy ? 'hourglass_top' : 'refresh'} onClick={onRun} disabled={busy}>{busy ? 'Memulai...' : 'Coba lagi'}</Button>

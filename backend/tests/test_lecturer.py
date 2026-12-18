@@ -6,14 +6,15 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
+from core.errors import FieldError
 from pydantic import ValidationError
 
 from api.deps import require_role
 from api.lecturer import class_detail
 from api.reviews import get_reviews, put_review, remove_review
-from repositories.lecturer import get_class_progress, list_review_sessions
-from repositories.reviews import delete_review, find_other_graded_session, upsert_review
-from schemas.lecturer import ReviewRequest
+from repositories.lecturer.overview import get_class_progress, list_review_sessions
+from repositories.lecturer.reviews import delete_review, find_other_graded_session, upsert_review
+from schemas.lecturer.overview import ReviewRequest
 from tests.base import BaseTestCase
 
 NOW = datetime(2026, 12, 4, tzinfo=timezone.utc)
@@ -40,18 +41,18 @@ class TestReviewEndpoints(BaseTestCase):
     def call(self, coro_factory, *, session: dict[str, Any] | None = None, manages: bool = True, rows=()):
         with patch("api.reviews.get_session_by_id", AsyncMock(return_value=session or class_session())), \
              patch("api.deps.lecturer_manages_session", AsyncMock(return_value=manages)), \
-             patch("api.reviews.list_reviews", AsyncMock(return_value=list(rows))), \
-             patch("api.reviews.get_session_student", AsyncMock(return_value={"name": "M", "npm": "1", "class_name": "K"})), \
-             patch("api.reviews.find_other_graded_session", self.elsewhere), \
-             patch("api.reviews.upsert_review", self.upsert), \
-             patch("api.reviews.delete_review", self.delete):
+             patch("services.lecturer.reviews.list_reviews", AsyncMock(return_value=list(rows))), \
+             patch("services.lecturer.reviews.get_session_student", AsyncMock(return_value={"name": "M", "npm": "1", "class_name": "K"})), \
+             patch("services.lecturer.reviews.find_other_graded_session", self.elsewhere), \
+             patch("services.lecturer.reviews.upsert_review", self.upsert), \
+             patch("services.lecturer.reviews.delete_review", self.delete):
             return self.run_async(coro_factory())
 
     def put(self, user=None, note: str | None = "Bagus", score: int = 80, **kw: Any):
         return self.call(lambda: put_review(5, ReviewRequest(note=note, score=score), user=user or self.lecturer, conn=self.conn), **kw)
 
     def assert_status(self, code: int, fn) -> None:
-        with self.assertRaises(HTTPException) as ctx:
+        with self.assertRaises((HTTPException, FieldError)) as ctx:
             fn()
         self.assertEqual(ctx.exception.status_code, code)
 
@@ -191,12 +192,12 @@ class TestReviewQueries(BaseTestCase):
 
 class TestClassDetailAccess(BaseTestCase):
     def call(self, exists: bool, managed: bool) -> int:
-        with patch("api.lecturer.get_class", AsyncMock(return_value={"id": 3} if exists else None)), \
-             patch("api.lecturer.get_managed_class", AsyncMock(return_value=None if not managed else {"id": 3})), \
-             patch("api.lecturer.get_class_progress", AsyncMock(return_value={"scenarios": [], "students": []})):
+        with patch("services.lecturer.classes.get_class", AsyncMock(return_value={"id": 3} if exists else None)), \
+             patch("services.lecturer.classes.get_managed_class", AsyncMock(return_value=None if not managed else {"id": 3})), \
+             patch("services.lecturer.classes.get_class_progress", AsyncMock(return_value={"scenarios": [], "students": []})):
             try:
                 self.run_async(class_detail(3, user=self.get_sample_user(role="lecturer"), conn=self.create_mock_connection()))
-            except HTTPException as exc:
+            except FieldError as exc:
                 return exc.status_code
         return 200
 

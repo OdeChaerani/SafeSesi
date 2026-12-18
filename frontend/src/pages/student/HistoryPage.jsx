@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { EmptyState, ErrorState } from '../../components/dashboard/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import { SCENARIO_COLUMNS, ScenarioRow, SessionListSkeleton } from '../../components/history/SessionRow'
-import practiceTimeStat from '../../components/dashboard/practiceTimeStat'
+import practiceTimeStat from '../../utils/practiceTimeStat'
 import StatCards from '../../components/ui/StatCards'
 import Button from '../../components/ui/Button'
 import { useRequest } from '../../hooks/useRequest'
@@ -39,7 +39,6 @@ export default function HistoryPage() {
       (kind === 'all' || group[0].kind === kind) &&
       group.some((item) => `${item.scenario_title} ${item.client_name}`.toLowerCase().includes(query)),
   )
-  const sessionCount = matches.reduce((sum, group) => sum + group.length, 0)
   const totalPages = Math.max(1, Math.ceil(matches.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const visible = matches.slice((currentPage - 1) * pageSize, currentPage * pageSize)
@@ -56,7 +55,7 @@ export default function HistoryPage() {
     content = error ? (
       <ErrorState message={`Riwayat belum bisa dimuat. ${error.message}`} onRetry={reload} />
     ) : (
-      <SessionListSkeleton rows={5} />
+      <SessionListSkeleton rows={10} />
     )
   } else if (data.items.length === 0) {
     content = (
@@ -139,9 +138,6 @@ export default function HistoryPage() {
             <option key={value} value={value}>{label}</option>
           ))}
         </Select>
-        <p aria-live="polite" className="sm:pl-1 min-h-4 text-[11px] text-slate-600">
-          {data ? `${matches.length} skenario · ${sessionCount} sesi` : ''}
-        </p>
       </div>
 
       {isTruncated && (

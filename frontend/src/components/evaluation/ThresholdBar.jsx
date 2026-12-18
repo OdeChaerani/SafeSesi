@@ -40,7 +40,7 @@ export default function ThresholdBar({ name, value, min, max, thresholds, unit =
           <div className={`ss-grow-x h-full rounded-full ${color}`} style={{ width: `${percent(value)}%` }} />
         </div>
         {['cukup', 'baik'].map((key) => (
-          <span key={key} className="absolute top-0 h-[1.125rem] w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${percent(thresholds[key])}%` }}>
+          <span key={key} className="absolute top-0 h-[1.125rem] w-0.5 -translate-x-1/2 rounded-full bg-ink ss-tick" style={{ left: `${percent(thresholds[key])}%` }}>
             {!combined && (
               <span data-label className={`${labelClass} left-1/2 bottom-full mb-0.5`}>
                 {key === 'cukup' ? 'Cukup' : 'Baik'} = {format(thresholds[key])}

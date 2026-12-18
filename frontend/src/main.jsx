@@ -1,7 +1,7 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import './index.css'
+import './styles/index.css'
 import App from './App.jsx'
 
 // Halaman uji pengembangan: hanya ada saat `vite` (DEV); di build produksi cabang ini dibuang. Dirender di luar App
@@ -24,7 +24,7 @@ createRoot(document.getElementById('root')).render(
       </BrowserRouter>
     )}
     {import.meta.env.DEV && FaceTestPage && !onFaceTest && (
-      <a href={DEV_FACE_PATH} className="fixed bottom-1 left-1 z-[9999] rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white/80 hover:text-white">
+      <a data-noprint href={DEV_FACE_PATH} className="fixed bottom-1 left-1 z-[9999] rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white/80 hover:text-white">
         dev: uji wajah
       </a>
     )}

@@ -14,7 +14,7 @@ from schemas.client_state import ClientState
 from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySingle, ReplySentence
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
 from services.simulation.disclosure import filter_hidden_facts
-from services.simulation.topic_visibility import visible_topic_notes
+from services.simulation.disclosure import visible_topic_notes
 
 MAX_REPLY_WORDS = 40
 MAX_REPLY_SENTENCES = 3

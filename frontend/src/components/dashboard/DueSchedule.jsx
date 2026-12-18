@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { dueDays, hasDueAfter, isLocked } from '../../utils/dueDate'
 import { formatDateTime } from '../../utils/format'
 import Panel from '../ui/Panel'
+import { Bone } from '../ui/Skeleton'
 
 const DAYS = 14
 const TONES = [['bg-cream', 'text-amber-700'], ['bg-pink-soft', 'text-rose-700'], ['bg-brand-soft', 'text-brand']]
@@ -78,10 +79,15 @@ export default function DueSchedule({ items, onOpenBriefing }) {
                 </li>
               )
             })}
-            {rows.length === 0 && (
-              <li className="self-center rounded-full bg-slate-50 px-4 py-2 text-xs text-slate-600">
-                {items ? 'Tidak ada tenggat pada rentang ini' : 'Memuat agenda...'}
+            {rows.length === 0 && !items && (
+              <li role="status" className="flex gap-3">
+                <span className="sr-only">Memuat agenda</span>
+                <Bone className="h-14 w-56 max-w-[40%] rounded-full" />
+                <Bone className="h-14 w-56 max-w-[40%] rounded-full" />
               </li>
+            )}
+            {rows.length === 0 && items && (
+              <li className="self-center rounded-full bg-slate-50 px-4 py-2 text-xs text-slate-600">Tidak ada tenggat pada rentang ini</li>
             )}
           </ul>
           <div className="flex text-[11px] text-slate-500" aria-hidden="true">

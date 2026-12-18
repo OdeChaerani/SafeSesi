@@ -3,11 +3,13 @@ import Badge from '../ui/Badge'
 import CountUp from '../ui/CountUp'
 import { TurnChips, TurnText } from './Evidence'
 import ThresholdBar from './ThresholdBar'
-import Card, { EmptyNote } from './Card'
+import Card from './Card'
+import { EmptyState } from '../ui/SectionState'
 import { MITI_CODES, codeFullName, codeLabel } from '../../utils/mitiCodes'
 import { turnsByCode } from '../../utils/evaluationView'
-import { num, codeChip } from './evaluationShared'
+import { num, codeChip } from '../../utils/evaluationShared'
 import { CodeChip, Term, Reason } from './Bits'
+import { usePrinting } from '../../context/printContext'
 import { REFERENCE_NOTE } from './SummaryTab'
 import Panel from '../ui/Panel'
 
@@ -15,9 +17,9 @@ import Panel from '../ui/Panel'
 export function MeasureCard({ label, name, meaning, description, measure, display = num, formula, note, empty, scale, delay, icon, tone = ['bg-brand-line', 'text-brand'] }) {
   const [band, ink] = tone
   return (
-    <Panel round="2xl" style={{ animationDelay: `${delay}ms` }} className="ss-fade-up overflow-hidden flex flex-col">
+    <Panel round="2xl" style={{ animationDelay: `${delay}ms` }} className="break-inside-avoid ss-fade-up overflow-hidden flex flex-col">
       {/* Gaya sama dengan StatCards di beranda: pita pastel dan ikon besar. */}
-      <div className={`h-12 px-5 flex items-end ${band}`}>
+      <div className={`h-12 px-5 flex items-end print:hidden ${band}`}>
         <span className={`material-symbols-outlined !text-[34px] translate-y-3 ${ink}`} aria-hidden="true">{icon}</span>
       </div>
       <div className="px-5 pt-5 pb-2 flex flex-col items-start gap-2">
@@ -49,6 +51,7 @@ function CodeTable({ frequencies, codesByTurn }) {
   const total = Object.keys(MITI_CODES).reduce((sum, code) => sum + (frequencies[code] || 0), 0)
   const turnsOf = turnsByCode(codesByTurn)
   const [open, setOpen] = useState({})
+  const printing = usePrinting()
   return (
     <Card
       title="Frekuensi kode perilaku"
@@ -80,7 +83,9 @@ function CodeTable({ frequencies, codesByTurn }) {
                     <td className="px-3 py-2.5 font-semibold text-ink">{codeFullName(code)}</td>
                     <td className="hidden md:table-cell px-3 py-2.5 text-slate-600">{meta.info}</td>
                     <td className="px-3 py-2.5 text-center">
-                      {n ? (
+                      {n && printing ? (
+                        <span className="font-bold text-ink">{n}</span>
+                      ) : n ? (
                         <button
                           type="button"
                           aria-expanded={expanded}
@@ -99,9 +104,9 @@ function CodeTable({ frequencies, codesByTurn }) {
                   </tr>
                   {expanded && (
                     <tr id={`giliran-kode-${code}`}>
-                      <td colSpan={4} className="px-3 pb-2.5 pt-0">
+                      <td colSpan={4} className="px-3 py-1">
                         <p className="text-[11px] text-slate-600">Dihitung di giliran (satu kali per volley):</p>
-                        <div className="mt-1">
+                        <div className="mt-0.5">
                           <TurnChips turnNos={turnNos} />
                         </div>
                       </td>
@@ -124,13 +129,13 @@ function AlternativesCard({ evaluation, turns }) {
   if (items.length === 0) {
     return (
       <Card>
-        <EmptyNote icon="lightbulb" title="Belum ada contoh">Belum ada contoh respons untuk sesi ini.</EmptyNote>
+        <EmptyState plain titleAs="h3" icon="lightbulb" title="Belum ada contoh">Belum ada contoh respons untuk sesi ini.</EmptyState>
       </Card>
     )
   }
   return (
     <>
-      <p className="text-[11px] text-onpage-muted">Contoh untuk belajar, bukan satu-satunya jawaban benar.</p>
+      <p className="ss-keep-next text-[11px] text-onpage-muted">Contoh untuk belajar, bukan satu-satunya jawaban benar.</p>
       {items.map((f, i) => {
         const client = clientAfter(f.turn_no)
         const codes = codesOf(f.turn_no)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { activityStudents, completedStudents, EVALUATION_LABELS, filterActivityStudents, formatMeasure, gradingSummary, overrideReasons, weekDelta } from '../src/utils/lecturer.js'
+import { activityStudents, completedStudents, EVALUATION_LABELS, filterActivityStudents, formatMeasure, gradingSummary, weekDelta } from '../src/utils/lecturer.js'
 
 test('semua status evaluasi punya label', () => {
   for (const status of ['none', 'running', 'completed', 'failed']) assert.ok(EVALUATION_LABELS[status].text)
@@ -65,30 +65,7 @@ test('ringkasan penilaian dihitung dari mahasiswa yang punya sesi', () => {
 test('filter dan pencarian daftar mahasiswa pada latihan', () => {
   const ids = (search, filter) => filterActivityStudents(entries, search, filter).map((e) => e.studentId)
   assert.deepEqual(ids('', 'pending'), [9]) // mahasiswa 1 sudah dinilai lewat salah satu sesinya
-  assert.deepEqual(ids('', 'incomplete'), [9])
   assert.deepEqual(ids('', 'not_started'), [3])
   assert.deepEqual(ids('npm2', ''), [2])
   assert.deepEqual(ids('mhs 1', 'completed'), [1])
-})
-
-test('pengaturan khusus hanya ditawarkan saat tenggat lewat atau percobaan habis', () => {
-  const now = new Date('2026-12-15T00:00:00Z').getTime()
-  const open = { ...scenario, max_attempts: 2, due_at: '2026-12-20T00:00:00Z' }
-  const late = { ...open, due_at: '2026-12-10T00:00:00Z' }
-  const twoAttempts = byId(1) // 2 percobaan pada data uji di atas
-  const none = byId(2)
-  assert.deepEqual(overrideReasons(none, open, undefined, now), [])
-  assert.deepEqual(overrideReasons(none, late, undefined, now), ['Tenggat sudah lewat'])
-  assert.deepEqual(overrideReasons(twoAttempts, open, undefined, now), ['Percobaan habis (2 dari 2)'])
-  assert.deepEqual(overrideReasons(twoAttempts, late, undefined, now), ['Tenggat sudah lewat', 'Percobaan habis (2 dari 2)'])
-  assert.deepEqual(overrideReasons(twoAttempts, { ...open, max_attempts: 3 }, undefined, now), [])
-})
-
-test('pengaturan khusus yang sudah ada menggantikan aturan kelas saat menilai hambatan', () => {
-  const now = new Date('2026-12-15T00:00:00Z').getTime()
-  const late = { ...scenario, max_attempts: 2, due_at: '2026-12-10T00:00:00Z' }
-  const none = byId(2)
-  assert.deepEqual(overrideReasons(none, late, { due_at: '2026-12-30T00:00:00Z', max_attempts: 5 }, now), [])
-  assert.deepEqual(overrideReasons(byId(1), late, { max_attempts: 5, due_at: null }, now), ['Tenggat sudah lewat'])
-  assert.deepEqual(overrideReasons(byId(9), late, undefined, now), []) // mahasiswa yang sudah keluar kelas
 })

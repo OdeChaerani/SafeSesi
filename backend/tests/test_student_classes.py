@@ -5,7 +5,7 @@ import json
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi import HTTPException
+from core.errors import FieldError
 from fastapi.testclient import TestClient
 
 from api.classes import list_class_scenarios, list_my_classes
@@ -67,25 +67,25 @@ class TestStudentClasses(BaseTestCase):
             self.assertIn(fragment, sql)
 
     def call_scenarios(self, *, class_info: Any, member: bool):
-        with patch("api.classes.get_class", AsyncMock(return_value=class_info)), \
-             patch("api.classes.is_class_member", AsyncMock(return_value=member)), \
-             patch("api.classes.fetch_public_scenarios", AsyncMock(return_value=[public_row()])) as fetch:
+        with patch("services.classes.get_class", AsyncMock(return_value=class_info)), \
+             patch("services.classes.is_class_member", AsyncMock(return_value=member)), \
+             patch("services.classes.fetch_public_scenarios", AsyncMock(return_value=[public_row()])) as fetch:
             result = self.run_async(list_class_scenarios(class_id=3, user=self.user, conn=self.conn))
             return result, fetch
 
     def test_non_member_cannot_see_class_scenarios(self):
         info = {"id": 3, "name": "Kelas Lain", "academic_year": "2026/2027", "lecturers": []}
-        with patch("api.classes.get_class", AsyncMock(return_value=info)), \
-             patch("api.classes.is_class_member", AsyncMock(return_value=False)), \
-             patch("api.classes.fetch_public_scenarios", AsyncMock()) as fetch:
-            with self.assertRaises(HTTPException) as ctx:
+        with patch("services.classes.get_class", AsyncMock(return_value=info)), \
+             patch("services.classes.is_class_member", AsyncMock(return_value=False)), \
+             patch("services.classes.fetch_public_scenarios", AsyncMock()) as fetch:
+            with self.assertRaises(FieldError) as ctx:
                 self.run_async(list_class_scenarios(class_id=3, user=self.user, conn=self.conn))
         self.assertEqual(ctx.exception.status_code, 403)
         fetch.assert_not_called()  # data skenario tidak pernah dibaca untuk non-anggota
 
     def test_unknown_class_404(self):
-        with patch("api.classes.get_class", AsyncMock(return_value=None)):
-            with self.assertRaises(HTTPException) as ctx:
+        with patch("services.classes.get_class", AsyncMock(return_value=None)):
+            with self.assertRaises(FieldError) as ctx:
                 self.run_async(list_class_scenarios(class_id=99, user=self.user, conn=self.conn))
         self.assertEqual(ctx.exception.status_code, 404)
 

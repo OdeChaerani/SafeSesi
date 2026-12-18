@@ -8,7 +8,7 @@ export default function CloseButton({ label = 'Tutup', size = 'md', tone = 'slat
     <button
       type="button"
       aria-label={label}
-      className={`${box} ${TONES[tone]} shrink-0 rounded-lg flex items-center justify-center cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${className}`}
+      className={`${box} ${TONES[tone]} shrink-0 rounded-full flex items-center justify-center cursor-pointer transition disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-brand ${className}`}
       {...props}
     >
       <span className={`material-symbols-outlined !${icon}`} aria-hidden="true">close</span>

@@ -153,51 +153,56 @@ export default function SessionActionCard({
   const exhausted = rules !== null && rules !== undefined && rules.used >= rules.max
 
   return (
-    <Panel as="section" round="2xl" aria-labelledby="mulai-latihan" className="ss-fade-up p-5 flex flex-col gap-3">
-      <h2 id="mulai-latihan" className="text-lg font-bold font-display text-ink">Mulai latihan</h2>
+    <Panel as="section" round="2xl" aria-labelledby="mulai-latihan" className="ss-fade-up p-5 flex flex-col gap-3 lg:flex-1">
+      {/* Bagian di atas tombol mulai; sasaran langkah baca pada pengenalan. */}
+      <div data-tour="briefing-aksi-isi" className="flex flex-col gap-3">
+        <h2 id="mulai-latihan" className="text-lg font-bold font-display text-ink">Mulai latihan</h2>
 
-      {activeSessionId && (
-        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col gap-2">
-          <p className="text-xs text-amber-900">Sesi skenario ini masih berjalan. Bila tidak ada pesan terkirim selama {idleMinutes} menit, sesi berakhir otomatis.</p>
-          <Button variant="outline" size="sm" icon="play_circle" className="min-h-10" onClick={() => onResume(activeSessionId)}>
-            Lanjutkan yang tadi
-          </Button>
-        </div>
-      )}
+        {activeSessionId && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col gap-2">
+            <p className="text-xs text-amber-900">Sesi skenario ini masih berjalan. Bila tidak ada pesan terkirim selama {idleMinutes} menit, sesi berakhir otomatis.</p>
+            <Button variant="outline" size="sm" icon="play_circle" className="min-h-10" onClick={() => onResume(activeSessionId)}>
+              Lanjutkan yang tadi
+            </Button>
+          </div>
+        )}
 
-      {rules && (
-        <div className={`rounded-xl border p-3 text-xs ${exhausted ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-brand-faint border-transparent text-ink'}`}>
-          <p>
-            <b>Percobaan terpakai: {rules.used} dari {rules.max}.</b> Satu percobaan terdiri dari {rules.sessions} sesi
-            (sesi pertama, ditambah sesi lanjutan bila diperlukan).
-          </p>
-          {exhausted && (
-            <p className="mt-1">
-              {canContinue
-                ? 'Batas percobaan habis, jadi tidak bisa mulai dari awal lagi. Sesi lanjutan tetap bisa dibuat.'
-                : 'Batas percobaan habis. Hubungi dosen bila perlu kesempatan tambahan.'}
+        {rules && (
+          <div className={`rounded-xl border p-3 text-xs ${exhausted ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-brand-faint border-transparent text-ink'}`}>
+            <p>
+              <b>Percobaan terpakai: {rules.used} dari {rules.max}.</b> Satu percobaan terdiri dari {rules.sessions} sesi
+              (sesi pertama, ditambah sesi lanjutan bila diperlukan).
             </p>
-          )}
-        </div>
-      )}
-      <ModeSwitch mode={mode} onChange={onModeChange} canContinue={canContinue} canStartNew={!exhausted} />
-      <p className="text-[11px] text-slate-600">{hint}</p>
+            {exhausted && (
+              <p className="mt-1">
+                {canContinue
+                  ? 'Batas percobaan habis, jadi tidak bisa mulai dari awal lagi. Sesi lanjutan tetap bisa dibuat.'
+                  : 'Batas percobaan habis. Hubungi dosen bila perlu kesempatan tambahan.'}
+              </p>
+            )}
+          </div>
+        )}
+        <ModeSwitch mode={mode} onChange={onModeChange} canContinue={canContinue} canStartNew={!exhausted} />
+        <p className="text-[11px] text-slate-600">{hint}</p>
 
-      {history.error && history.data === undefined && (
-        <Button variant="ghost" size="sm" icon="refresh" className="min-h-10" onClick={history.reload}>
-          Muat ulang riwayat
+        {history.error && history.data === undefined && (
+          <Button variant="ghost" size="sm" icon="refresh" className="min-h-10" onClick={history.reload}>
+            Muat ulang riwayat
+          </Button>
+        )}
+
+        <Collapse open={mode === 'continue' && canContinue}>
+          <SessionList all={history.data ?? []} continuable={continuable} selectedId={parentId} onSelect={onParentChange} onOpenFeedback={onOpenFeedback} requiredSessions={rules?.sessions} />
+        </Collapse>
+
+        <PrivacyNote isClass={Boolean(className)} idleMinutes={idleMinutes} />
+      </div>
+
+      <div data-tour="briefing-mulai" className="hidden lg:block mt-auto">
+        <Button size="sm" iconRight="play_arrow" loading={isStarting} disabled={startBlocked} onClick={onStart} className="w-full min-h-11">
+          {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
         </Button>
-      )}
-
-      <Collapse open={mode === 'continue' && canContinue}>
-        <SessionList all={history.data ?? []} continuable={continuable} selectedId={parentId} onSelect={onParentChange} onOpenFeedback={onOpenFeedback} requiredSessions={rules?.sessions} />
-      </Collapse>
-
-      <PrivacyNote isClass={Boolean(className)} idleMinutes={idleMinutes} />
-
-      <Button size="sm" iconRight="play_arrow" loading={isStarting} disabled={startBlocked} onClick={onStart} className="hidden lg:inline-flex w-full min-h-11">
-        {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
-      </Button>
+      </div>
     </Panel>
   )
 }

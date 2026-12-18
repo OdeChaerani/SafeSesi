@@ -1,4 +1,4 @@
-import { avatarThumb } from '../simulation/avatarModels'
+import { avatarThumb } from '../../utils/avatarModels'
 import Avatar from '../ui/Avatar'
 import Button from '../ui/Button'
 import { FACT_FIELDS, STEPS } from '../../utils/scenarioForm'

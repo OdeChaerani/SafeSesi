@@ -42,5 +42,8 @@ export const removeAssignment = (classId, scenarioId) => request(`/lecturer/clas
 export const listOverrides = (classId, scenarioId) => request(`/lecturer/classes/${classId}/scenarios/${scenarioId}/overrides`)
 export const saveOverride = (classId, scenarioId, studentId, body) =>
   request(`/lecturer/classes/${classId}/scenarios/${scenarioId}/students/${studentId}/override`, { method: 'PUT', body: JSON.stringify(body) })
+// Pengaturan khusus yang sama untuk beberapa mahasiswa sekaligus (satu transaksi): body = { student_ids, due_at, max_attempts, reason }.
+export const saveOverrides = (classId, scenarioId, body) =>
+  request(`/lecturer/classes/${classId}/scenarios/${scenarioId}/overrides`, { method: 'PUT', body: JSON.stringify(body) })
 export const removeOverride = (classId, scenarioId, studentId) =>
   request(`/lecturer/classes/${classId}/scenarios/${scenarioId}/students/${studentId}/override`, { method: 'DELETE' })

@@ -113,7 +113,7 @@ class TestAccessMatrix(BaseTestCase):
 
         mock_get_sess.return_value = self.session_class
         mock_manages.return_value = True
-        with patch("api.sessions.get_vocal_observations", AsyncMock(return_value=[])),              patch("api.sessions.latest_consent", AsyncMock(return_value=True)),              patch("api.sessions.get_face_frames", AsyncMock(return_value=[])),              patch("api.sessions.get_session_turns", AsyncMock(return_value=[])):
+        with patch("services.sessions.views.get_vocal_observations", AsyncMock(return_value=[])),              patch("services.sessions.views.latest_consent", AsyncMock(return_value=True)),              patch("services.sessions.views.get_face_frames", AsyncMock(return_value=[])),              patch("services.sessions.views.get_session_turns", AsyncMock(return_value=[])):
             self.assertEqual(self.run_async(call(102))["session_id"], 102)
 
         for session, manages in ((self.session_class, False), (self.session_independent, True)):
@@ -150,8 +150,8 @@ class TestAccessMatrix(BaseTestCase):
     # 3. Endpoint: GET /sessions/{id} (get_session_detail)
     # =========================================================================
     @patch("api.deps.lecturer_manages_session", new_callable=AsyncMock)
-    @patch("api.sessions.get_session_turns", new_callable=AsyncMock, return_value=[])
-    @patch("api.sessions.get_latest_topic_notes", new_callable=AsyncMock, return_value=[])
+    @patch("services.sessions.views.get_session_turns", new_callable=AsyncMock, return_value=[])
+    @patch("services.sessions.views.get_latest_topic_notes", new_callable=AsyncMock, return_value=[])
     def test_get_session_detail_access(self, _notes, _turns, mock_manages):
         self.conn.fetchrow.return_value = self.session_class
 
@@ -184,7 +184,7 @@ class TestAccessMatrix(BaseTestCase):
     # =========================================================================
     # 4. Endpoint: POST /sessions/{id}/turns & end
     # =========================================================================
-    @patch("api.sessions.get_session_by_id", new_callable=AsyncMock)
+    @patch("services.sessions.turns.get_session_by_id", new_callable=AsyncMock)
     def test_turn_and_end_forbidden_for_non_owner(self, mock_get_sess):
         mock_get_sess.return_value = self.session_class
         payload = CreateTurnRequest(content="Halo Nadia")
@@ -206,7 +206,7 @@ class TestAccessMatrix(BaseTestCase):
 
         # End active session juga 403 untuk selain pemilik
         with self.assertRaises(HTTPException) as ctx:
-            self.run_async(end_active_session(102, user=self.admin_user, conn=self.conn))
+            self.run_async(end_active_session(102, MagicMock(), user=self.admin_user, conn=self.conn))
         self.assertEqual(ctx.exception.status_code, 403)
 
     # =========================================================================

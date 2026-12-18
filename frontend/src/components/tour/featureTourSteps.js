@@ -1,17 +1,22 @@
+import { ALLOW_TYPING } from '../../config'
+import { SHORT_SESSION_S, LIMITED_SESSION_S } from '../../utils/evaluationShared'
 // Definisi langkah Panduan Fitur untuk semua peran (Mahasiswa, Dosen, Admin).
 // Setiap langkah menunjuk elemen lewat atribut [data-tour="..."]. Langkah yang elemennya belum tampil dilewati otomatis.
+
+const SHORT_MIN = SHORT_SESSION_S / 60
+const LIMITED_MIN = LIMITED_SESSION_S / 60
 
 // Pengenalan menu samping dan bilah atas, ringkas, dipakai di beranda tiap peran.
 const LAYOUT_STEPS = [
   {
     target: 'sidebar',
-    title: 'Menu Samping',
-    description: 'Pindah halaman lewat sini. Tombol garis tiga melebarkan atau mengciutkan menu.',
+    title: 'Menu Utama',
+    description: 'Klik menu untuk berpindah halaman. Tombol garis tiga memperlebar atau memperkecil menu.',
   },
   {
     target: 'topbar-kanan',
     title: 'Tema dan Akun',
-    description: 'Ganti tampilan terang atau gelap di sini. Klik nama untuk buka Profil atau keluar.',
+    description: 'Ganti tampilan terang atau gelap di sini. Klik nama untuk membuka Profil atau keluar.',
   },
 ]
 
@@ -77,7 +82,7 @@ const TOURS = [
       {
         target: 'briefing-catatan',
         title: 'Catatan Sesi Sebelumnya',
-        description: 'Muncul saat memilih melanjutkan sesi. Berisi topik yang sudah dibahas, supaya percakapan bisa disambung. Tombol Lihat evaluasi membuka hasil sesi itu.',
+        description: 'Muncul saat memilih melanjutkan sesi. Berisi topik yang sudah dibahas, supaya percakapan bisa disambung.',
       },
       {
         target: 'briefing-alur',
@@ -97,33 +102,36 @@ const TOURS = [
     steps: [
       {
         target: 'sim-input',
-        title: 'Bicara atau Ketik',
-        description: 'Ketik lalu kirim, atau tekan mikrofon untuk bicara. Satu rekaman dihitung satu giliran. Saat merekam, ✕ membatalkan, ■ mengubah suara jadi teks untuk diperiksa dulu, dan tombol kirim langsung mengirim.',
+        round: !ALLOW_TYPING, // sorotan melingkar mengikuti tombol mikrofon
+        title: ALLOW_TYPING ? 'Bicara atau Ketik' : 'Bicara',
+        description: ALLOW_TYPING
+          ? 'Ketik lalu kirim, atau tekan mikrofon untuk bicara. Rekaman tidak berhenti sendiri. Saat merekam, ✕ membatalkan, ■ mengubah suara jadi teks untuk diperiksa dulu, dan tombol kirim langsung mengirim. Satu rekaman dihitung satu giliran.'
+          : 'Tekan mikrofon untuk mulai bicara. Tekan tombol centang untuk menyelesaikan dan mengirim rekaman, atau tombol ✕ di sebelah kiri untuk membuangnya. Satu rekaman dihitung satu giliran.',
       },
       {
         target: 'sim-info',
         title: 'Klien',
-        description: 'Lihat profil klien kapan saja selama percakapan.',
+        description: 'Tekan untuk melihat profil klien kapan saja selama percakapan.',
       },
       {
         target: 'sim-kamera',
         title: 'Kamera',
-        description: 'Kamera hanya membaca ekspresi wajah untuk bahan evaluasi. Boleh dimatikan.',
+        description: 'Tekan untuk membuka pratinjau kamera. Kamera hanya membaca ekspresi wajah untuk bahan evaluasi.',
       },
       {
         target: 'sim-transkrip',
         title: 'Transkrip',
-        description: 'Lihat percakapan yang sedang berjalan.',
+        description: 'Buka untuk melihat seluruh percakapan. Ucapan klien terbaru juga tampil di gelembung dekat avatar tanpa perlu membuka transkrip.',
       },
       {
         target: 'sim-waktu',
         title: 'Waktu Sesi',
-        description: 'Waktu tetap berjalan walau halaman dimuat ulang. Bila tidak ada pesan selama {menit} menit, sesi berakhir sendiri dan tidak bisa dilanjutkan.',
+        description: `Durasi selama sesi berjalan. Bila tidak ada pesan selama {menit} menit, sesi berakhir sendiri.\n\nLama sesi memengaruhi evaluasi:\nSesi ${SHORT_MIN} menit atau kurang hanya dinilai kode perilakunya.\nSesi di bawah ${LIMITED_MIN} menit, skor globalnya perlu ditafsirkan dengan hati-hati.`,
       },
       {
         target: 'sim-akhiri',
         title: 'Akhiri Sesi',
-        description: 'Akhiri sesi kalau percakapan sudah cukup, lalu lihat evaluasinya. Sesi tidak harus sampai tahap perencanaan.',
+        description: 'Tekan untuk menutup sesi, lalu lihat evaluasi dari percakapan yang sudah berjalan. Saat percakapan menunjukkan tanda-tanda selesai, saran untuk mengakhiri sesi akan muncul di tombol ini. Sesi tidak harus sampai tahap perencanaan.',
       },
     ],
   },
@@ -257,7 +265,7 @@ const TOURS = [
       {
         target: 'dosen-detail-latihan',
         title: 'Daftar Latihan',
-        description: 'Klik Lihat mahasiswa untuk melihat hasil tiap mahasiswa. Atur latihan mengubah tenggat, batas percobaan, dan jumlah sesi per percobaan.',
+        description: 'Klik Lihat mahasiswa untuk melihat hasil tiap mahasiswa. Klik Atur latihan untuk mengubah tenggat dan jumlah sesi per percobaan.',
       },
     ],
   },
@@ -273,7 +281,7 @@ const TOURS = [
       {
         target: 'dosen-aktivitas-daftar',
         title: 'Mahasiswa',
-        description: 'Cari atau saring mahasiswa. Klik nama untuk melihat percobaan dan sesinya, lalu buka sesi untuk memberi nilai dan catatan. Tombol Atur khusus muncul bila tenggat sudah lewat atau percobaan habis, untuk memberi tenggat atau batas percobaan tambahan.',
+        description: 'Cari atau saring mahasiswa. Klik nama untuk melihat percobaan dan sesinya, lalu buka sesi untuk memberi nilai dan catatan. Tombol Atur khusus memberi tenggat atau percobaan tambahan kepada mahasiswa yang dipilih.',
       },
     ],
   },
@@ -300,7 +308,7 @@ const TOURS = [
       {
         target: 'dosen-form-stepper',
         title: 'Langkah Pengisian',
-        description: 'Skenario diisi lewat lima tab: Persona, Kasus, Info tersembunyi, Kondisi awal, dan Tinjau dan simpan. Centang hijau berarti tab itu sudah lengkap.',
+        description: 'Skenario diisi lewat lima tab: Persona, Kasus, Info tersembunyi, Kondisi awal, dan Tinjau dan simpan. Klik tab untuk berpindah. Centang hijau berarti tab itu sudah lengkap.',
       },
       {
         target: 'dosen-form-intro',
@@ -310,7 +318,7 @@ const TOURS = [
       {
         target: 'dosen-form-isian',
         title: 'Bagian yang Diisi',
-        description: 'Isi kolom di sini. Kolom bertanda Wajib harus diisi sebelum bisa lanjut. Info tersembunyi dan Kondisi awal tidak tampil ke mahasiswa.',
+        description: 'Isi kolom di sini. Kolom bertanda Wajib harus diisi sebelum bisa lanjut.',
       },
       {
         target: 'dosen-form-pratinjau',
@@ -348,7 +356,7 @@ const TOURS = [
       {
         target: 'admin-pengguna-tabel',
         title: 'Daftar Akun',
-        description: 'Lihat status tiap akun. Menu di ujung baris untuk ubah data dan foto, kirim ulang aktivasi, atur ulang kata sandi, atau hapus akun.',
+        description: 'Lihat status tiap akun. Buka menu di ujung baris untuk mengubah data dan foto, mengirim ulang aktivasi, mengatur ulang kata sandi, atau menghapus akun.',
       },
       ...LAYOUT_STEPS,
     ],
@@ -404,12 +412,12 @@ const TOURS = [
       {
         target: 'evaluasi-header',
         title: 'Ringkasan Sesi',
-        description: 'Info klien, target perubahan, dan lama sesi, beserta tombol untuk langkah berikutnya.',
+        description: 'Info klien, target perubahan, dan lama sesi. Unduh PDF menyimpan hasil evaluasi. Mahasiswa juga bisa menekan Latih lagi untuk mengulang skenario.',
       },
       {
         target: 'evaluasi-penilaian',
         title: 'Beri Nilai Sesi',
-        description: 'Isi nilai 0 sampai 100 (wajib) dan catatan (opsional), lalu simpan. Mahasiswa bisa melihat keduanya. Satu dosen hanya bisa menilai satu sesi per mahasiswa untuk satu tugas.',
+        description: 'Isi nilai 0 sampai 100 (wajib) dan catatan (opsional), lalu simpan. Mahasiswa bisa melihat keduanya.',
       },
       {
         target: 'evaluasi-nilai-dosen',

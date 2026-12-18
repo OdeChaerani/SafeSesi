@@ -1,118 +1,79 @@
 import Paged from '../../components/ui/Paged'
 import { useCallback, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
-import { EvaluationBadge, ReviewLink, ReviewStatus } from '../../components/lecturer/ReviewList'
-import { avatarThumb } from '../../components/simulation/avatarModels'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
+import { ReviewLink } from '../../components/lecturer/ReviewList'
+import { avatarThumb } from '../../utils/avatarModels'
 import Avatar from '../../components/ui/Avatar'
 import UserAvatar from '../../components/ui/UserAvatar'
 import BackLink from '../../components/ui/BackLink'
 import Badge from '../../components/ui/Badge'
+import BulkOverrideDialog from '../../components/lecturer/BulkOverrideDialog'
 import OverrideDialog from '../../components/lecturer/OverrideDialog'
 import Button from '../../components/ui/Button'
 import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
 import { getLecturerClass, listActivitySessions, listOverrides } from '../../services/lecturer'
-import { formatDateTime, formatDuration, formatScore } from '../../utils/format'
-import { activityStudents, completedStudents, filterActivityStudents, formatMeasure, gradingSummary, overrideReasons, PROGRESS_LABELS } from '../../utils/lecturer'
+import { formatDateTime, formatScore } from '../../utils/format'
+import { activityStudents, completedStudents, filterActivityStudents, gradingSummary, PROGRESS_LABELS } from '../../utils/lecturer'
 import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
-
-function SessionRow({ session, studentName, title }) {
-  return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-2.5 rounded-lg border border-slate-100 bg-white">
-      <div className="min-w-[8rem]">
-        <p className="text-xs font-bold text-ink">Sesi {session.number}</p>
-        <p className="text-[11px] text-slate-600">
-          {session.ended_at ? formatDateTime(session.ended_at) : '-'}
-          {session.duration_seconds != null && ` · ${formatDuration(session.duration_seconds)}`}
-        </p>
-      </div>
-      <EvaluationBadge status={session.evaluation_status} />
-      <p className="text-[11px] text-slate-700">
-        R:Q <b>{formatMeasure(session.reflection_question_ratio)}</b> · %CR <b>{formatMeasure(session.pct_cr, '%')}</b>
-      </p>
-      <div className="min-w-[8rem]"><ReviewStatus session={session} /></div>
-      <div className="ml-auto"><ReviewLink sessionId={session.id} label={`${studentName}, ${title}, sesi ${session.number}`} /></div>
-    </li>
-  )
-}
-
-function AttemptBlock({ attempt, required, open, studentName, title }) {
-  const count = attempt.sessions.length
-  return (
-    <details open={open} className="group/attempt rounded-xl border border-slate-200 bg-slate-50/60">
-      <summary className="flex flex-wrap items-center gap-2 px-3 py-2 cursor-pointer list-none text-xs font-semibold text-ink">
-        <span className="material-symbols-outlined !text-[18px] text-slate-500 transition group-open/attempt:rotate-90" aria-hidden="true">chevron_right</span>
-        Percobaan {attempt.attempt}
-        <span className="font-normal text-slate-600">· {Math.min(count, required)} dari {required} sesi</span>
-        <Badge variant={attempt.complete ? 'success' : 'warning'}>{attempt.complete ? 'Lengkap' : 'Belum lengkap'}</Badge>
-        {attempt.graded && <Badge variant="primary">Dinilai</Badge>}
-      </summary>
-      <ul className="flex flex-col gap-1.5 px-3 pb-3 pt-1">
-        {attempt.sessions.map((session) => <SessionRow key={session.id} session={session} studentName={studentName} title={title} />)}
-      </ul>
-    </details>
-  )
-}
+import { HeroSkeleton, RowsSkeleton, SkeletonShell, ToolbarSkeleton } from '../../components/ui/Skeleton'
+const COLUMNS = 'md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_minmax(0,1fr)_9rem] md:gap-3'
 
 function OverrideNote({ override }) {
   const parts = [override.due_at && `tenggat ${formatDateTime(override.due_at)}`, override.max_attempts && `maks. ${override.max_attempts} percobaan`].filter(Boolean)
   return (
-    <p className="text-xs text-slate-700">
+    <p className="text-[11px] text-slate-700">
       <b className="text-ink">Pengaturan khusus:</b> {parts.join(' · ')}
-      {override.reason && <span className="block text-[11px] text-slate-600">Alasan: {override.reason}</span>}
+      {override.reason && <span className="block text-slate-600">Alasan: {override.reason}</span>}
     </p>
   )
 }
 
-function StudentBlock({ entry, scenario, override, onOverride }) {
+// Satu mahasiswa: Tinjau membuka sesi terakhirnya; sesi dan percobaan lain dipilih di halaman evaluasi.
+function StudentRow({ entry, override, onOverride, delay }) {
   const progress = PROGRESS_LABELS[entry.status]
-  const reasons = overrideReasons(entry, scenario, override)
+  const latest = entry.attempts[0]?.sessions.at(-1)
+  const attemptsText = (override || entry.attempts.length > 1) && `${entry.attempts.length} percobaan · `
   return (
-    <li>
-      <details className="group/student">
-        <summary className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3 cursor-pointer list-none hover:bg-slate-50 rounded-xl">
-          <span className="material-symbols-outlined !text-[20px] text-slate-500 transition group-open/student:rotate-90" aria-hidden="true">chevron_right</span>
-          <UserAvatar user={{ id: entry.studentId, name: entry.name, photo_v: entry.photo_v }} className="w-8 h-8 text-xs" />
-          <span className="min-w-[10rem] flex-1">
-            <span className="block text-sm font-bold text-ink">{entry.name}</span>
-            <span className="block text-[11px] text-slate-600">
-              {entry.npm || '-'}
-              {entry.leftClass && (entry.inactive ? ' · akun tidak aktif' : ' · tidak lagi di kelas')}
-            </span>
-          </span>
-          <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${progress.className}`}>{progress.text}</span>
-          {override && <Badge icon="more_time">Ada pengaturan khusus</Badge>}
-          {entry.sessionCount > 0 && (
-            <>
-              <span className="text-[11px] text-slate-600">{entry.attempts.length} percobaan · {entry.sessionCount} sesi</span>
-              {entry.myScore != null ? <Badge variant="success">Nilai: {formatScore(entry.myScore)}</Badge> : <Badge variant="warning">Belum dinilai</Badge>}
-              {entry.reviewerCount > 1 && entry.average != null && <span className="text-[11px] text-slate-600">Rata-rata dosen: <b>{formatScore(entry.average)}</b></span>}
-            </>
-          )}
-        </summary>
-        <div className="flex flex-col gap-2 px-4 pb-4 pl-12">
-          {(reasons.length > 0 || override) && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              {override && <OverrideNote override={override} />}
-              {reasons.map((reason) => <Badge key={reason} variant="warning">{reason}</Badge>)}
-              <Button variant="outline" size="sm" icon="more_time" className="min-h-8" onClick={() => onOverride(entry)}>
-                {override ? 'Ubah pengaturan khusus' : 'Atur khusus'}
-              </Button>
-            </div>
-          )}
-          {entry.attempts.length === 0 ? (
-            <p className="text-xs text-slate-600">Belum ada sesi selesai yang berisi percakapan.</p>
-          ) : (
-            entry.attempts.map((attempt, index) => (
-              <AttemptBlock key={attempt.attempt} attempt={attempt} required={scenario.required_sessions} open={index === 0} studentName={entry.name} title={scenario.title} />
-            ))
-          )}
+    <li
+      style={{ animationDelay: `${delay}ms` }}
+      className={`ss-fade-up flex flex-col items-start gap-2 md:grid md:items-center ${COLUMNS} rounded-2xl px-4 py-3 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_20px_-8px_rgba(30,26,52,0.25)]`}
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <UserAvatar user={{ id: entry.studentId, name: entry.name, photo_v: entry.photo_v }} className="w-11 h-11 text-sm" />
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-ink break-words">{entry.name}</p>
+          <p className="text-xs text-slate-600">
+            {entry.npm || '-'}
+            {entry.leftClass && (entry.inactive ? ' · akun tidak aktif' : ' · tidak lagi di kelas')}
+          </p>
+          {override && <div className="mt-1"><OverrideNote override={override} /></div>}
         </div>
-      </details>
+      </div>
+      <p className="text-xs text-ink">
+        {latest ? formatDateTime(latest.ended_at) : '-'}
+        {entry.sessionCount > 0 && <span className="block text-slate-600">{attemptsText}{entry.sessionCount} sesi</span>}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${progress.className}`}>{progress.text}</span>
+        {entry.needsReview && <Badge variant="warning">Perlu tinjauan</Badge>}
+      </div>
+      <p className="text-xs text-ink">
+        {entry.myScore != null ? <b>{formatScore(entry.myScore)}</b> : <span className="text-slate-600">{entry.sessionCount > 0 ? 'Belum dinilai' : '-'}</span>}
+        {entry.reviewerCount > 1 && entry.average != null && <span className="block text-slate-600">Rata-rata dosen: <b>{formatScore(entry.average)}</b></span>}
+      </p>
+      <div className="flex flex-col items-start gap-1.5 md:items-end md:justify-self-end">
+        {latest && <ReviewLink sessionId={latest.id} label={entry.name} />}
+        {override && (
+          <Button variant="ghost" size="sm" icon="more_time" className="min-h-8 whitespace-nowrap" onClick={() => onOverride(entry)}>
+            Ubah khusus
+          </Button>
+        )}
+      </div>
     </li>
   )
 }
@@ -139,10 +100,11 @@ export default function LecturerActivityPage() {
   const { data, error, reload } = useRequest(load)
   const { addToast } = useToasts()
   const [dialog, setDialog] = useState(null) // mahasiswa yang sedang diberi pengaturan khusus
+  const [bulk, setBulk] = useState(false) // dialog pengaturan khusus untuk beberapa mahasiswa
 
   const body = () => {
     if (data === undefined) {
-      if (!error) return <LoadingText>Memuat latihan...</LoadingText>
+      if (!error) return <SkeletonShell label="Memuat latihan"><HeroSkeleton stats={4} /><ToolbarSkeleton select /><RowsSkeleton /></SkeletonShell>
       if (error.status === 403 || error.status === 404) {
         return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang diampu.</EmptyState>
       }
@@ -167,7 +129,7 @@ export default function LecturerActivityPage() {
           <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 p-4">
             {[
               ['Tenggat', scenario.due_at ? formatDateTime(scenario.due_at) : 'Tanpa tenggat', scenario.due_at && scenario.lock_after_due ? 'Dikunci setelah tenggat' : ''],
-              ['Aturan', `${scenario.max_attempts} percobaan`, `${scenario.required_sessions} sesi per percobaan`],
+              ['Aturan', `${scenario.required_sessions} sesi`, 'per percobaan'],
               ['Selesai', `${completedStudents(klass.students, scenario.id)} dari ${klass.students.length}`, 'mahasiswa'],
               ['Sudah dinilai', `${grading.graded} dari ${grading.total}`, grading.average != null ? `rata-rata ${formatScore(grading.average)}` : 'mahasiswa'],
             ].map(([term, value, note]) => (
@@ -180,17 +142,27 @@ export default function LecturerActivityPage() {
           </dl>
         </Panel>
 
-        <Panel round="2xl" data-tour="dosen-aktivitas-daftar">
-          <div role="search" className="flex flex-col md:flex-row gap-2 p-3 border-b border-slate-100">
+        <div data-tour="dosen-aktivitas-daftar" className="flex flex-col gap-3">
+          <div role="search" className="flex flex-col sm:flex-row sm:items-center gap-2">
             <SearchInput className="flex-1" value={search} onChange={(v) => update('cari', v)} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
             <Select className="!h-11 !rounded-full" value={filter} onChange={(e) => update('filter', e.target.value)} aria-label="Filter mahasiswa">
               <option value="">Semua mahasiswa</option>
               <option value="pending">Perlu tinjauan</option>
-              <option value="incomplete">Evaluasi belum selesai</option>
               <option value="completed">Selesai</option>
               <option value="in_progress">Sedang berjalan</option>
               <option value="not_started">Belum dimulai</option>
             </Select>
+            <Button icon="groups" className="min-h-11 shrink-0" onClick={() => setBulk(true)}>
+              Atur khusus
+            </Button>
+          </div>
+          <Panel round="2xl">
+          {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
+          <div aria-hidden="true" className={`hidden md:grid ${COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
+            <span>Mahasiswa</span>
+            <span>Sesi terakhir</span>
+            <span>Status</span>
+            <span>Nilai</span>
           </div>
           <p aria-live="polite" className="sr-only">{shown.length} mahasiswa ditampilkan</p>
           {shown.length === 0 ? (
@@ -198,11 +170,23 @@ export default function LecturerActivityPage() {
           ) : (
             <Paged items={shown} noun="mahasiswa" resetKey={`${search}|${filter}`}>{(visible) => (
               <ul className="flex flex-col gap-1 p-1">
-                {visible.map((entry) => <StudentBlock key={entry.key} entry={entry} scenario={scenario} override={overrideOf(entry.studentId)} onOverride={setDialog} />)}
+                {visible.map((entry, index) => <StudentRow key={entry.key} entry={entry} override={overrideOf(entry.studentId)} onOverride={setDialog} delay={index * 40} />)}
               </ul>
             )}</Paged>
           )}
         </Panel>
+        </div>
+
+        {bulk && (
+          <BulkOverrideDialog
+            classId={classId}
+            scenario={scenario}
+            students={entries.filter((entry) => !entry.leftClass)}
+            overrides={overrides}
+            onClose={() => setBulk(false)}
+            onSaved={(count) => { setBulk(false); addToast('success', `Pengaturan khusus tersimpan untuk ${count} mahasiswa.`); reload() }}
+          />
+        )}
 
         {dialog && (
           <OverrideDialog
