@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../ui/Button'
+import CloseButton from '../ui/CloseButton'
 
 // Ambang "terdengar" sama dengan penolakan rekaman hening di usePushToTalk.
 const HEARD_RMS = 0.015
@@ -105,6 +106,7 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
             <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">videocam</span>
           </span>
           <h2 id="cek-perangkat" className="text-lg font-bold font-display">Cek kamera dan mikrofon</h2>
+          <CloseButton disabled={isStarting} onClick={requestClose} className="ml-auto" />
         </div>
 
         <div className="relative aspect-video rounded-2xl bg-slate-900 overflow-hidden flex items-center justify-center">
@@ -150,14 +152,9 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
         </ul>
         <p className="text-center text-[11px] text-slate-600">Pengecekan ini tidak direkam atau disimpan.</p>
 
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" className="min-h-10" disabled={isStarting} onClick={requestClose}>
-            Batal
-          </Button>
-          <Button iconRight="play_arrow" className="min-h-10" loading={isStarting} onClick={onConfirm}>
-            {isStarting ? 'Menyiapkan...' : confirmLabel}
-          </Button>
-        </div>
+        <Button iconRight="play_arrow" className="w-full min-h-10" loading={isStarting} onClick={onConfirm}>
+          {isStarting ? 'Menyiapkan...' : confirmLabel}
+        </Button>
       </div>
     </dialog>
   )

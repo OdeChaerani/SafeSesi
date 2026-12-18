@@ -7,9 +7,9 @@ import { transcribeAudio } from '../../services/speech'
 // induk menampilkan RecordingBar dan memanggil stopAndSend (langsung dikirim) atau cancel (dibuang) lewat ref.
 // Induk memakai kotak teksnya untuk status dan hasil (onStatus, onReviewChange). Satu rekaman = satu giliran konselor.
 // onSend(text, { start_ms, end_ms, words, vocal_token, transcript }) mengirim giliran; hasilnya false bila tidak tersimpan.
-export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, onReviewChange, onStatus, disabled, ref }) {
-  const finishRef = useRef(null)
-  const { start, stop, cancel, level, isRecording } = usePushToTalk({ onAutoStop: () => finishRef.current?.() })
+// large: tombol besar (mikrofon saja di tengah). sendOnStop: tekan mikrofon kedua kali langsung mengirim (tanpa kotak teks untuk meninjau).
+export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, onReviewChange, onStatus, disabled, sendOnStop = false, large = false, ref }) {
+  const { start, stop, cancel, level, isRecording } = usePushToTalk()
   const { addToast } = useToasts()
   const [phase, setPhase] = useState('idle') // idle | starting | recording | transcribing | review
   const [review, setReview] = useState(null)
@@ -35,8 +35,10 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
 
   const toggle = () => {
     if (disabled) return
-    if (phase === 'recording') finish()
-    else if (phase === 'idle' || phase === 'review') begin()
+    if (phase === 'recording') {
+      sendAfterRef.current = sendOnStop
+      finish()
+    } else if (phase === 'idle' || phase === 'review') begin()
   }
 
   const submit = async (sent) => {
@@ -97,10 +99,6 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
     if (review) await submit({ ...review, text: editedText ?? review.text })
   }
 
-  useEffect(() => {
-    finishRef.current = finish
-  })
-
   const reviewText = review?.text ?? null
   useEffect(() => {
     onReviewChange?.(reviewText)
@@ -129,7 +127,9 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
     getLevel: level,
   }))
 
+  const stopLabel = sendOnStop ? 'Selesai bicara dan kirim' : 'Selesai bicara, tinjau teks'
   const busy = phase === 'transcribing' || phase === 'starting'
+  const spinning = busy || (large && sending) // tombol besar berputar juga saat giliran sedang dikirim
   // Kotak teks hanya untuk status dan transkrip; kesalahan muncul sebagai notifikasi, bukan di dalam kotak.
   const status = busy ? 'Mengubah suara menjadi teks…' : null
   useEffect(() => {
@@ -137,8 +137,8 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
   }, [error, addToast])
   const showBar = isRecording || sending // tetap tampil selama rekaman dikirim langsung
   useEffect(() => {
-    onStatus?.({ message: status, recording: showBar })
-  }, [status, showBar, onStatus])
+    onStatus?.({ message: status, recording: showBar, listening: isRecording })
+  }, [status, showBar, isRecording, onStatus])
   return (
     <div className="relative shrink-0">
       <span className="sr-only" role="status">{status}</span>
@@ -146,12 +146,11 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
         type="button"
         onClick={toggle}
         disabled={disabled || busy}
-        aria-label={isRecording ? 'Selesai bicara, tinjau teks' : 'Bicara'}
-        title={isRecording ? 'Selesai bicara, tinjau teks' : 'Bicara'}
-        className="h-11 w-11 shrink-0 rounded-full flex items-center justify-center transition border select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-brand text-white border-brand hover:bg-brand-hover"
+        aria-label={isRecording ? stopLabel : 'Bicara'}
+        className={`${large ? 'h-16 w-16 shadow-lg bg-accent text-brand border-accent hover:bg-accent-light' : 'h-11 w-11 bg-brand text-white border-brand hover:bg-brand-hover'} shrink-0 rounded-full flex items-center justify-center transition border select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
       >
-        <span className={`material-symbols-outlined text-xl ${busy ? 'animate-spin' : ''}`} aria-hidden="true">
-          {isRecording ? 'stop' : busy ? 'progress_activity' : 'mic'}
+        <span className={`material-symbols-outlined ${large ? '!text-[32px]' : 'text-xl'} ${spinning ? 'animate-spin' : ''}`} aria-hidden="true">
+          {isRecording ? (large ? 'check' : 'stop') : spinning ? 'progress_activity' : 'mic'}
         </span>
       </button>
     </div>

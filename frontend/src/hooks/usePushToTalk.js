@@ -1,26 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-// Satu rekaman = satu giliran konselor (Rubrik 2.6): tekan untuk mulai, tekan lagi untuk selesai,
-// atau berhenti sendiri setelah jeda hening. Rekaman yang terlalu pendek atau hampir hening ditolak
+// Satu rekaman = satu giliran konselor (Rubrik 2.6): tekan untuk mulai, tekan lagi untuk selesai
+// (tidak berhenti sendiri walau hening, agar jeda berpikir tidak memotong giliran). Rekaman yang terlalu pendek atau hampir hening ditolak
 // di sini, sebelum dikirim ke server, karena STT cenderung "mengarang" kalimat dari audio hening.
 const MIN_DURATION_MS = 700
 const MIN_PEAK_RMS = 0.015
-// shortcut: ambang hening tetap, tidak menyesuaikan derau ruangan; naikkan bila di ruangan berisik rekaman tidak pernah berhenti sendiri.
-const SILENCE_RMS = 0.01
-const SILENCE_STOP_MS = 1800 // jeda setelah bicara sebelum rekaman berhenti sendiri
-const NO_SPEECH_STOP_MS = 8000 // berhenti bila sama sekali tidak ada ucapan sejak mulai
 
 function pickMimeType() {
   const types = ['audio/webm;codecs=opus', 'audio/webm']
   return types.find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || ''
 }
 
-/** onAutoStop dipanggil sekali saat rekaman sebaiknya diakhiri karena hening. */
-export default function usePushToTalk({ onAutoStop } = {}) {
-  const onAutoStopRef = useRef(onAutoStop)
-  useEffect(() => {
-    onAutoStopRef.current = onAutoStop
-  }, [onAutoStop])
+export default function usePushToTalk() {
   const [isRecording, setIsRecording] = useState(false)
   const stateRef = useRef(null)
 
@@ -61,22 +52,14 @@ export default function usePushToTalk({ onAutoStop } = {}) {
     audioCtx.createMediaStreamSource(stream).connect(analyser)
     const data = new Float32Array(analyser.fftSize)
     const startedAt = performance.now()
-    const s = { stream, recorder, chunks, audioCtx, peak: 0, level: 0, startedAt, lastVoiceAt: startedAt, autoStopped: false, raf: 0 }
+    const s = { stream, recorder, chunks, audioCtx, peak: 0, level: 0, startedAt, raf: 0 }
     const measure = () => {
       analyser.getFloatTimeDomainData(data)
       let sum = 0
       for (let i = 0; i < data.length; i += 1) sum += data[i] * data[i]
       const rms = Math.sqrt(sum / data.length)
-      const now = performance.now()
       s.peak = Math.max(s.peak, rms)
       s.level = rms
-      if (rms > SILENCE_RMS) s.lastVoiceAt = now
-      const spoke = s.peak >= MIN_PEAK_RMS
-      const silentTooLong = spoke ? now - s.lastVoiceAt > SILENCE_STOP_MS : now - startedAt > NO_SPEECH_STOP_MS
-      if (!s.autoStopped && audioCtx.state === 'running' && silentTooLong) {
-        s.autoStopped = true
-        onAutoStopRef.current?.()
-      }
       s.raf = requestAnimationFrame(measure)
     }
     measure()
@@ -88,7 +71,7 @@ export default function usePushToTalk({ onAutoStop } = {}) {
   /** Berhenti merekam. Hasil: { blob, durationMs }. Melempar Error jika rekaman tidak layak. */
   const stop = useCallback(async () => {
     const s = stateRef.current
-    if (!s || s.stopping) return null // tombol "selesai" dan berhenti-otomatis bisa terjadi bersamaan
+    if (!s || s.stopping) return null // tekan dua kali cepat tidak menghentikan dua kali
     s.stopping = true
     const stopped = new Promise((resolve) => {
       s.recorder.onstop = resolve

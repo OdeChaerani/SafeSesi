@@ -23,7 +23,7 @@ export default function TranscriptPanel({ messages = [] }) {
   }
 
   return (
-    <div ref={containerRef} className="max-h-[min(60vh,30rem)] overflow-y-auto flex flex-col gap-3 px-2">
+    <div ref={containerRef} className="max-h-[min(60vh,30rem)] overflow-y-auto flex flex-col gap-3 px-2 select-text">
       {messages.map((msg, index) => {
         const isCounselor = msg.sender === 'counselor'
         return (

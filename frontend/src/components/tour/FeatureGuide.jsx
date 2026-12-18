@@ -214,7 +214,7 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
           {rect ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none fixed rounded-2xl border-2 border-brand transition-all duration-200"
+              className={`pointer-events-none fixed border-2 border-brand transition-all duration-200 ${currentStep?.round ? 'rounded-full' : 'rounded-2xl'}`}
               style={{
                 top: rect.top - SPOTLIGHT_PAD,
                 left: rect.left - SPOTLIGHT_PAD,
@@ -257,7 +257,7 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
             </div>
 
             <h2 className="mt-2.5 text-sm font-bold font-display text-ink">{currentStep.title}</h2>
-            <p className="mt-1 text-xs text-slate-600 leading-relaxed">{currentStep.description.replace('{menit}', params?.menit ?? 'beberapa')}</p>
+            <p className="mt-1 whitespace-pre-line text-xs text-slate-600 leading-relaxed">{currentStep.description.replace('{menit}', params?.menit ?? 'beberapa')}</p>
 
             <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5" aria-label="Progres langkah">

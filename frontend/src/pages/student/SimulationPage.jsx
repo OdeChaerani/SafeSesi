@@ -16,6 +16,24 @@ import FeatureGuide from '../../components/tour/FeatureGuide'
 import IdleEndedModal from '../../components/simulation/IdleEndedModal'
 import TopBar from '../../components/layout/TopBar'
 import CloseButton from '../../components/ui/CloseButton'
+import { SHORT_SESSION_S, LIMITED_SESSION_S } from '../../components/evaluation/evaluationShared'
+
+// Isi konfirmasi mengakhiri sesi; dampak evaluasi mengikuti aturan durasi Rubrik 2.1 (lihat miti_evaluator.agents_to_run).
+function endMessage({ seconds, hasTurns, suggested }) {
+  let impact
+  if (!hasTurns) impact = 'Belum ada percakapan yang tersimpan, jadi sesi ini tidak bisa dievaluasi.'
+  else if (seconds <= SHORT_SESSION_S) {
+    impact = 'Durasi belum lebih dari 5 menit, jadi evaluasi hanya memuat kode perilaku dan ukuran dari jumlah kode (%CR, R:Q, MIA, MINA). Skor global, proses MI, dan umpan balik tidak dinilai.'
+  } else if (seconds < LIMITED_SESSION_S) {
+    impact = 'Durasi sudah lebih dari 5 menit tetapi belum 10 menit. Evaluasi tetap lengkap, hanya saja skor global lebih sulit ditetapkan pada sesi pendek.'
+  } else impact = 'Durasi sudah lebih dari 10 menit, jadi evaluasi akan memuat semua komponen.'
+  return (
+    <>
+      <p>{suggested ? 'Percakapan sudah tampak menuju akhir. Sesi akan diakhiri sekarang.' : 'Percakapan belum tampak menuju akhir, jadi sesi ini akan ditutup lebih awal.'}</p>
+      <p className="border-t border-slate-200 pt-3 text-[11px] leading-snug text-slate-600">{impact}</p>
+    </>
+  )
+}
 
 const formatTimestamp = (totalSecs) => {
   const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0')
@@ -158,6 +176,7 @@ function SimulationRoom({ session, user, onEnded }) {
   const [voiceError, setVoiceError] = useState(null)
   const [endHint, setEndHint] = useState(false) // saran mengakhiri sesi, tampil sekali per sesi
   const endHintShownRef = useRef(false)
+  const [endSuggested, setEndSuggested] = useState(false) // klien sudah menandai percakapan menuju akhir; tetap true walau saran ditutup
   // Ekspresi wajah avatar untuk ucapan yang sedang/terakhir disampaikan (label kasar dari backend, bukan Client State)
   const [clientExpression, setClientExpression] = useState('neutral')
   const voice = useClientVoice()
@@ -259,6 +278,7 @@ function SimulationRoom({ session, user, onEnded }) {
       if (suggestEnd && !endHintShownRef.current) {
         endHintShownRef.current = true
         setEndHint(true)
+        setEndSuggested(true)
       }
     }
 
@@ -364,7 +384,12 @@ function SimulationRoom({ session, user, onEnded }) {
   }
 
   const handleConfirmExit = async () => {
-    if (!(await confirm({ title: 'Akhiri sesi?', message: 'Sesi latihan ini akan diakhiri sekarang.', confirmLabel: 'Akhiri sesi', danger: true }))) return
+    const message = endMessage({
+      seconds: Math.floor(getElapsedMs() / 1000),
+      hasTurns: messages.some((m) => m.sender === 'counselor'),
+      suggested: endSuggested,
+    })
+    if (!(await confirm({ title: endSuggested ? 'Akhiri sesi?' : 'Akhiri sesi lebih awal?', message, confirmLabel: 'Akhiri sesi', danger: true }))) return
     setIsEnding(true)
     try {
       await flushFaceObservations().catch(() => {}) // data wajah yang tertunda harus terkirim sebelum sesi ditutup
@@ -404,6 +429,7 @@ function SimulationRoom({ session, user, onEnded }) {
           getElapsedMs={getElapsedMs}
           voice={voice}
           expression={clientExpression}
+          cameraLocked={Boolean(session.class_id)}
         />
 
         {user && !idleEnd && <FeatureGuide userId={user.id} userRole={user.role} params={{ menit: session.idle_limit_minutes }} />}
