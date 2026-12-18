@@ -224,7 +224,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
 
       {/* Layar sempit: tombol mulai menempel di bawah agar selalu terjangkau. */}
       {(!resumeId || resumable) && (
-        <div className="lg:hidden sticky bottom-3 z-20">
+        <div data-tour="briefing-mulai" className="lg:hidden sticky bottom-3 z-20">
           <Button
             iconRight="play_arrow"
             loading={isStarting || isWaitingHistory}

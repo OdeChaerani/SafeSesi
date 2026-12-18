@@ -5,6 +5,8 @@ import DashboardPage from '../pages/student/DashboardPage'
 import CatalogPage from '../pages/student/CatalogPage'
 import BriefingPage from '../pages/student/BriefingPage'
 import SimulationPage from '../pages/student/SimulationPage'
+import PracticeRoomPage from '../pages/student/PracticeRoomPage'
+import Onboarding from '../components/tour/Onboarding'
 import HistoryPage from '../pages/student/HistoryPage'
 import LoginPage from '../pages/auth/LoginPage'
 import ActivationPage from '../pages/auth/ActivationPage'
@@ -27,6 +29,7 @@ import { getSavedUser, logout, restoreSession, saveUser } from '../services/auth
 import { getAccessToken, setOnAuthExpired } from '../services/api'
 import ProtectedRoute from './ProtectedRoute'
 import { getRoleHome } from './roleHome'
+import Spinner from '../components/ui/Spinner'
 
 export default function AppRoutes() {
   const navigate = useNavigate()
@@ -96,7 +99,7 @@ export default function AppRoutes() {
   if (isInitializing) {
     return (
       <div role="status" className="w-full min-h-screen flex items-center justify-center bg-brand">
-        <div className="w-10 h-10 border-3 border-amber-400 border-t-transparent rounded-full animate-spin" />
+        <Spinner size="lg" className="text-accent" />
         <span className="sr-only">Memuat...</span>
       </div>
     )
@@ -110,76 +113,82 @@ export default function AppRoutes() {
   )
 
   return (
-    <Routes>
-      {/* 1. Public Route: Login */}
-      <Route
-        path="/login"
-        element={
-          isAuthenticated ? (
-            <Navigate to={getRoleHome(user.role)} replace />
-          ) : (
-            <LoginPage onLoginSuccess={handleLoginSuccess} />
-          )
-        }
-      />
+    <>
+      <Routes>
+        {/* 1. Public Route: Login */}
+        <Route
+          path="/login"
+          element={
+            isAuthenticated ? (
+              <Navigate to={getRoleHome(user.role)} replace />
+            ) : (
+              <LoginPage onLoginSuccess={handleLoginSuccess} />
+            )
+          }
+        />
 
-      {/* 2. Public Route: Aktivasi Akun (membaca token dari hash URL) */}
-      <Route
-        path="/aktivasi"
-        element={
-          isAuthenticated ? (
-            <Navigate to={getRoleHome(user.role)} replace />
-          ) : (
-            <ActivationPage />
-          )
-        }
-      />
-      {/* Terbuka juga saat masih masuk: tautannya bisa diminta dari halaman Profil. */}
-      <Route path="/reset-password" element={<ActivationPage mode="reset" />} />
+        {/* 2. Public Route: Aktivasi Akun (membaca token dari hash URL) */}
+        <Route
+          path="/aktivasi"
+          element={
+            isAuthenticated ? (
+              <Navigate to={getRoleHome(user.role)} replace />
+            ) : (
+              <ActivationPage />
+            )
+          }
+        />
+        {/* Terbuka juga saat masih masuk: tautannya bisa diminta dari halaman Profil. */}
+        <Route path="/reset-password" element={<ActivationPage mode="reset" />} />
 
-      {/* 3. Sesi simulasi real-time (layar penuh, tanpa kerangka dasbor) */}
-      <Route path="/simulasi/:sessionId" element={only(['student'], <SimulationPage user={user} />)} />
+        {/* 3. Sesi simulasi real-time (layar penuh, tanpa kerangka dasbor) */}
+        <Route path="/simulasi/:sessionId" element={only(['student'], <SimulationPage user={user} />)} />
 
-      {/* 4. Halaman berkerangka dasbor: navbar dan menu samping dipasang sekali di sini */}
-      <Route element={only(undefined, <DashboardLayout user={user} onLogout={handleLogout} />)}>
-        {/* Mahasiswa */}
-        <Route path="/" element={only(['student'], <DashboardPage user={user} />)} />
-        <Route path="/beranda" element={only(['student'], <DashboardPage user={user} />)} />
-        <Route path="/latihan-mandiri" element={only(['student'], <CatalogPage />)} />
-        <Route path="/latihan-mandiri/:scenarioId/briefing" element={only(['student'], <BriefingPage />)} />
-        <Route path="/kelas-saya" element={only(['student'], <StudentClassesPage />)} />
-        <Route path="/kelas-saya/:classId" element={only(['student'], <StudentClassDetailPage />)} />
-        <Route path="/riwayat" element={only(['student'], <HistoryPage />)} />
-        <Route path="/evaluasi/:sessionId" element={only(['student', 'lecturer'], <EvaluationPage isLecturer={user?.role === 'lecturer'} />)} />
+        {/* Ruang latihan pengantar (onboarding): klien berskrip tanpa backend, layar penuh seperti simulasi */}
+        <Route path="/latihan-pengantar" element={only(['student'], <PracticeRoomPage user={user} />)} />
 
-        {/* Dosen. key: form dimuat ulang saat berpindah antara "baru" dan "ubah" */}
-        <Route path="/dosen" element={only(['lecturer'], <LecturerPage user={user} />)} />
-        <Route path="/dosen/skenario" element={only(['lecturer'], <LecturerScenariosPage />)} />
-        <Route path="/dosen/skenario/baru" element={only(['lecturer'], <LecturerScenarioFormPage key="baru" />)} />
-        <Route path="/dosen/skenario/:scenarioId" element={only(['lecturer'], <LecturerScenarioFormPage key="ubah" />)} />
-        <Route path="/dosen/kelas" element={only(['lecturer'], <LecturerClassesPage />)} />
-        <Route path="/dosen/kelas/:classId" element={only(['lecturer'], <LecturerClassDetailPage />)} />
-        <Route path="/dosen/kelas/:classId/latihan/:scenarioId" element={only(['lecturer'], <LecturerActivityPage />)} />
+        {/* 4. Halaman berkerangka dasbor: navbar dan menu samping dipasang sekali di sini */}
+        <Route element={only(undefined, <DashboardLayout user={user} onLogout={handleLogout} />)}>
+          {/* Mahasiswa */}
+          <Route path="/" element={only(['student'], <DashboardPage user={user} />)} />
+          <Route path="/beranda" element={only(['student'], <DashboardPage user={user} />)} />
+          <Route path="/latihan-mandiri" element={only(['student'], <CatalogPage />)} />
+          <Route path="/latihan-mandiri/:scenarioId/briefing" element={only(['student'], <BriefingPage />)} />
+          <Route path="/kelas-saya" element={only(['student'], <StudentClassesPage />)} />
+          <Route path="/kelas-saya/:classId" element={only(['student'], <StudentClassDetailPage />)} />
+          <Route path="/riwayat" element={only(['student'], <HistoryPage />)} />
+          <Route path="/evaluasi/:sessionId" element={only(['student', 'lecturer'], <EvaluationPage isLecturer={user?.role === 'lecturer'} />)} />
 
-        {/* Administrator */}
-        <Route path="/admin/pengguna" element={only(['admin'], <AdminUsersPage user={user} />)} />
-        <Route path="/admin/kelas" element={only(['admin'], <AdminClassesPage />)} />
-        <Route path="/admin/kelas/:classId" element={only(['admin'], <AdminClassDetailPage />)} />
+          {/* Dosen. key: form dimuat ulang saat berpindah antara "baru" dan "ubah" */}
+          <Route path="/dosen" element={only(['lecturer'], <LecturerPage user={user} />)} />
+          <Route path="/dosen/skenario" element={only(['lecturer'], <LecturerScenariosPage />)} />
+          <Route path="/dosen/skenario/baru" element={only(['lecturer'], <LecturerScenarioFormPage key="baru" />)} />
+          <Route path="/dosen/skenario/:scenarioId" element={only(['lecturer'], <LecturerScenarioFormPage key="ubah" />)} />
+          <Route path="/dosen/kelas" element={only(['lecturer'], <LecturerClassesPage />)} />
+          <Route path="/dosen/kelas/:classId" element={only(['lecturer'], <LecturerClassDetailPage />)} />
+          <Route path="/dosen/kelas/:classId/latihan/:scenarioId" element={only(['lecturer'], <LecturerActivityPage />)} />
 
-        {/* Panduan MITI & Profil */}
-        <Route path="/panduan-miti" element={only(['student', 'lecturer'], <MitiGuidePage isLecturer={user?.role === 'lecturer'} />)} />
-        <Route path="/profil" element={<ProfilePage />} />
-      </Route>
+          {/* Administrator */}
+          <Route path="/admin/pengguna" element={only(['admin'], <AdminUsersPage user={user} />)} />
+          <Route path="/admin/kelas" element={only(['admin'], <AdminClassesPage />)} />
+          <Route path="/admin/kelas/:classId" element={only(['admin'], <AdminClassDetailPage />)} />
 
-      <Route path="/admin" element={<Navigate to="/admin/pengguna" replace />} />
+          {/* Panduan MITI & Profil */}
+          <Route path="/panduan-miti" element={only(['student', 'lecturer'], <MitiGuidePage isLecturer={user?.role === 'lecturer'} />)} />
+          <Route path="/profil" element={<ProfilePage />} />
+        </Route>
 
-      {/* 5. Catch-all: Redirect ke home sesuai role atau ke login */}
-      <Route
-        path="*"
-        element={
-          <Navigate to={user ? getRoleHome(user.role) : '/login'} replace />
-        }
-      />
-    </Routes>
+        <Route path="/admin" element={<Navigate to="/admin/pengguna" replace />} />
+
+        {/* 5. Catch-all: Redirect ke home sesuai role atau ke login */}
+        <Route
+          path="*"
+          element={
+            <Navigate to={user ? getRoleHome(user.role) : '/login'} replace />
+          }
+        />
+      </Routes>
+    {user?.role === 'student' && <Onboarding user={user} />}
+    </>
   )
 }

@@ -11,6 +11,7 @@ export default function ScenarioCardBase({ scenario, titleId, index, badge, late
 
   return (
     <li
+      data-tour={scenario.client_name?.startsWith('Nadia') ? 'katalog-kartu' : undefined} // sasaran pengenalan
       className="ss-fade-up ss-lift bg-white rounded-2xl overflow-hidden shadow-xs border border-slate-200 flex flex-col"
       style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
     >
