@@ -11,7 +11,8 @@ import FieldLabel from '../ui/FieldLabel'
 import Input from '../ui/Input'
 import SearchInput from '../ui/SearchInput'
 import Modal from '../ui/Modal'
-
+import {  } from '../ui/SectionState'
+import { RowsSkeleton, SkeletonShell } from '../ui/Skeleton'
 // Sama dengan batas di backend (schemas/lecturer_assignment.py) dan basis data.
 const MAX_SESSIONS_LIMIT = 5
 
@@ -58,7 +59,7 @@ function ScenarioPicker({ classId, selected, onSelect, preselect }) {
   }, [data, preselect, onSelect])
 
   if (data === undefined) {
-    if (!error) return <p role="status" className="text-xs text-slate-600">Memuat skenario...</p>
+    if (!error) return <SkeletonShell label="Memuat skenario" className="w-full"><RowsSkeleton rows={3} panel={false} /></SkeletonShell>
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-rose-700">
         Skenario belum bisa dimuat. {error.message}

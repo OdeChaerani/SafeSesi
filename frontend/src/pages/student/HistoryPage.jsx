@@ -55,7 +55,7 @@ export default function HistoryPage() {
     content = error ? (
       <ErrorState message={`Riwayat belum bisa dimuat. ${error.message}`} onRetry={reload} />
     ) : (
-      <SessionListSkeleton rows={5} />
+      <SessionListSkeleton rows={10} />
     )
   } else if (data.items.length === 0) {
     content = (

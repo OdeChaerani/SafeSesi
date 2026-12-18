@@ -85,7 +85,7 @@ export default function VocalTab({ sessionId, turns, labels, onOpenTurn }) {
   const printing = usePrinting() // PDF: grafik suara tidak ikut, hanya ekspresi wajah
 
   if (!data) {
-    if (error) return <ErrorState message={`Pengamatan suara belum bisa dimuat. ${error.message}`} onRetry={reload} />
+    if (error) return <ErrorState message={`Pengamatan suara belum bisa dimuat. ${error.message}`} onRetry={reload} plain compact />
     // Tinggi minimum: halaman tidak boleh menciut sesaat saat tab dibuka (posisi gulir terpotong, lalu melompat saat data tiba).
     return (
       <div role="status" className="flex min-h-[70vh] flex-col gap-3">

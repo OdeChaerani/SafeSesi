@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ScenarioCard from '../../components/catalog/ScenarioCard'
-import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import BackLink from '../../components/ui/BackLink'
 import InfoCard from '../../components/ui/InfoCard'
 import { useRequest } from '../../hooks/useRequest'
@@ -12,7 +12,7 @@ import { formatDateTime } from '../../utils/format'
 import Badge from '../../components/ui/Badge'
 import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
-
+import { Bone, CardGridSkeleton, HeroSkeleton, InfoCardsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 // Isi satu kelas: latihan yang ditetapkan dosen beserta status dan hasilnya.
 export default function StudentClassDetailPage() {
   const { classId } = useParams()
@@ -37,7 +37,7 @@ export default function StudentClassDetailPage() {
             <ErrorState message={`Kelas belum bisa dimuat. ${error.message}`} onRetry={reload} />
           )
         ) : (
-          <LoadingText>Memuat kelas...</LoadingText>
+          <SkeletonShell label="Memuat kelas"><HeroSkeleton /><InfoCardsSkeleton count={3} cols="sm:grid-cols-3" /><Bone className="h-6 w-40 rounded" /><CardGridSkeleton tall /></SkeletonShell>
         )}
       </div>
     )

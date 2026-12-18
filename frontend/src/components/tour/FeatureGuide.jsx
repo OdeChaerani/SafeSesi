@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useOutsidePointerDown } from '../../hooks/useOutsidePointerDown'
+import { menuClass, menuItemClass, menuTone } from '../ui/menuClass'
 import Button from '../ui/Button'
+import { isOnboardingPending, writeProgress } from './onboardingProgress'
+import { computePopoverStyle, SPOTLIGHT_PAD, TOP_SAFE } from './placement'
 import {
   consumeAutoTourEligibility,
   getTourForPath,
@@ -8,12 +12,6 @@ import {
   isSimTourPath,
   markAutoTourSeen,
 } from './featureTourSteps'
-
-const SPOTLIGHT_PAD = 8
-const TOP_SAFE = 68 // bilah atas 56px + jarak aman 12px
-const EDGE_MARGIN = 16
-const POPOVER_GAP = 12
-const MIN_SIDE_WIDTH = 224
 
 function isVisibleElement(el) {
   if (!el) return false
@@ -27,47 +25,6 @@ function measureSteps(tour) {
   return tour.steps.filter((step) => isVisibleElement(document.querySelector(`[data-tour="${step.target}"]`)))
 }
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value))
-}
-
-function computePopoverStyle(rect, popSize) {
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  const width = popSize.width || Math.min(352, vw - EDGE_MARGIN * 2)
-  const height = popSize.height || 180
-
-  const spaceBelow = vh - (rect.bottom + SPOTLIGHT_PAD + POPOVER_GAP) - EDGE_MARGIN
-  const spaceAbove = rect.top - SPOTLIGHT_PAD - POPOVER_GAP - TOP_SAFE
-
-  // Sasaran tinggi (mis. menu samping) tidak menyisakan ruang di atas atau bawah: kartu diletakkan di sisinya agar sasaran tidak tertutup.
-  if (Math.max(spaceBelow, spaceAbove) < height) {
-    const spaceRight = vw - (rect.right + SPOTLIGHT_PAD + POPOVER_GAP) - EDGE_MARGIN
-    const spaceLeft = rect.left - SPOTLIGHT_PAD - POPOVER_GAP - EDGE_MARGIN
-    // Layar sempit: kartu dipersempit (minimal 14rem) agar muat di sisi sasaran.
-    const sideWidth = Math.min(width, Math.max(spaceRight, spaceLeft))
-    if (sideWidth >= MIN_SIDE_WIDTH) {
-      const onRight = spaceRight >= sideWidth
-      return {
-        top: clamp(rect.top, TOP_SAFE, Math.max(TOP_SAFE, vh - height - EDGE_MARGIN)),
-        left: onRight ? rect.right + SPOTLIGHT_PAD + POPOVER_GAP : rect.left - SPOTLIGHT_PAD - POPOVER_GAP - sideWidth,
-        width: sideWidth,
-      }
-    }
-  }
-
-  let top
-  if (spaceBelow >= height || spaceBelow >= spaceAbove) {
-    top = rect.bottom + SPOTLIGHT_PAD + POPOVER_GAP
-  } else {
-    top = rect.top - SPOTLIGHT_PAD - POPOVER_GAP - height
-  }
-  top = clamp(top, TOP_SAFE, Math.max(TOP_SAFE, vh - height - EDGE_MARGIN))
-
-  const left = clamp(rect.left - SPOTLIGHT_PAD, EDGE_MARGIN, Math.max(EDGE_MARGIN, vw - width - EDGE_MARGIN))
-  return { top, left }
-}
-
 function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
   const [isOpen, setIsOpen] = useState(false)
   const [stepIndex, setStepIndex] = useState(0)
@@ -75,6 +32,11 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
   const [rect, setRect] = useState(null)
   const [popSize, setPopSize] = useState({ width: 0, height: 0 })
   const [popoverEl, setPopoverEl] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef(null)
+  const navigate = useNavigate()
+  const isStudent = userRole === 'student'
+  useOutsidePointerDown(menuOpen, [menuRef], () => setMenuOpen(false))
 
   const close = useCallback(() => {
     setIsOpen(false)
@@ -85,7 +47,8 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
   // Jalankan otomatis satu kali di halaman beranda saat akun baru aktivasi atau pertama kali masuk.
   useEffect(() => {
     const kind = isHomeTourPath(pathname, userRole) ? 'home' : isSimTourPath(pathname) ? 'sim' : null
-    if (!kind || !consumeAutoTourEligibility(userId, kind)) return undefined
+    if (!kind || isOnboardingPending(userId, userRole)) return undefined // pengenalan bertugas berjalan lebih dulu
+    if (!consumeAutoTourEligibility(userId, kind)) return undefined
 
     const timer = setTimeout(() => {
       const available = measureSteps(tour)
@@ -161,7 +124,14 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [isOpen, steps.length, close])
 
+  const restartOnboarding = () => {
+    setMenuOpen(false)
+    writeProgress(userId, { status: 'active', step: 0 })
+    navigate('/beranda')
+  }
+
   const startTour = () => {
+    setMenuOpen(false)
     const available = measureSteps(tour)
     if (available.length === 0) return
     if (isHomeTourPath(pathname, userRole)) markAutoTourSeen(userId)
@@ -188,16 +158,32 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
   return (
     <>
       {!isOpen && (
+        <div ref={menuRef} data-tour="tombol-bantuan" className="fixed bottom-5 right-5 z-40">
+        {menuOpen && (
+          <div role="menu" className={`${menuClass} absolute bottom-full right-0 mb-2`}>
+            <button type="button" role="menuitem" onClick={startTour} className={`${menuItemClass} ${menuTone.default}`}>
+              <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">help</span>
+              Panduan halaman ini
+            </button>
+            <button type="button" role="menuitem" onClick={restartOnboarding} className={`${menuItemClass} ${menuTone.default}`}>
+              <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">replay</span>
+              Ulangi pengenalan
+            </button>
+          </div>
+        )}
         <button
           type="button"
-          onClick={startTour}
+          onClick={isStudent ? () => setMenuOpen((o) => !o) : startTour}
+          aria-haspopup={isStudent ? 'menu' : undefined}
+          aria-expanded={isStudent ? menuOpen : undefined}
           aria-label={`Buka panduan fitur halaman ${tour.label}`}
-          className="group fixed bottom-5 right-5 z-40 inline-flex items-center rounded-full bg-white border border-slate-200 p-2 shadow-lg hover:shadow-xl hover:border-brand/40 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="group inline-flex items-center rounded-full bg-white border border-slate-200 p-2 shadow-lg hover:shadow-xl hover:border-brand/40 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <span className="material-symbols-outlined !text-[22px] text-brand" aria-hidden="true">help</span>
           {/* Tulisan muncul saat disorot atau difokus; ikon saja di keadaan biasa. */}
           <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs font-bold text-ink opacity-0 transition-all duration-200 group-hover:max-w-[8rem] group-hover:pl-2 group-hover:pr-1 group-hover:opacity-100 group-focus-visible:max-w-[8rem] group-focus-visible:pl-2 group-focus-visible:pr-1 group-focus-visible:opacity-100">Panduan Fitur</span>
         </button>
+        </div>
       )}
 
       {isOpen && currentStep && (

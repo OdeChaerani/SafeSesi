@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom'
 import ScenarioCard from '../catalog/ScenarioCard'
 import ClassCard from '../classes/ClassCard'
+import SeeAllLink from '../ui/SeeAllLink'
 import { EmptyState, ErrorState } from '../ui/SectionState'
 
 const gridClass = 'grid grid-cols-1 md:grid-cols-2 gap-4'
@@ -31,7 +31,7 @@ function PendingExercises({ pending, onOpenBriefing }) {
   return (
     <>
       {data.failed.length > 0 && !isLoading && (
-        <ErrorState message={`Kegiatan ${data.failed.join(', ')} belum bisa dimuat.`} onRetry={reload} />
+        <ErrorState message={`Kegiatan ${data.failed.join(', ')} belum bisa dimuat.`} onRetry={reload} compact />
       )}
       <ul className={`${gridClass} ${data.items.length >= 3 ? 'xl:grid-cols-3' : ''}`}>
         {data.items.map((item, index) => (
@@ -61,11 +61,7 @@ export default function ClassActivities({ classes, pending, onOpenBriefing }) {
               {data.length} kelas belum selesai
             </span>
           )}
-          {allClasses?.length > 0 && (
-            <Link to="/kelas-saya" className="text-[11px] font-semibold text-brand hover:text-brand-hover underline-offset-2 hover:underline">
-              Semua kelas
-            </Link>
-          )}
+          {allClasses?.length > 0 && <SeeAllLink to="/kelas-saya" label="Lihat semua kelas" />}
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 import Paged from '../../components/ui/Paged'
 import { useCallback, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import { ReviewLink } from '../../components/lecturer/ReviewList'
 import { avatarThumb } from '../../utils/avatarModels'
 import Avatar from '../../components/ui/Avatar'
@@ -20,7 +20,7 @@ import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
-
+import { HeroSkeleton, RowsSkeleton, SkeletonShell, ToolbarSkeleton } from '../../components/ui/Skeleton'
 const COLUMNS = 'md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_minmax(0,1fr)_9rem] md:gap-3'
 
 function OverrideNote({ override }) {
@@ -104,7 +104,7 @@ export default function LecturerActivityPage() {
 
   const body = () => {
     if (data === undefined) {
-      if (!error) return <LoadingText>Memuat latihan...</LoadingText>
+      if (!error) return <SkeletonShell label="Memuat latihan"><HeroSkeleton stats={4} /><ToolbarSkeleton select /><RowsSkeleton /></SkeletonShell>
       if (error.status === 403 || error.status === 404) {
         return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang diampu.</EmptyState>
       }

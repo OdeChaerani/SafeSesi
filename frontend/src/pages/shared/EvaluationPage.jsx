@@ -29,7 +29,7 @@ import { TranscriptTab } from '../../components/evaluation/TranscriptTab'
 import { ProcessTab } from '../../components/evaluation/ProcessTab'
 import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
-
+import { Bone, HeroSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 const POLL_MS = 3000
 
 const TABS = [
@@ -238,7 +238,7 @@ function SessionPage({ sessionId, isLecturer }) {
     }
     if (notFound) return <ReadyPanel seconds={session.duration_seconds} onRun={handleRun} busy={busy} />
     if (evaluation) return <StatusPanel evaluation={evaluation} onRun={handleRun} busy={busy} />
-    return <p className="text-sm text-onpage-muted" role="status">Memuat hasil evaluasi...</p>
+    return <SkeletonShell label="Memuat hasil evaluasi"><Bone className="h-40 rounded-2xl" /><Bone className="h-40 rounded-2xl" /></SkeletonShell>
   }
 
   const facts = session
@@ -246,7 +246,7 @@ function SessionPage({ sessionId, isLecturer }) {
         ['Waktu mulai', formatDateTime(session.started_at)],
         ['Waktu selesai', session.status === 'completed' && session.ended_at ? formatDateTime(session.ended_at) : 'Belum selesai'],
         ['Durasi', minutes(session.duration_seconds)],
-        [isLecturer ? 'Giliran bicara mahasiswa' : 'Giliran bicara', session.turns.filter((t) => t.speaker === 'counselor').length],
+        [isLecturer ? 'Giliran mahasiswa' : 'Giliran bicara', session.turns.filter((t) => t.speaker === 'counselor').length],
       ]
     : []
 
@@ -276,10 +276,57 @@ function SessionPage({ sessionId, isLecturer }) {
       {!session && (detail.error ? (
         <ErrorState message={`Sesi tidak bisa dibuka. ${detail.error.message}`} onRetry={() => { detail.reload(); loadEvaluation() }} />
       ) : (
-        <div role="status">
-          <span className="sr-only">Memuat sesi</span>
-          <span className="ss-skeleton block h-32 rounded-xl" />
-        </div>
+        <SkeletonShell label="Memuat sesi">
+          <div className={`grid grid-cols-1 gap-3 ${isLecturer ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]' : ''}`}>
+          <HeroSkeleton>
+            <div aria-hidden="true" className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4">
+              <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5">
+                <Bone className="h-2.5 w-12 rounded" />
+                {[0, 1, 2].map((i) => <Bone key={i} className="h-4 rounded" />)}
+                <Bone className="h-14 rounded-lg" />
+              </div>
+              <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5">
+                <Bone className="h-2.5 w-12 rounded" />
+                <div className="grid grid-cols-2 gap-3">
+                  <Bone className="h-12 rounded-full" />
+                  <Bone className="h-12 rounded-full" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {[0, 1, 2, 3].map((i) => <Bone key={i} className="h-12 rounded-lg" />)}
+                </div>
+              </div>
+            </div>
+          </HeroSkeleton>
+          {isLecturer && (
+            <div aria-hidden="true" className="hidden flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 lg:flex">
+              <div className="flex items-center justify-between">
+                <Bone className="h-5 w-32 rounded" />
+                <Bone className="h-7 w-24 rounded-full" />
+              </div>
+              <Bone className="h-3 w-full rounded" />
+              <Bone className="h-3 w-2/3 rounded" />
+              <div className="flex items-center justify-between">
+                <Bone className="h-4 w-24 rounded" />
+                <Bone className="h-3 w-12 rounded" />
+              </div>
+              <Bone className="h-10 w-28 rounded-full" />
+              <div className="flex items-center justify-between">
+                <Bone className="h-4 w-20 rounded" />
+                <Bone className="h-3 w-14 rounded" />
+              </div>
+              <Bone className="h-20 rounded-2xl" />
+              <div className="flex gap-2">
+                <Bone className="h-10 w-40 rounded-full" />
+                <Bone className="h-10 w-32 rounded-full" />
+              </div>
+              <Bone className="ml-auto h-3 w-16 rounded" />
+            </div>
+          )}
+          </div>
+          <Bone className="h-11 rounded-full" />
+          <Bone className="h-40 rounded-2xl" />
+          <Bone className="h-40 rounded-2xl" />
+        </SkeletonShell>
       ))}
 
       {session && (
@@ -344,10 +391,7 @@ function SessionPage({ sessionId, isLecturer }) {
               </div>
             </section>
             <section aria-label="Sesi" className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5">
-              <h2 className="text-[10px] font-bold uppercase tracking-wide text-slate-600">Sesi</h2>
-              <dl className="grid grid-cols-2 gap-3">
-                <AttemptSwitcher session={session} sessions={siblings} exact={exact} />
-              </dl>
+              <AttemptSwitcher session={session} sessions={siblings} exact={exact} />
               {/* flex-1 + auto-rows-fr: sel mengisi tinggi kartu yang disamakan dengan kotak Klien. */}
               <dl className="grid flex-1 grid-cols-2 auto-rows-fr gap-2">
                 {facts.map(([term, value]) => (
@@ -360,14 +404,14 @@ function SessionPage({ sessionId, isLecturer }) {
             </section>
           </div>
         </Panel>
-        {side && <div data-noprint>{side}</div>}
+        {side && <div data-noprint className="flex flex-col [&>*]:flex-1">{side}</div>}
         </div>
       )}
 
       {session && (
         <>
           {session.class_id && reviews.error && (
-            <ErrorState message={`Tinjauan dosen belum bisa dimuat. ${reviews.error.message}`} onRetry={reviews.reload} />
+            <ErrorState message={`Tinjauan dosen belum bisa dimuat. ${reviews.error.message}`} onRetry={reviews.reload} compact />
           )}
 
           {ready && (

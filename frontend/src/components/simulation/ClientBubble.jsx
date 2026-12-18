@@ -12,6 +12,7 @@ export default function ClientBubble({ message, anchor }) {
 
   return (
     <div
+      data-tour="sim-bubble"
       className="absolute z-20 w-[min(45%,18rem)] pointer-events-none ss-fade-up"
       style={anchor ? { left: `${anchor.x}%`, top: `${anchor.y}%` } : { left: '50%', top: '7rem' }}
     >

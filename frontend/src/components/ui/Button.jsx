@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Spinner from './Spinner'
 
 /** Dengan `to`, dirender sebagai tautan bergaya tombol. */
 export default function Button({
@@ -55,7 +56,7 @@ export default function Button({
       } ${className}`}
       {...props}
     >
-      {loading && <span className="ss-spinner" aria-hidden="true" />}
+      {loading && <Spinner />}
       {icon && !loading && (
         <span
           aria-hidden="true"
