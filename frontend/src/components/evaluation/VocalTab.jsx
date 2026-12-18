@@ -11,7 +11,7 @@ import ObservationNote from './ObservationNote'
 import { usePrinting } from './printContext'
 import { useChartTip } from './useChartTip'
 
-// Variabel CSS (index.css) agar batang konselor yang gelap tidak tenggelam di mode gelap.
+// Variabel CSS (styles/index.css) agar batang konselor yang gelap tidak tenggelam di mode gelap.
 const BAR = { counselor: 'var(--bar-counselor)', client: 'var(--bar-client)' }
 const focusRing = 'focus-visible:ring-2 focus-visible:ring-accent outline-none'
 

@@ -1,7 +1,7 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import './index.css'
+import './styles/index.css'
 import App from './App.jsx'
 
 // Halaman uji pengembangan: hanya ada saat `vite` (DEV); di build produksi cabang ini dibuang. Dirender di luar App

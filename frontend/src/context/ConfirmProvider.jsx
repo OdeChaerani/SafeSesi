@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
-import { ConfirmContext } from '../../hooks/useConfirm'
-import Button from './Button'
-import CloseButton from './CloseButton'
-import Modal from './Modal'
+import { ConfirmContext } from '../hooks/useConfirm'
+import Button from '../components/ui/Button'
+import CloseButton from '../components/ui/CloseButton'
+import Modal from '../components/ui/Modal'
 
 /** Satu dialog konfirmasi untuk seluruh aplikasi, dipanggil lewat useConfirm(). */
 export default function ConfirmProvider({ children }) {
