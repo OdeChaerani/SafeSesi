@@ -249,7 +249,8 @@ body {
 .dark .ss-app .border-emerald-200,
 .dark .ss-app .border-emerald-200\/60,
 .dark .ss-app .border-purple-200\/80 { border-color: #39334f; }
-.dark .ss-app .divide-slate-100 > * + * { border-color: #39334f; }
+/* :not([hidden]) ~ :not([hidden]) menyamai selektor Tailwind CDN dan menambah kekhususan; tanpa itu garis pemisah tabel tetap putih. */
+.dark .ss-app .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #39334f; }
 /* Di atas kuning, teks tetap gelap. */
 .dark .ss-app .bg-accent.text-ink, .dark .ss-app .bg-accent.text-brand { color: #1e1a34; }
 .dark .ss-app .ss-skeleton { background: linear-gradient(90deg, #262238 25%, #302b46 50%, #262238 75%); background-size: 200% 100%; }
@@ -271,7 +272,7 @@ body {
 .dark .ss-app .group:focus-visible .group-focus-visible\:bg-brand { background-color: #c9bfff; }
 .dark .ss-app .border-brand\/15,
 .dark .ss-app .border-brand-on,
-.dark .ss-app .divide-slate-200 > * + * { border-color: #5a5185; }
+.dark .ss-app .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #5a5185; }
 .dark .ss-app .border-brand { border-color: #8f84d6; }
 
 /* Latar terang mahasiswa: putih keunguan tipis, agar kartu putih terpisah dari halaman. */
