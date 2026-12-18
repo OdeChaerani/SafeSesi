@@ -45,3 +45,7 @@ Thumbs.db
 .idea/
 
 graphify-out
+
+# Log simulasi per sesi (dibuat otomatis saat backend jalan)
+docs/simulation_log/dev/
+docs/simulation_log/prod/

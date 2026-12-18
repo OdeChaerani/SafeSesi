@@ -31,7 +31,7 @@ class TestCreateSessionRules(BaseTestCase):
         }
         return {**base, **kw}
 
-    def create(self, payload: CreateSessionRequest, *, visibility="catalog", source=None, class_access=True, continued=False, locked=False, exhausted=False):
+    def create(self, payload: CreateSessionRequest, *, visibility="catalog", source=None, class_access=True, continued=False, locked=False, exhausted=False, sessions_used_up=False):
         async def fake_create_session(**kw: Any) -> dict[str, Any]:
             return {"id": 200, "status": "in_progress", "started_at": "2026-11-21T10:00:00Z", "ended_at": None,
                     "duration_seconds": None, **kw}
@@ -47,6 +47,7 @@ class TestCreateSessionRules(BaseTestCase):
             "state": AsyncMock(return_value=None),
             "notes": AsyncMock(),
             "continued": AsyncMock(return_value=continued),
+            "used_up": AsyncMock(return_value=sessions_used_up),
         }
         m = self.mocks
         with patch("services.sessions.start.get_scenario_by_id", m["scenario"]), \
@@ -55,6 +56,7 @@ class TestCreateSessionRules(BaseTestCase):
              patch("services.sessions.start.validate_class_access", m["access"]), \
              patch("services.sessions.start.is_class_scenario_locked", m["locked"]), \
              patch("services.sessions.start.class_attempts_exhausted", m["exhausted"]), \
+             patch("services.sessions.start.class_sessions_used_up", m["used_up"]), \
              patch("services.sessions.start.build_scenario_snapshot", m["build"]), \
              patch("services.sessions.start.create_session", m["create"]), \
              patch("services.sessions.start.create_session_topics_from_snapshot", AsyncMock(return_value=[{"id": 1}])), \
@@ -165,6 +167,27 @@ class TestCreateSessionRules(BaseTestCase):
         self.assertEqual(self.status_of(self.cont(), source=self.source(), continued=True), 409)
         self.mocks["continued"].assert_awaited_once_with(self.conn, 50)
         self.mocks["create"].assert_not_called()
+
+    def test_continue_refused_when_lecturer_session_count_is_used_up(self):
+        self.assertEqual(self.status_of(self.cont(), source=self.source(), sessions_used_up=True), 409)
+        self.mocks["used_up"].assert_awaited_once_with(self.conn, 1, 3, 50)
+        self.mocks["create"].assert_not_called()
+
+    def test_independent_continue_has_no_session_count_limit(self):
+        self.create(self.cont(), source=self.source(class_id=None), sessions_used_up=True)
+        self.mocks["used_up"].assert_not_called()
+
+    def test_repeat_never_checks_session_count_limit(self):
+        self.create(self.rep(), source=self.source(), sessions_used_up=True)
+        self.mocks["used_up"].assert_not_called()
+
+    def test_session_chain_query_counts_only_live_sessions_against_required_sessions(self):
+        from repositories.scenarios import class_sessions_used_up
+        self.conn.fetchval.return_value = True
+        self.assertTrue(self.run_async(class_sessions_used_up(self.conn, 1, 3, 50)))
+        sql = self.conn.fetchval.call_args.args[0]
+        self.assertIn("deleted_at IS NULL", sql)
+        self.assertIn("cs.required_sessions", sql)
 
     def test_repeat_allowed_even_if_origin_was_continued(self):
         self.create(self.rep(), source=self.source(), continued=True)

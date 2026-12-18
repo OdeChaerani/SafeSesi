@@ -76,8 +76,9 @@ class Settings(BaseSettings):
     IDLE_GRACE_SECONDS: int = 30
     GREETING_SHORTCUT_ENABLED: bool = False
     DEBUG_INCLUDE_INTERNAL: bool = False
-    # Log durasi simulasi ke file JSONL (relatif terhadap folder backend/). Kosongkan untuk menonaktifkan.
-    SIMULATION_TIMING_LOG_FILE: str = "logs/simulation_timing.jsonl"
+    # Folder log durasi simulasi (relatif terhadap backend/): satu file JSON per sesi di subfolder dev/ atau prod/
+    # (dev bila APP_ENV=development). Kosongkan untuk menonaktifkan.
+    SIMULATION_LOG_DIR: str = "../docs/simulation_log"
 
     # Suara: STT konselor (Groq) dan TTS klien (ElevenLabs). Kunci hanya di backend.
     GROQ_API_KEY: str = ""

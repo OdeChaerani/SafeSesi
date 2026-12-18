@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any
+from typing import Any, Callable
 
 import asyncpg
 
@@ -46,8 +46,16 @@ async def _check_turn_timing(conn: asyncpg.Connection, session_id: int, payload:
         )
 
 
-async def send_turn(conn: asyncpg.Connection, session_id: int, user: dict[str, Any], payload: CreateTurnRequest) -> Any:
-    """Mengirim giliran ucapan konselor dan menerima respons klien virtual."""
+async def send_turn(
+    conn: asyncpg.Connection,
+    session_id: int,
+    user: dict[str, Any],
+    payload: CreateTurnRequest,
+    on_sentence: Callable[[str, str, int], None] | None = None,
+) -> Any:
+    """Mengirim giliran ucapan konselor dan menerima respons klien virtual.
+
+    on_sentence(teks, raut, indeks): lihat process_turn; dipakai endpoint giliran beraliran."""
     t_endpoint = time.perf_counter()
     t_fetch = time.perf_counter()
     session = await get_session_by_id(conn, session_id)
@@ -123,6 +131,7 @@ async def send_turn(conn: asyncpg.Connection, session_id: int, user: dict[str, A
                 vocal=vocal,
                 pre_stages=pre_stages,
                 endpoint_start=t_endpoint,
+                on_sentence=on_sentence,
             )
             # Selaraskan jam frontend dengan jam server (garis waktu sesi = jam dinding sejak sesi dibuat).
             timeline = await get_timeline(conn, session_id)

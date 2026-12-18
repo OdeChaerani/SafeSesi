@@ -22,6 +22,7 @@ from schemas.session import ExpressionSegment, TurnResponse
 from services.llm.gemini_client import track_usage
 from services.simulation.expression import (
     expression_for_emotion,
+    resolve_expression,
     resolve_expression_segments,
 )
 from services.simulation.intent import classify_greeting, generate_greeting_response, suggests_end
@@ -243,10 +244,13 @@ async def process_turn(
     vocal: dict[str, Any] | None = None,
     pre_stages: dict[str, float] | None = None,
     endpoint_start: float | None = None,
+    on_sentence: Callable[[str, str, int], None] | None = None,
 ) -> TurnResponse:
     """Memproses satu giliran. Mengambil alih turn_lock: lock selalu dilepas di sini,
     atau diserahkan ke tugas Peran C background yang melepasnya setelah selesai.
     lock_wait_ms: lama menunggu lock giliran sebelumnya (dicatat di log timing).
+    on_sentence(teks, raut, indeks): kalimat balasan klien yang sudah utuh selagi Peran B masih menulis
+    (hanya mode per_sentence). Hasil akhir tetap lewat TurnResponse.
     """
     lock = turn_lock or NullTurnLock()
     handed_off = False
@@ -265,6 +269,7 @@ async def process_turn(
             vocal,
             pre_stages=pre_stages,
             endpoint_start=endpoint_start,
+            on_sentence=on_sentence,
         )
         succeeded = True
         return response
@@ -286,6 +291,7 @@ async def _process_turn_locked(
     vocal: dict[str, Any] | None = None,
     pre_stages: dict[str, float] | None = None,
     endpoint_start: float | None = None,
+    on_sentence: Callable[[str, str, int], None] | None = None,
 ) -> tuple[TurnResponse, bool]:
     """Mengorkestrasi satu siklus giliran dialog konseling:
 
@@ -436,8 +442,18 @@ async def _process_turn_locked(
                     settings.LLM_TURN_TIMEOUT_S,
                 )
 
-        # 6. Peran B (Client Responder)
+        # 6. Peran B (Client Responder). Raut tiap kalimat diselesaikan dengan aturan kode yang sama
+        # dengan hasil akhir (label tak valid -> pemetaan emosi; Discord aktif -> bukan senang).
         failed_stage = "role_b"
+        forward_sentence = None
+        if on_sentence is not None:
+            def forward_sentence(sentence: Any, index: int) -> None:
+                on_sentence(
+                    sentence.text,
+                    resolve_expression(sentence.expression, new_state.emotion_type, new_state.discord_present),
+                    index,
+                )
+
         with timings.stage("role_b"):
             client_output = await _bounded_llm(
                 generate_client_response_llm(
@@ -449,6 +465,7 @@ async def _process_turn_locked(
                     counselor_utterance=counselor_utterance,
                     hidden_facts=hidden_facts,
                     decision_only=split,
+                    on_sentence=forward_sentence,
                 ),
                 "Peran B",
                 settings.LLM_TURN_TIMEOUT_S,

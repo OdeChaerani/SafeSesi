@@ -10,6 +10,9 @@ export default function ClientBubble({ message, anchor }) {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight
   }, [message.text])
 
+  // Gelembung baru muncul bersama kalimat pertama, bukan sebagai kotak kosong selagi klien belum menjawab.
+  if (message.isTyping && !message.text) return null
+
   return (
     <div
       data-tour="sim-bubble"
@@ -21,10 +24,7 @@ export default function ClientBubble({ message, anchor }) {
           <p className="text-[10px] font-bold text-amber-700 mb-0.5">{message.name}</p>
           {message.text}
           {message.isTyping && (
-            <span className="inline-flex items-center">
-              {!message.text && <span className="text-slate-400 italic text-[11px] mr-1">Sedang menjawab</span>}
-              <span className="inline-block w-1.5 h-3.5 bg-accent rounded-xs animate-pulse align-middle ml-0.5" aria-hidden="true" />
-            </span>
+            <span className="inline-block w-1.5 h-3.5 bg-accent rounded-xs animate-pulse align-middle ml-0.5" aria-hidden="true" />
           )}
         </div>
         {/* Buntut berupa dua lingkaran kecil yang menurun ke arah avatar (kiri bawah). */}

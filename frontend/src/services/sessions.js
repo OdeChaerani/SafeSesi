@@ -1,5 +1,5 @@
 // Sesi latihan: membuat, memuat, mengirim giliran, dan mengakhiri.
-import { postJson, request } from './api'
+import { postJson, request, requestNdjson } from './api'
 
 /** POST /sessions. data = { scenario_id, mode, parent_session_id, class_id } */
 export const createSession = (data) => postJson('/sessions', data)
@@ -38,6 +38,13 @@ export function getObservations(sessionId) {
 }
 
 export const sendTurn = (sessionId, turn) => postJson(`/sessions/${sessionId}/turns`, turn)
+
+/**
+ * Seperti sendTurn, tetapi kalimat balasan klien dan suaranya tiba selagi Peran B masih menulis.
+ * onEvent menerima { type: 'sentence', index, text, expression, audio_base64 | audio_error, visemes, char_end_ms }.
+ * Mengembalikan peristiwa akhir (isinya sama dengan balasan sendTurn, plus voice_mismatch).
+ */
+export const sendTurnStream = (sessionId, turn, onEvent) => requestNdjson(`/sessions/${sessionId}/turns/stream`, turn, onEvent)
 
 /** POST /sessions/{id}/end. Durasi dihitung server (jam dinding sejak sesi dibuat). */
 export const endSession = (sessionId) => postJson(`/sessions/${sessionId}/end`)
