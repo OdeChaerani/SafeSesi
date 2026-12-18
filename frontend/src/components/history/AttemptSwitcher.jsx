@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { formatDateTime } from '../../utils/format'
-import { usePrinting } from '../evaluation/printContext'
+import { usePrinting } from '../../context/printContext'
 import Select from '../ui/Select'
 
 const note = ({ status, evaluation_status: evaluation }) => {

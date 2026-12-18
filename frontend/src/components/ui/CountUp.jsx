@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { usePrinting } from '../evaluation/printContext'
+import { usePrinting } from '../../context/printContext'
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const formatNumber = (v) => v.toLocaleString('id-ID', { maximumFractionDigits: 2 })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import ClassCard from '../../components/classes/ClassCard'
-import { EmptyState, ErrorState } from '../../components/dashboard/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import Button from '../../components/ui/Button'
 import InfoCard from '../../components/ui/InfoCard'
 import { useRequest } from '../../hooks/useRequest'

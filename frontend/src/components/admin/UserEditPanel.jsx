@@ -3,7 +3,7 @@ import { useTakenAccounts } from '../../hooks/useTakenAccounts'
 import { deleteUserPhoto, updateUser, uploadUserPhoto } from '../../services/admin'
 import { getRoleLabel } from '../../services/auth'
 import Button from '../ui/Button'
-import PanelField from './PanelField'
+import FormField from '../ui/FormField'
 import PhotoField from './PhotoField'
 import SidePanel from './SidePanel'
 
@@ -75,7 +75,7 @@ export default function UserEditPanel({ user, onClose, onSaved }) {
 
   const fieldError = (field) => (error.field === field ? error.message : (taken.find((t) => t.field === field)?.detail ?? ''))
   const input = (key, label, props = {}) => (
-    <PanelField id={`edit-${key}`} label={label} value={form[key]} onChange={set(key)} disabled={saving} error={fieldError(key)} {...props} />
+    <FormField id={`edit-${key}`} label={label} value={form[key]} onChange={set(key)} disabled={saving} error={fieldError(key)} {...props} />
   )
 
   return (

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import SimulationHeader from '../../components/simulation/SimulationHeader'
 import VirtualClientStage from '../../components/simulation/VirtualClientStage'
-import { ErrorState } from '../../components/dashboard/SectionState'
+import { ErrorState } from '../../components/ui/SectionState'
 import Button from '../../components/ui/Button'
 import { useRequest } from '../../hooks/useRequest'
 import { useConfirm } from '../../hooks/useConfirm'
@@ -16,7 +16,8 @@ import FeatureGuide from '../../components/tour/FeatureGuide'
 import IdleEndedModal from '../../components/simulation/IdleEndedModal'
 import TopBar from '../../components/layout/TopBar'
 import CloseButton from '../../components/ui/CloseButton'
-import { SHORT_SESSION_S, LIMITED_SESSION_S } from '../../components/evaluation/evaluationShared'
+import { SHORT_SESSION_S, LIMITED_SESSION_S } from '../../utils/evaluationShared'
+import { formatClock } from '../../utils/format'
 
 // Isi konfirmasi mengakhiri sesi; dampak evaluasi mengikuti aturan durasi Rubrik 2.1 (lihat miti_evaluator.agents_to_run).
 function endMessage({ seconds, hasTurns, suggested }) {
@@ -35,22 +36,16 @@ function endMessage({ seconds, hasTurns, suggested }) {
   )
 }
 
-const formatTimestamp = (totalSecs) => {
-  const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0')
-  const secs = String(totalSecs % 60).padStart(2, '0')
-  return `${mins}:${secs}`
-}
-
 // Waktu kirim ditampilkan di samping awal bicara hanya bila jeda setelah selesai bicara terasa (data lama: tidak ada).
 const SENT_GAP_MS = 3000
 const sentLabel = (endMs, sentMs) =>
-  sentMs != null && sentMs - (endMs || 0) >= SENT_GAP_MS ? formatTimestamp(Math.floor(sentMs / 1000)) : null
+  sentMs != null && sentMs - (endMs || 0) >= SENT_GAP_MS ? formatClock(sentMs) : null
 
 const toMessages = (session, counselorName) =>
   (session.turns || []).map((t) => ({
     sender: t.speaker,
     name: t.speaker === 'counselor' ? counselorName : session.scenario.client_name,
-    time: formatTimestamp(Math.floor((t.start_ms || 0) / 1000)),
+    time: formatClock(t.start_ms || 0),
     sentTime: t.speaker === 'counselor' && t.input_mode === 'voice' ? sentLabel(t.end_ms, t.sent_ms) : null,
     text: t.content,
     isTyping: false,
@@ -257,7 +252,7 @@ function SimulationRoom({ session, user, onEnded }) {
       {
         sender: 'client',
         name: clientInfo.name,
-        time: formatTimestamp(Math.floor(getElapsedMs() / 1000)),
+        time: formatClock(getElapsedMs()),
         text: '',
         isTyping: true,
       },
@@ -351,7 +346,7 @@ function SimulationRoom({ session, user, onEnded }) {
     const counselorMsg = {
       sender: 'counselor',
       name: counselorName,
-      time: formatTimestamp(Math.floor(turn.start_ms / 1000)),
+      time: formatClock(turn.start_ms),
       sentTime: timing ? sentLabel(turn.end_ms, sentMs) : null,
       text,
       isTyped: !timing,

@@ -50,8 +50,8 @@ export default function Toasts({ toasts, onDismiss }) {
   return (
     <div
       aria-live="polite"
-      // ss-app: agar override mode gelap berlaku, karena wadah ini di luar tata letak halaman.
-      className="ss-app fixed z-[60] top-[4.5rem] left-1/2 -translate-x-1/2 w-[min(28rem,calc(100vw-2rem))] flex flex-col items-center gap-2 pointer-events-none"
+      // ss-app: agar override mode gelap berlaku, karena wadah ini di luar tata letak halaman. !bg-transparent: .dark .ss-app mengecat latar, dan itu tampak sebagai kotak di belakang toast.
+      className="ss-app !bg-transparent fixed z-[60] top-[4.5rem] left-1/2 -translate-x-1/2 w-[min(28rem,calc(100vw-2rem))] flex flex-col items-center gap-2 pointer-events-none"
     >
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onDismiss={onDismiss} />

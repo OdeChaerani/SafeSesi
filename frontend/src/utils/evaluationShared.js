@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import { MINA_CODES } from '../../utils/mitiCodes'
+import { MINA_CODES } from './mitiCodes'
 
 export const SHORT_SESSION_S = 300
 

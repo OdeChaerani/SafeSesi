@@ -1,7 +1,8 @@
 import { TurnChips, TurnText } from './Evidence'
-import Card, { EmptyNote } from './Card'
+import Card from './Card'
+import { EmptyState } from '../ui/SectionState'
 import { groupProcesses, seenSpans } from '../../utils/evaluationView'
-import { PROCESSES } from './evaluationShared'
+import { PROCESSES } from '../../utils/evaluationShared'
 
 const BANDS = ['bg-brand-line', 'bg-cream', 'bg-pink-soft', 'bg-emerald-100']
 
@@ -10,7 +11,7 @@ export function ProcessTab({ processes, turns, isShort }) {
   if (isShort) {
     return (
       <Card>
-        <EmptyNote icon="schedule" title="Tidak diamati">Sesi 5 menit atau kurang terlalu pendek untuk mengamati proses MI.</EmptyNote>
+        <EmptyState plain titleAs="h3" icon="schedule" title="Tidak diamati">Sesi 5 menit atau kurang terlalu pendek untuk mengamati proses MI.</EmptyState>
       </Card>
     )
   }

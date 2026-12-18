@@ -23,14 +23,3 @@ export default function Card({ title, subtitle, icon, action, children, classNam
   )
 }
 
-export function EmptyNote({ icon, title, children }) {
-  return (
-    <div className="flex flex-col items-center text-center gap-2 py-8">
-      <div className="w-12 h-12 rounded-full bg-brand-line text-ink flex items-center justify-center">
-        <span className="material-symbols-outlined text-[24px]">{icon}</span>
-      </div>
-      <h3 className="text-sm font-bold text-ink">{title}</h3>
-      <p className="text-xs text-slate-500 max-w-sm">{children}</p>
-    </div>
-  )
-}

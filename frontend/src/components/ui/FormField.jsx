@@ -1,7 +1,7 @@
-import { controlClass } from '../ui/controlClass'
+import { controlClass } from './controlClass'
 
-/** Satu isian teks di panel akun: label, kotak, bantuan, peringatan, dan galat. onChange menerima nilainya. */
-export default function PanelField({ id, label, value, onChange, help, warning, error, inputRef, ...inputProps }) {
+/** Satu isian teks: label, kotak, bantuan, peringatan, dan galat. onChange menerima nilainya. */
+export default function FormField({ id, label, value, onChange, help, warning, error, inputRef, ...inputProps }) {
   return (
     <div className="group">
       <label htmlFor={id} className="block text-xs font-semibold text-ink mb-1.5 transition-colors group-focus-within:text-primary">

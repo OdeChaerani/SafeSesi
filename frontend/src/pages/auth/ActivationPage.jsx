@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import AuthShell from '../../components/auth/AuthShell'
 import Button from '../../components/ui/Button'
 import Panel from '../../components/ui/Panel'
+import PasswordInput from '../../components/ui/PasswordInput'
 import { controlClass } from '../../components/ui/controlClass'
 import { activate, logout } from '../../services/auth'
 import { markJustActivated } from '../../components/tour/featureTourSteps'
@@ -131,30 +132,18 @@ export default function ActivationPage({ mode = 'activate' }) {
               >
                 Kata Sandi Baru
               </label>
-              <div className="relative rounded-xl shadow-xs">
-                <input
-                  id="new-password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimal 8 karakter"
-                  required
-                  minLength={8}
-                  className={controlClass('md', 'w-full !pr-10')}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    {showPassword ? 'visibility_off' : 'visibility'}
-                  </span>
-                </button>
-              </div>
+              <PasswordInput
+                id="new-password"
+                name="password"
+                visible={showPassword}
+                onToggle={() => setShowPassword((prev) => !prev)}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimal 8 karakter"
+                required
+                minLength={8}
+              />
             </div>
 
             {/* Confirm Password */}

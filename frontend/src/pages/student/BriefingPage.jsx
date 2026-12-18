@@ -7,7 +7,7 @@ import PreviousSessionNotes from '../../components/briefing/PreviousSessionNotes
 import ResumeSessionCard from '../../components/briefing/ResumeSessionCard'
 import SessionActionCard from '../../components/briefing/SessionActionCard'
 import SessionSteps from '../../components/briefing/SessionSteps'
-import { ErrorState } from '../../components/dashboard/SectionState'
+import { ErrorState } from '../../components/ui/SectionState'
 import Button from '../../components/ui/Button'
 import Collapse from '../../components/ui/Collapse'
 import useBack from '../../hooks/useBack'

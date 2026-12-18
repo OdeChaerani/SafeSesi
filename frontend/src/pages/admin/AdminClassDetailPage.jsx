@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
 import MemberPicker from '../../components/admin/MemberPicker'
-import { ErrorState } from '../../components/dashboard/SectionState'
+import { ErrorState } from '../../components/ui/SectionState'
 import Button from '../../components/ui/Button'
 import { useToasts } from '../../hooks/useToasts'
 import {

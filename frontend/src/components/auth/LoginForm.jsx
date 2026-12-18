@@ -2,6 +2,7 @@ import { useState } from 'react'
 import AdminContact from './AdminContact'
 import Button from '../ui/Button'
 import Input from '../ui/Input'
+import PasswordInput from '../ui/PasswordInput'
 
 const REQUEST_SUBJECT = 'Permintaan akun mahasiswa SafeSesi'
 const REQUEST_BODY = `Halo Admin SafeSesi,
@@ -96,33 +97,20 @@ export default function LoginForm({ onSubmit, onForgot, adminContact, isLoading 
               Kata Sandi
             </label>
           </div>
-          <div className="relative rounded-xl shadow-xs">
-            <Input
-              id="password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              size="md"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                if (localError) setLocalError('')
-              }}
-              placeholder="Masukkan kata sandi akun"
-              required
-              className="w-full !pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                {showPassword ? 'visibility_off' : 'visibility'}
-              </span>
-            </button>
-          </div>
+          <PasswordInput
+            id="password"
+            name="password"
+            visible={showPassword}
+            onToggle={() => setShowPassword((prev) => !prev)}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              if (localError) setLocalError('')
+            }}
+            placeholder="Masukkan kata sandi akun"
+            required
+          />
           <div className="text-right">
             <button
               type="button"

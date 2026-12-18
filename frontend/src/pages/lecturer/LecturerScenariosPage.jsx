@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import ScenarioCardBase from '../../components/ui/ScenarioCardBase'

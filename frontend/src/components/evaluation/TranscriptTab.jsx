@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
-import TurnMeta from '../session/TurnMeta'
+import TurnMeta from './TurnMeta'
 import { TurnText } from './Evidence'
-import Card, { EmptyNote } from './Card'
+import Card from './Card'
+import { EmptyState } from '../ui/SectionState'
 import ExpressionBadge from './ExpressionBadge'
 import { useRequest } from '../../hooks/useRequest'
 import { expressionByTurn, voiceByTurn } from '../../utils/observationView'
@@ -9,9 +10,9 @@ import { getObservations } from '../../services/sessions'
 import { labelFor } from '../../utils/turnLabels'
 import { MINA_CODES, MITI_CODES, codeFullName, codeLabel } from '../../utils/mitiCodes'
 import { transcriptNotes } from '../../utils/evaluationView'
-import { TurnLabels } from './evaluationShared'
+import { TurnLabels } from '../../utils/evaluationShared'
 import { Term, Reason } from './Bits'
-import { usePrinting } from './printContext'
+import { usePrinting } from '../../context/printContext'
 
 // Hanya isi percakapan dan kode MITI. Kondisi klien dan informasi tersembunyi tidak pernah dikirim ke mahasiswa.
 export function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, onOpenTurn }) {
@@ -32,7 +33,7 @@ export function TranscriptTab({ sessionId, evaluation, turns, clientName, focusT
   if (turns.length === 0) {
     return (
       <Card>
-        <EmptyNote icon="speaker_notes_off" title="Tanpa percakapan">Belum ada giliran yang tersimpan pada sesi ini.</EmptyNote>
+        <EmptyState plain titleAs="h3" icon="speaker_notes_off" title="Tanpa percakapan">Belum ada giliran yang tersimpan pada sesi ini.</EmptyState>
       </Card>
     )
   }

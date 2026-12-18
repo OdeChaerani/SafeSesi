@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useOutsidePointerDown } from '../../hooks/useOutsidePointerDown'
 import { menuClass, menuItemClass, menuTone } from '../ui/menuClass'
 
 /**
@@ -25,17 +26,14 @@ export default function RowMenu({ label, items, busy = false }) {
 
   const close = () => setPosition(null)
 
+  useOutsidePointerDown(isOpen, [menuRef, buttonRef], close)
+
   useEffect(() => {
     if (!isOpen) return undefined
     menuRef.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true })
-    const onPointerDown = (e) => {
-      if (!menuRef.current?.contains(e.target) && !buttonRef.current?.contains(e.target)) close()
-    }
-    document.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('scroll', close, true)
     window.addEventListener('resize', close)
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('scroll', close, true)
       window.removeEventListener('resize', close)
     }

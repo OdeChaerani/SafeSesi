@@ -1,27 +1,27 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { avatarThumb } from '../../components/simulation/avatarModels'
+import { avatarThumb } from '../../utils/avatarModels'
 import Avatar from '../../components/ui/Avatar'
 import BackLink from '../../components/ui/BackLink'
 import Button from '../../components/ui/Button'
 import { getEvaluation, requestEvaluation } from '../../services/evaluations'
 import { getReviews, listActivitySessions } from '../../services/lecturer'
 import { getSession, listSessions } from '../../services/sessions'
-import { ErrorState } from '../../components/dashboard/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import AttemptSwitcher from '../../components/history/AttemptSwitcher'
 import { StatusBadge } from '../../components/history/SessionRow'
 import { EvidenceProvider } from '../../components/evaluation/Evidence'
-import Card, { EmptyNote } from '../../components/evaluation/Card'
+import Card from '../../components/evaluation/Card'
 import VocalTab from '../../components/evaluation/VocalTab'
 import ReviewPanel, { PrintReviews, StudentNotes } from '../../components/lecturer/ReviewPanel'
-import { PrintContext } from '../../components/evaluation/printContext'
+import { PrintContext } from '../../context/printContext'
 import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
 import { formatDateTime } from '../../utils/format'
 import { numberSessions } from '../../utils/sessionNumbers'
 import { buildTurnLabels } from '../../utils/turnLabels'
 import Tabs from '../../components/ui/Tabs'
-import { SHORT_SESSION_S, minutes, TurnLabels } from '../../components/evaluation/evaluationShared'
+import { SHORT_SESSION_S, minutes, TurnLabels } from '../../utils/evaluationShared'
 import { ReadyPanel, StatusPanel } from '../../components/evaluation/StatusPanels'
 import { SummaryTab } from '../../components/evaluation/SummaryTab'
 import { MitiTab } from '../../components/evaluation/MitiTab'
@@ -210,7 +210,7 @@ function SessionPage({ sessionId, isLecturer }) {
     if (session.status !== 'completed') {
       return (
         <Card>
-          <EmptyNote icon="pause_circle" title="Sesi belum selesai">Evaluasi tersedia setelah sesi diakhiri.</EmptyNote>
+          <EmptyState plain titleAs="h3" icon="pause_circle" title="Sesi belum selesai">Evaluasi tersedia setelah sesi diakhiri.</EmptyState>
           <div className="flex justify-center -mt-4 pb-4">
             <Button icon="play_circle" onClick={() => navigate(briefing([classQuery, `sesi=${session.id}`].filter(Boolean).join('&')))}>
               Lanjutkan
@@ -222,7 +222,7 @@ function SessionPage({ sessionId, isLecturer }) {
     if (session.turns.length === 0) {
       return (
         <Card>
-          <EmptyNote icon="speaker_notes_off" title="Tanpa percakapan">Tidak ada yang bisa dievaluasi pada sesi ini.</EmptyNote>
+          <EmptyState plain titleAs="h3" icon="speaker_notes_off" title="Tanpa percakapan">Tidak ada yang bisa dievaluasi pada sesi ini.</EmptyState>
         </Card>
       )
     }
@@ -230,9 +230,9 @@ function SessionPage({ sessionId, isLecturer }) {
     if (isLecturer && (notFound || evaluation?.status === 'failed')) {
       return (
         <Card>
-          <EmptyNote icon="pending_actions" title={notFound ? 'Belum dievaluasi' : 'Evaluasi gagal'}>
+          <EmptyState plain titleAs="h3" icon="pending_actions" title={notFound ? 'Belum dievaluasi' : 'Evaluasi gagal'}>
             Transkrip tetap bisa ditinjau. Evaluasi latihan kelas berjalan otomatis setelah sesi berakhir.
-          </EmptyNote>
+          </EmptyState>
         </Card>
       )
     }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { changePassword } from '../../services/auth'
 import Button from '../ui/Button'
+import PasswordInput from '../ui/PasswordInput'
 
 const MIN_LENGTH = 8
 const MAX_LENGTH = 128
@@ -102,34 +103,24 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef, 
             <label htmlFor={field.id} className="block text-xs font-semibold text-ink mb-1">
               {field.label}
             </label>
-            <div className={`relative ${fieldError ? 'ss-shake' : ''}`}>
-              <input
-                ref={index === 0 ? inputRef : undefined}
-                id={field.id}
-                type={isVisible ? 'text' : 'password'}
-                autoComplete={field.autoComplete}
-                value={values[field.key]}
-                onChange={(e) => {
-                  setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
-                  setError(null)
-                }}
-                maxLength={MAX_LENGTH}
-                required
-                aria-invalid={Boolean(fieldError)}
-                aria-describedby={fieldError ? `${field.id}-error` : undefined}
-                className="w-full h-10 pl-3 pr-11 bg-slate-50 text-ink text-sm rounded-xl border border-slate-300 outline-none transition focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/40 aria-[invalid=true]:border-rose-500"
-              />
-              <button
-                type="button"
-                onClick={() => setVisible((prev) => ({ ...prev, [field.key]: !prev[field.key] }))}
-                aria-label={`${isVisible ? 'Sembunyikan' : 'Tampilkan'} ${field.label.toLowerCase()}`}
-                className="absolute inset-y-0 right-0 w-10 rounded-xl flex items-center justify-center text-slate-600 hover:text-ink focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer transition"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  {isVisible ? 'visibility_off' : 'visibility'}
-                </span>
-              </button>
-            </div>
+            <PasswordInput
+              ref={index === 0 ? inputRef : undefined}
+              id={field.id}
+              visible={isVisible}
+              onToggle={() => setVisible((prev) => ({ ...prev, [field.key]: !prev[field.key] }))}
+              toggleLabel={field.label.toLowerCase()}
+              wrapperClassName={fieldError ? 'ss-shake' : ''}
+              autoComplete={field.autoComplete}
+              value={values[field.key]}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
+                setError(null)
+              }}
+              maxLength={MAX_LENGTH}
+              required
+              aria-invalid={Boolean(fieldError)}
+              aria-describedby={fieldError ? `${field.id}-error` : undefined}
+            />
             {fieldError && (
               <p id={`${field.id}-error`} role="alert" className="ss-fade-in mt-1 text-[11px] font-semibold text-rose-700">
                 {fieldError}

@@ -1,4 +1,4 @@
-import { avatarThumb } from '../simulation/avatarModels'
+import { avatarThumb } from '../../utils/avatarModels'
 import Avatar from '../ui/Avatar'
 import Panel from '../ui/Panel'
 

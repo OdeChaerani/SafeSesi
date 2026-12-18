@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { ToastContext } from '../../hooks/useToasts'
-import Toasts from './Toasts'
+import { ToastContext } from '../hooks/useToasts'
+import Toasts from '../components/ui/Toasts'
 
 /** Satu wadah notifikasi untuk seluruh aplikasi; toast bertahan saat pindah halaman. */
 export default function ToastProvider({ children }) {
