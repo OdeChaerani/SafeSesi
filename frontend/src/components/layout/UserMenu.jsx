@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useOutsidePointerDown } from '../../hooks/useOutsidePointerDown'
 import { useRequest } from '../../hooks/useRequest'
 import { getMe, getRoleLabel } from '../../services/auth'
 import { menuClass, menuItemClass, menuTone } from '../ui/menuClass'
@@ -13,20 +14,17 @@ export default function UserMenu({ user, onLogout }) {
   const buttonRef = useRef(null)
   const { data: me } = useRequest(getMe) // photo_v; gagal atau tanpa foto: ikon biasa
 
+  useOutsidePointerDown(isOpen, [rootRef], () => setIsOpen(false))
+
   useEffect(() => {
     if (!isOpen) return undefined
-    const onPointerDown = (e) => {
-      if (!rootRef.current?.contains(e.target)) setIsOpen(false)
-    }
     const onKeyDown = (e) => {
       if (e.key !== 'Escape') return
       setIsOpen(false)
       buttonRef.current?.focus()
     }
-    document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [isOpen])
