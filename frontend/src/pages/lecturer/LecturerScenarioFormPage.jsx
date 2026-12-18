@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import ScenarioReview from '../../components/lecturer/ScenarioReview'
 import { avatarThumb } from '../../utils/avatarModels'
 import Avatar from '../../components/ui/Avatar'
@@ -18,7 +18,7 @@ import Select from '../../components/ui/Select'
 import Textarea from '../../components/ui/Textarea'
 import PageHeader from '../../components/ui/PageHeader'
 import Panel from '../../components/ui/Panel'
-
+import { FormSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 const cardClass = 'bg-white rounded-2xl border border-slate-100 shadow-xs p-4 md:p-5'
 
 /** Teks bantu di bawah label, plus tanda bila isian tidak pernah ditampilkan ke mahasiswa. */
@@ -468,7 +468,7 @@ export default function LecturerScenarioFormPage() {
             <ErrorState message={`Skenario belum bisa dimuat. ${error.message}`} onRetry={reload} />
           )
         ) : (
-          <LoadingText>Memuat skenario...</LoadingText>
+          <SkeletonShell label="Memuat skenario"><FormSkeleton /></SkeletonShell>
         )
       ) : (
         <ScenarioForm key={scenarioId ?? 'baru'} id={scenarioId} initial={data} classId={classId} onDirtyChange={setDirty} />

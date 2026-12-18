@@ -14,7 +14,7 @@ export default function PreviousSessionNotes({ sessionId, sessionLabel, onOpenFe
 
   let content
   if (error) {
-    content = <ErrorState message={`Catatan sesi sebelumnya belum bisa dimuat. ${error.message}`} onRetry={reload} />
+    content = <ErrorState message={`Catatan sesi sebelumnya belum bisa dimuat. ${error.message}`} onRetry={reload} plain compact />
   } else if (isLoading) {
     // Catatan sesi lain tidak boleh terlihat saat pilihan baru sedang dimuat.
     content = (

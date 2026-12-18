@@ -11,19 +11,7 @@ import DueSortSelect from '../../components/ui/DueSortSelect'
 import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
-
-function CardSkeleton() {
-  return (
-    <div role="status" className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-      <span className="sr-only">Memuat kelas</span>
-      <span className="ss-skeleton block h-28" />
-      <div className="p-4 space-y-2">
-        <span className="ss-skeleton block h-3 w-1/3 rounded" />
-        <span className="ss-skeleton block h-4 w-3/4 rounded" />
-      </div>
-    </div>
-  )
-}
+import { Bone, CardGridSkeleton, InfoCardsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 
 // Daftar kelas yang diikuti mahasiswa; isi kelas (latihan) ada di halaman detail.
 export default function StudentClassesPage() {
@@ -59,11 +47,17 @@ export default function StudentClassesPage() {
         error ? (
           <ErrorState message={`Daftar kelas belum bisa dimuat. ${error.message}`} onRetry={reload} />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            <CardSkeleton />
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
+          <SkeletonShell label="Memuat kelas">
+            <InfoCardsSkeleton count={3} cols="sm:grid-cols-3" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3" aria-hidden="true">
+              <Bone className="h-11 rounded-full md:col-span-2" />
+              <div className="grid grid-cols-2 gap-2">
+                <Bone className="h-11 rounded-full" />
+                <Bone className="h-11 rounded-full" />
+              </div>
+            </div>
+            <CardGridSkeleton />
+          </SkeletonShell>
         )
       ) : data.length === 0 ? (
         <EmptyState icon="school" title="Belum terdaftar di kelas">

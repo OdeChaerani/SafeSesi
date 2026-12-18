@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useOutsidePointerDown } from '../../hooks/useOutsidePointerDown'
 import { menuClass, menuItemClass, menuTone } from '../ui/menuClass'
+import Spinner from '../ui/Spinner'
 
 /**
  * Menu aksi satu baris. Posisi fixed agar tidak terpotong wadah tabel yang bisa digulir.
@@ -73,7 +74,7 @@ export default function RowMenu({ label, items, busy = false }) {
         className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer aria-disabled:cursor-wait transition"
       >
         {busy ? (
-          <span className="ss-spinner" aria-hidden="true" />
+          <Spinner />
         ) : (
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
         )}

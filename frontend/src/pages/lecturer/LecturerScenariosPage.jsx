@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import ScenarioCardBase from '../../components/ui/ScenarioCardBase'
@@ -7,7 +7,7 @@ import { useRequest } from '../../hooks/useRequest'
 import { listOwnScenarios } from '../../services/lecturer'
 import SearchInput from '../../components/ui/SearchInput'
 import PageHeader from '../../components/ui/PageHeader'
-
+import { CardGridSkeleton, SkeletonShell, ToolbarSkeleton } from '../../components/ui/Skeleton'
 export default function LecturerScenariosPage() {
   const { data, error, reload } = useRequest(listOwnScenarios)
   const [search, setSearch] = useState('')
@@ -23,7 +23,7 @@ export default function LecturerScenariosPage() {
         error ? (
           <ErrorState message={`Skenario belum bisa dimuat. ${error.message}`} onRetry={reload} />
         ) : (
-          <LoadingText>Memuat skenario...</LoadingText>
+          <SkeletonShell label="Memuat skenario"><ToolbarSkeleton /><CardGridSkeleton tall /></SkeletonShell>
         )
       ) : data.length === 0 ? (
         <EmptyState icon="description" title="Belum ada skenario" action={createButton}>

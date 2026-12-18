@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import LecturerClassCard from '../../components/lecturer/LecturerClassCard'
 import ReviewList from '../../components/lecturer/ReviewList'
 import StatCards from '../../components/ui/StatCards'
@@ -6,13 +6,13 @@ import { useRequest } from '../../hooks/useRequest'
 import { getLecturerSummary, listLecturerClasses, listReviewSessions } from '../../services/lecturer'
 import { weekDelta } from '../../utils/lecturer'
 import WelcomeBanner from '../../components/dashboard/WelcomeBanner'
-
+import { CardGridSkeleton, RowsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 const loadPending = () => listReviewSessions('review=pending&per_page=10')
 
-function Section({ source, label, children }) {
+function Section({ source, label, placeholder, children }) {
   if (source.data !== undefined) return children(source.data)
-  if (source.error) return <ErrorState message={`${label} belum bisa dimuat. ${source.error.message}`} onRetry={source.reload} />
-  return <LoadingText>Memuat {label.toLowerCase()}...</LoadingText>
+  if (source.error) return <ErrorState message={`${label} belum bisa dimuat. ${source.error.message}`} onRetry={source.reload} compact />
+  return <SkeletonShell label={`Memuat ${label.toLowerCase()}`}>{placeholder}</SkeletonShell>
 }
 
 export default function LecturerPage({ user }) {
@@ -40,7 +40,7 @@ export default function LecturerPage({ user }) {
       <h2 className="text-lg text-onpage font-bold font-display mt-1">Kelas</h2>
       <p className="-mt-3 text-xs text-onpage-muted">Pilih kelas untuk mengatur latihan dan melihat mahasiswa.</p>
       <div data-tour="dosen-kelas">
-      <Section source={classes} label="Kelas">
+      <Section source={classes} label="Kelas" placeholder={<CardGridSkeleton count={3} />}>
         {(items) =>
           items.length === 0 ? (
             <EmptyState icon="school" title="Belum ada kelas">Admin belum memasukkan akun ini ke kelas mana pun.</EmptyState>
@@ -56,7 +56,7 @@ export default function LecturerPage({ user }) {
       <h2 className="text-lg text-onpage font-bold font-display mt-1">Perlu tinjauan</h2>
       <p className="-mt-3 text-xs text-onpage-muted">Sesi mahasiswa yang selesai dan belum ditandai.</p>
       <div data-tour="dosen-tinjauan">
-      <Section source={pending} label="Sesi">
+      <Section source={pending} label="Sesi" placeholder={<RowsSkeleton rows={3} />}>
         {({ items, total }) =>
           items.length === 0 ? (
             <EmptyState icon="task_alt" title="Tidak ada sesi yang menunggu tinjauan" />

@@ -3,7 +3,7 @@ import UserAvatar from '../../components/ui/UserAvatar'
 import { useCallback, useState } from 'react'
 import Table from '../../components/ui/Table'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
+import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import AssignmentDialog from '../../components/lecturer/AssignmentDialog'
 import BackLink from '../../components/ui/BackLink'
 import Badge from '../../components/ui/Badge'
@@ -21,7 +21,7 @@ import SearchInput from '../../components/ui/SearchInput'
 import HeroBand from '../../components/ui/HeroBand'
 import Tabs from '../../components/ui/Tabs'
 import Panel from '../../components/ui/Panel'
-
+import { Bone, CardGridSkeleton, HeroSkeleton, InfoCardsSkeleton, SkeletonShell, ToolbarSkeleton } from '../../components/ui/Skeleton'
 const TABS = [
   { id: 'latihan', label: 'Latihan' },
   { id: 'mahasiswa', label: 'Mahasiswa' },
@@ -187,7 +187,7 @@ export default function LecturerClassDetailPage() {
 
   const body = () => {
     if (data === undefined) {
-      if (!error) return <LoadingText>Memuat kelas...</LoadingText>
+      if (!error) return <SkeletonShell label="Memuat kelas"><HeroSkeleton band="h-[6.5rem]" /><InfoCardsSkeleton /><Bone className="h-11 w-44 rounded-full" /><ToolbarSkeleton select /><CardGridSkeleton tall /></SkeletonShell>
       if (error.status === 403 || error.status === 404) {
         return <EmptyState icon="school" title="Kelas tidak ditemukan">Kelas ini tidak ada, sudah nonaktif, atau bukan kelas yang diampu.</EmptyState>
       }

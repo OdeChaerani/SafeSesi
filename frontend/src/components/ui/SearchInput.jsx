@@ -1,3 +1,5 @@
+import Spinner from './Spinner'
+
 /**
  * Kolom cari berbentuk pil. `label` dibacakan pembaca layar; `className` mengatur lebar pembungkusnya.
  * Tombol hapus isian sudah disediakan browser untuk type="search".
@@ -15,7 +17,7 @@ export default function SearchInput({ value, onChange, label, pending = false, c
         className="w-full h-11 pl-11 pr-10 text-sm text-ink bg-white border border-slate-200 rounded-full placeholder-slate-500 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/40"
         {...props}
       />
-      {pending && <span className="ss-spinner absolute right-4 top-3.5 text-brand" aria-hidden="true" />}
+      {pending && <Spinner className="absolute right-4 top-3.5 text-brand" />}
     </div>
   )
 }
