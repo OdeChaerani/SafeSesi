@@ -209,6 +209,32 @@ async def is_class_scenario_locked(conn: asyncpg.Connection, scenario_id: int, c
     )
 
 
+async def class_sessions_used_up(conn: asyncpg.Connection, scenario_id: int, class_id: int, source_id: int) -> bool:
+    """True bila percobaan yang memuat sesi `source_id` sudah memakai semua sesi yang ditetapkan dosen (required_sessions).
+
+    Sesi dalam satu percobaan = sesi asal ditambah semua induknya yang belum dihapus.
+    """
+    return bool(
+        await conn.fetchval(
+            """
+            SELECT (
+                WITH RECURSIVE chain AS (
+                    SELECT id, parent_session_id, deleted_at FROM sessions WHERE id = $3
+                    UNION ALL
+                    SELECT s.id, s.parent_session_id, s.deleted_at FROM sessions s JOIN chain c ON s.id = c.parent_session_id
+                )
+                SELECT count(*) FROM chain WHERE deleted_at IS NULL
+            ) >= cs.required_sessions
+            FROM class_scenarios cs
+            WHERE cs.scenario_id = $1 AND cs.class_id = $2
+            """,
+            scenario_id,
+            class_id,
+            source_id,
+        )
+    )
+
+
 async def class_attempts_exhausted(conn: asyncpg.Connection, scenario_id: int, class_id: int, student_id: int) -> bool:
     """True bila mahasiswa sudah memakai semua percobaan yang diizinkan dosen pada latihan kelas ini.
 

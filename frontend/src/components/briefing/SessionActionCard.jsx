@@ -171,12 +171,12 @@ export default function SessionActionCard({
           <div className={`rounded-xl border p-3 text-xs ${exhausted ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-brand-faint border-transparent text-ink'}`}>
             <p>
               <b>Percobaan terpakai: {rules.used} dari {rules.max}.</b> Satu percobaan terdiri dari {rules.sessions} sesi
-              (sesi pertama, ditambah sesi lanjutan bila diperlukan).
+              {rules.sessions > 1 ? ' (sesi pertama, lalu sesi lanjutan sampai jumlah itu terpenuhi).' : '.'}
             </p>
             {exhausted && (
               <p className="mt-1">
                 {canContinue
-                  ? 'Batas percobaan habis, jadi tidak bisa mulai dari awal lagi. Sesi lanjutan tetap bisa dibuat.'
+                  ? 'Batas percobaan habis, jadi tidak bisa mulai dari awal lagi. Sesi lanjutan masih bisa dibuat sampai jumlah sesinya terpenuhi.'
                   : 'Batas percobaan habis. Hubungi dosen bila perlu kesempatan tambahan.'}
               </p>
             )}

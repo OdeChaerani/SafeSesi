@@ -3,8 +3,9 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Any
+from typing import Any, Callable
 from core.config import get_settings
+from core.errors import LLMServiceError
 from prompts.prompt_b_responder import (
     PROMPT_B_VERSION,
     SYSTEM_INSTRUCTION_B,
@@ -15,6 +16,7 @@ from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySing
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
 from services.simulation.disclosure import filter_hidden_facts
 from services.simulation.disclosure import visible_topic_notes
+from services.simulation.reply_stream import SentenceExtractor
 
 MAX_REPLY_WORDS = 40
 MAX_REPLY_SENTENCES = 3
@@ -51,6 +53,59 @@ def discord_line(state: dict) -> str:
     return " - ".join(["ADA", *(f"{label}: {value}" for label, value in details if value)])
 
 
+_SENTENCE_END_CHARS = ".!?…"
+
+
+async def _stream_per_sentence(
+    llm: Any,
+    *,
+    model: str,
+    system_instruction: str,
+    user_prompt: str,
+    thinking_budget: int | None,
+    on_sentence: Callable[[ReplySentence, int], None],
+    emitted: list[int],
+) -> ClientReplyPerSentence:
+    """Satu percobaan Peran B mode per_sentence secara mengalir.
+
+    Kalimat diteruskan ke `on_sentence` begitu utuh, tetapi hanya selama gabungan yang sudah diteruskan
+    tidak berubah oleh `limit_reply`, supaya yang terucap selalu awalan dari balasan akhir. Kalimat
+    tanpa tanda akhir juga menghentikan penerusan (kalimat berikutnya akan melebur dengannya).
+    Sisa balasan yang belum diteruskan ditangani pemanggil setelah balasan akhir diketahui.
+    `emitted[0]` = jumlah kalimat yang sudah diteruskan.
+    """
+    extractor = SentenceExtractor()
+    parts: list[str] = []
+    forwarded: list[str] = []
+    stopped = False
+    async for chunk in llm.stream_json_text(
+        model=model,
+        system_instruction=system_instruction,
+        user_prompt=user_prompt,
+        response_schema=ClientReplyPerSentence,
+        temperature=0.7,
+        thinking_budget=thinking_budget,
+        role="B",
+    ):
+        parts.append(chunk)
+        for raw in extractor.feed(chunk):
+            sentence = ReplySentence.model_validate(raw)
+            text = re.sub(r"\s+", " ", sentence.text).strip()
+            if not text or stopped:
+                continue
+            combined = " ".join([*forwarded, text])
+            if text[-1] not in _SENTENCE_END_CHARS or limit_reply(combined) != combined:
+                stopped = True
+                continue
+            forwarded.append(text)
+            on_sentence(
+                ReplySentence(text=text, expression_reason=sentence.expression_reason, expression=sentence.expression),
+                emitted[0],
+            )
+            emitted[0] += 1
+    return ClientReplyPerSentence.model_validate(json.loads("".join(parts) or "{}"))
+
+
 async def generate_client_response_llm(
     persona: dict[str, Any],
     case_data: dict[str, Any],
@@ -60,11 +115,16 @@ async def generate_client_response_llm(
     counselor_utterance: str,
     hidden_facts: list[dict[str, Any]],
     decision_only: bool = False,
+    on_sentence: Callable[[ReplySentence, int], None] | None = None,
 ) -> ClientReply:
     """Peran B: Client Responder (ucapan klien virtual dan label raut wajahnya, satu panggilan).
 
     decision_only=True (mode split): new_state berasal dari State Decision Agent; emosi ditulis
     tanpa emotion_cause (penyebabnya belum diperbarui pada giliran ini).
+
+    on_sentence (hanya EXPRESSION_MODE=per_sentence): dipanggil untuk tiap kalimat yang sudah utuh selagi
+    Gemini masih menulis. Setelah ada kalimat yang diteruskan, kegagalan tidak diulang (kalimat itu tidak
+    bisa ditarik) dan berakhir sebagai LLMServiceError. Mode single tidak mengalir: balasan utuh dikembalikan.
 
     PEMBATASAN DI LEVEL KODE (lihat services/simulation/disclosure.py):
     Fakta masuk prompt hanya jika Disclosure saat ini >= tingkat minimal fakta,
@@ -161,18 +221,31 @@ Tanggapi ucapan konselor terkini sesuai Petunjuk Menanggapi di atas.
     sys_instruction = SYSTEM_INSTRUCTION_B_PER_SENTENCE if per_sentence else SYSTEM_INSTRUCTION_B
     schema = ClientReplyPerSentence if per_sentence else ClientReplySingle
 
+    streaming = on_sentence is not None and per_sentence
+    emitted = [0]
     last_exc: Exception | None = None
     for attempt in range(2):
         try:
-            output = await llm.generate_json(
-                model=settings.GEMINI_MODEL_RESPONDER,
-                system_instruction=sys_instruction,
-                user_prompt=user_prompt,
-                response_schema=schema,
-                temperature=0.7,
-                thinking_budget=settings.GEMINI_THINKING_BUDGET_RESPONDER,
-                role="B",
-            )
+            if streaming:
+                output = await _stream_per_sentence(
+                    llm,
+                    model=settings.GEMINI_MODEL_RESPONDER,
+                    system_instruction=sys_instruction,
+                    user_prompt=user_prompt,
+                    thinking_budget=settings.GEMINI_THINKING_BUDGET_RESPONDER,
+                    on_sentence=on_sentence,
+                    emitted=emitted,
+                )
+            else:
+                output = await llm.generate_json(
+                    model=settings.GEMINI_MODEL_RESPONDER,
+                    system_instruction=sys_instruction,
+                    user_prompt=user_prompt,
+                    response_schema=schema,
+                    temperature=0.7,
+                    thinking_budget=settings.GEMINI_THINKING_BUDGET_RESPONDER,
+                    role="B",
+                )
             sentences = getattr(output, "sentences", None) or []
             if per_sentence and sentences:
                 cleaned = [
@@ -203,5 +276,8 @@ Tanggapi ucapan konselor terkini sesuai Petunjuk Menanggapi di atas.
             logger.warning(
                 "Percobaan %d pembuatan Client Responder gagal: %s", attempt + 1, exc
             )
+            if emitted[0]:
+                # Kalimat awal sudah dikirim ke mahasiswa (dan ke TTS): percobaan ulang bisa menghasilkan teks lain.
+                raise LLMServiceError(f"Peran B gagal setelah {emitted[0]} kalimat terkirim: {exc}") from exc
 
     raise last_exc or RuntimeError("Gagal menghasilkan respons klien setelah 2 percobaan.")

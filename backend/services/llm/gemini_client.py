@@ -5,7 +5,7 @@ import json
 import logging
 import time
 from contextvars import ContextVar
-from typing import Any, TypeVar
+from typing import Any, AsyncIterator, TypeVar
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
@@ -116,6 +116,16 @@ class GeminiAsyncClient:
             self._client = genai.Client(api_key=self._api_key)
         return self._client
 
+    @staticmethod
+    def _config(
+        system_instruction: str, temperature: float, thinking_budget: int | None, extra_config: dict[str, Any]
+    ) -> types.GenerateContentConfig:
+        """thinking_budget None -> thinking_config tidak dikirim (default model)."""
+        cfg: dict[str, Any] = dict(system_instruction=system_instruction, temperature=temperature, **extra_config)
+        if thinking_budget is not None:
+            cfg["thinking_config"] = types.ThinkingConfig(thinking_budget=thinking_budget)
+        return types.GenerateContentConfig(**cfg)
+
     async def _generate(
         self,
         model: str,
@@ -133,19 +143,11 @@ class GeminiAsyncClient:
         LLMConfigRejected yang menyebut peran, model, dan budget, dan giliran gagal.
         """
         client = self._get_client()
-        cfg: dict[str, Any] = dict(
-            system_instruction=system_instruction,
-            temperature=temperature,
-            **extra_config,
-        )
-        if thinking_budget is not None:
-            cfg["thinking_config"] = types.ThinkingConfig(thinking_budget=thinking_budget)
+        config = self._config(system_instruction, temperature, thinking_budget, extra_config)
 
         t_start = time.perf_counter()
         try:
-            response = await client.aio.models.generate_content(
-                model=model, contents=user_prompt, config=types.GenerateContentConfig(**cfg)
-            )
+            response = await client.aio.models.generate_content(model=model, contents=user_prompt, config=config)
         except genai_errors.ClientError as exc:
             elapsed_ms = (time.perf_counter() - t_start) * 1000
             _record_llm_meta(
@@ -213,6 +215,59 @@ class GeminiAsyncClient:
             elapsed = time.perf_counter() - t_start
             logger.exception("Gagal menghasilkan JSON terstruktur dari Gemini (%.3fs): %s", elapsed, exc)
             raise LLMServiceError(f"Gagal memproses respons AI terstruktur: {exc}") from exc
+
+    async def stream_json_text(
+        self,
+        model: str,
+        system_instruction: str,
+        user_prompt: str,
+        response_schema: type[BaseModel],
+        temperature: float = 0.2,
+        thinking_budget: int | None = 0,
+        role: str | None = None,
+    ) -> AsyncIterator[str]:
+        """Potongan teks JSON structured output sesuai urutan Gemini menghasilkannya.
+
+        Pemanggil yang menyusun dan memvalidasi JSON utuhnya. Aturan galat sama dengan `_generate`:
+        konfigurasi ditolak (HTTP 400/404) -> LLMConfigRejected, tanpa fallback.
+        """
+        client = self._get_client()
+        config = self._config(
+            system_instruction,
+            temperature,
+            thinking_budget,
+            {"response_mime_type": "application/json", "response_schema": response_schema},
+        )
+        t_start = time.perf_counter()
+        usage: Any = None
+        error: str | None = None
+        try:
+            stream = await client.aio.models.generate_content_stream(model=model, contents=user_prompt, config=config)
+            async for chunk in stream:
+                if chunk.usage_metadata is not None:
+                    usage = chunk.usage_metadata  # kumulatif; yang terakhir berisi total
+                if chunk.text:
+                    yield chunk.text
+        except genai_errors.ClientError as exc:
+            error = type(exc).__name__
+            if getattr(exc, "code", None) in (400, 404):
+                raise LLMConfigRejected(role, model, thinking_budget, str(exc)) from exc
+            logger.exception("Gagal mengalirkan JSON terstruktur dari Gemini: %s", exc)
+            raise LLMServiceError(f"Gagal memproses respons AI terstruktur: {exc}") from exc
+        except Exception as exc:
+            error = type(exc).__name__
+            logger.exception("Gagal mengalirkan JSON terstruktur dari Gemini: %s", exc)
+            raise LLMServiceError(f"Gagal memproses respons AI terstruktur: {exc}") from exc
+        finally:
+            _record_llm_meta(
+                role,
+                model=model,
+                thinking_budget=thinking_budget,
+                elapsed_ms=(time.perf_counter() - t_start) * 1000,
+                error=error,
+            )
+            if usage is not None:
+                _record_usage(role, usage)
 
     async def generate_text(
         self,

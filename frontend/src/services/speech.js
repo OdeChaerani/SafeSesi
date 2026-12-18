@@ -11,8 +11,11 @@ export const transcribeAudio = (sessionId, blob, { preview = false } = {}) =>
     body: blob,
   })
 
+/** Audio base64 (MP3) dari backend menjadi ArrayBuffer untuk didekode Web Audio. */
+export const decodeBase64Audio = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer
+
 /** Ucapan klien pada giliran turnNo (expression = raut awal giliran, memilih nada suara): { audio: ArrayBuffer (MP3), visemes: [{viseme, start_ms, end_ms}], charEndMs: [ms per huruf] }. */
 export async function getClientAudio(sessionId, turnNo, expression = 'neutral') {
   const { audio_base64: b64, visemes, char_end_ms: charEndMs } = await request(`/sessions/${sessionId}/turns/${turnNo}/audio?expression=${expression}`)
-  return { audio: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer, visemes: visemes || [], charEndMs: charEndMs || [] }
+  return { audio: decodeBase64Audio(b64), visemes: visemes || [], charEndMs: charEndMs || [] }
 }

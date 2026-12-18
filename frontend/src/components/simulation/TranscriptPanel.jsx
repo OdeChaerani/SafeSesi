@@ -25,6 +25,8 @@ export default function TranscriptPanel({ messages = [] }) {
   return (
     <div ref={containerRef} className="max-h-[min(60vh,30rem)] overflow-y-auto flex flex-col gap-3 px-2 select-text">
       {messages.map((msg, index) => {
+        // Balasan klien yang belum punya kalimat pertama tidak ditampilkan; barisnya muncul bersama teksnya.
+        if (msg.isTyping && !msg.text) return null
         const isCounselor = msg.sender === 'counselor'
         return (
           <div key={index} className={`flex flex-col w-full ${isCounselor ? 'items-end' : 'items-start'}`}>
@@ -49,10 +51,7 @@ export default function TranscriptPanel({ messages = [] }) {
               />
               <span>{msg.text}</span>
               {msg.isTyping && (
-                <span className="inline-flex items-center">
-                  {!msg.text && <span className="text-slate-400 italic text-[11px] mr-1">Sedang menjawab</span>}
-                  <span className="inline-block w-1.5 h-3.5 bg-accent rounded-xs animate-pulse align-middle ml-0.5" aria-hidden="true" />
-                </span>
+                <span className="inline-block w-1.5 h-3.5 bg-accent rounded-xs animate-pulse align-middle ml-0.5" aria-hidden="true" />
               )}
             </div>
           </div>

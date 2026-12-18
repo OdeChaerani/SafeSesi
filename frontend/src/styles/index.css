@@ -89,6 +89,7 @@ body {
 }
 @keyframes ss-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
+/* Indikator "klien sedang menjawab": tiga titik naik-turun bergantian. */
 .ss-flash { animation: ss-flash 2.4s ease-out; }
 @keyframes ss-flash { 0%, 30% { background-color: #ffdea5; } }
 
