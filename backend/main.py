@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sys
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 import asyncpg
@@ -18,7 +19,9 @@ from services.llm.gemini_client import validate_llm_configs
 from services.simulation.timing import close_timing_file_log, configure_timing_file_log
 from services.simulation.turn_lock import configure_turn_lock, drain_background_tasks
 
+# stdout, bukan stderr: Railway melabeli semua baris stderr sebagai "error".
 logging.basicConfig(
+    stream=sys.stdout,
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     datefmt="%H:%M:%S",
@@ -26,6 +29,11 @@ logging.basicConfig(
 # Log simulasi cukup baris timing per giliran: senyapkan log request HTTP dan SDK Gemini.
 for _noisy in ("httpx", "google_genai", "uvicorn.access"):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
+# Handler uvicorn ("Started server process", dst.) dibuat uvicorn sebelum modul ini diimpor; pindahkan juga ke stdout.
+for _name in ("uvicorn", "uvicorn.error"):
+    for _h in logging.getLogger(_name).handlers:
+        if isinstance(_h, logging.StreamHandler):
+            _h.setStream(sys.stdout)
 logger = logging.getLogger("safesesi")
 
 
@@ -38,9 +46,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     settings.validate_auth_settings()
     settings.validate_debug_settings()
 
-    log_path = configure_timing_file_log(getattr(settings, "SIMULATION_TIMING_LOG_FILE", None))
+    log_path = configure_timing_file_log(
+        getattr(settings, "SIMULATION_LOG_DIR", None), "dev" if settings.APP_ENV.strip().lower() == "development" else "prod"
+    )
     if log_path is not None:
-        logger.info("Log timing simulasi ditulis ke %s", log_path)
+        logger.info("Log simulasi per sesi ditulis ke %s", log_path)
 
     # Validasi model + thinking budget per peran sebelum resource lain dibuat.
     # LLMConfigRejected dibiarkan lolos: startup gagal dengan pesan peran/model/budget.

@@ -78,32 +78,33 @@ class TestTurnTimingsUnit(BaseTestCase):
         self.assertIn("model=gemini-3.8-flash", rendered)
         self.assertIn("50cached", rendered)
 
-    def test_jsonl_file_handler_writes_and_ignores_non_strings(self):
+    def test_session_json_handler_writes_one_file_per_session(self):
         self.assertIsNone(configure_timing_file_log(None))
         self.assertIsNone(configure_timing_file_log(""))
         self.assertIsNone(configure_timing_file_log(MagicMock()))  # type: ignore[arg-type]
 
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "nested" / "timing.jsonl"
-            configured = configure_timing_file_log(str(target))
-            self.assertEqual(configured, target)
+            configured = configure_timing_file_log(tmp, "prod")
+            self.assertEqual(configured, Path(tmp).resolve() / "prod")
             try:
                 t = TurnTimings()
                 t.record_stage("role_a", 120.0)
                 t.emit(7, 2, path="substantive", state_update_mode="combined", notes_mode="inline")
                 log_speech_timing("tts", 7, 300.0, stages={"tts_api": 280.0, "encode": 20.0}, turn_no=2, chars=15)
+                log_speech_timing("tts", 8, 100.0, stages={"tts_api": 100.0})
             finally:
                 close_timing_file_log()
 
-            lines = target.read_text(encoding="utf-8").strip().splitlines()
-            self.assertEqual(len(lines), 2)
-            first = json.loads(lines[0])
-            second = json.loads(lines[1])
+            doc = json.loads((Path(tmp) / "prod" / "sesi_7.json").read_text(encoding="utf-8"))
+            self.assertEqual((doc["session_id"], doc["env"]), (7, "prod"))
+            first, second = doc["events"]
             self.assertEqual(first["event"], "turn_timing")
             self.assertEqual(first["bottleneck"]["stage"], "role_a")
             self.assertIn("ts", first)
             self.assertEqual(second["event"], "tts_timing")
             self.assertEqual(second["bottleneck"]["stage"], "tts_api")
+            other = json.loads((Path(tmp) / "prod" / "sesi_8.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(other["events"]), 1)
 
 
 class TestGeminiMetaTracking(BaseTestCase):

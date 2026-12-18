@@ -1,4 +1,4 @@
-"""Pengukuran dan pencatatan durasi per tahap simulasi (terminal + file JSONL terstruktur)."""
+"""Pengukuran dan pencatatan durasi per tahap simulasi (terminal + file JSON per sesi)."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import logging
-from logging.handlers import RotatingFileHandler
+import os
 from pathlib import Path
+import threading
 import time
 from typing import Any, Iterator
 
@@ -15,8 +16,6 @@ timing_logger = logging.getLogger("safesesi.timing")
 timing_logger.setLevel(logging.INFO)
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
-_MAX_LOG_BYTES = 10 * 1024 * 1024
-_BACKUP_COUNT = 5
 
 # Tahap yang memengaruhi waktu tunggu mahasiswa sampai jawaban klien siap dikirim.
 _RESPONSE_BLOCKING_STAGES = (
@@ -59,37 +58,40 @@ _STAGE_LABELS = {
 }
 
 
-class JsonlTimingHandler(RotatingFileHandler):
-    """Menulis satu baris JSON per event timing ke file .jsonl (membuat folder saat tulis pertama)."""
+class SessionJsonHandler(logging.Handler):
+    """Satu file JSON per sesi: `<folder>/<dev|prod>/sesi_<id>.json`, berisi semua event timing sesi itu."""
 
-    def __init__(self, filename: Path) -> None:
-        self._target_path = filename
-        super().__init__(
-            filename,
-            maxBytes=_MAX_LOG_BYTES,
-            backupCount=_BACKUP_COUNT,
-            encoding="utf-8",
-            delay=True,
-        )
+    def __init__(self, root: Path, env: str) -> None:
+        super().__init__()
+        self._dir = root / env
+        self._env = env
+        self._file_lock = threading.Lock()
 
     def emit(self, record: logging.LogRecord) -> None:
         timing = getattr(record, "timing", None)
-        if timing is None:
+        session_id = timing.get("session_id") if timing else None
+        if session_id is None:
             return
-        self._target_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **timing}
+        path = self._dir / f"sesi_{session_id}.json"
+        event = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **timing}
         try:
-            if self.shouldRollover(record):
-                self.doRollover()
-            if self.stream is None:
-                self.stream = self._open()
-            self.stream.write(json.dumps(payload, ensure_ascii=False, default=str) + "\n")
-            self.flush()
+            with self._file_lock:
+                self._dir.mkdir(parents=True, exist_ok=True)
+                doc = {"session_id": session_id, "env": self._env, "events": []}
+                if path.exists():
+                    try:
+                        doc = json.loads(path.read_text(encoding="utf-8"))
+                    except ValueError:  # file rusak (mis. proses mati saat menulis): mulai ulang, jangan gagalkan giliran
+                        pass
+                doc["events"].append(event)
+                tmp = path.with_suffix(".json.tmp")
+                tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+                os.replace(tmp, path)
         except Exception:
             self.handleError(record)
 
 
-_file_handler: JsonlTimingHandler | None = None
+_file_handler: SessionJsonHandler | None = None
 
 
 def close_timing_file_log() -> None:
@@ -103,19 +105,19 @@ def close_timing_file_log() -> None:
             _file_handler = None
 
 
-def configure_timing_file_log(log_file: str | None) -> Path | None:
-    """Mengaktifkan pencatatan JSONL ke `log_file` (relatif terhadap backend/)."""
+def configure_timing_file_log(log_dir: str | None, env: str = "dev") -> Path | None:
+    """Mengaktifkan log JSON per sesi di `log_dir/<env>` (relatif terhadap backend/). Kosong = nonaktif."""
     global _file_handler
     close_timing_file_log()
-    if not isinstance(log_file, str) or not log_file.strip():
+    if not isinstance(log_dir, str) or not log_dir.strip():
         return None
-    path = Path(log_file.strip())
-    if not path.is_absolute():
-        path = _BACKEND_DIR / path
-    _file_handler = JsonlTimingHandler(path)
+    root = Path(log_dir.strip())
+    if not root.is_absolute():
+        root = _BACKEND_DIR / root
+    _file_handler = SessionJsonHandler(root.resolve(), env)
     _file_handler.setLevel(logging.INFO)
     timing_logger.addHandler(_file_handler)
-    return path
+    return root.resolve() / env
 
 
 def _ms(seconds: float) -> float:
@@ -408,6 +410,14 @@ def log_speech_timing(
         **extra,
     }
     timing_logger.info(format_speech_timing(record), extra={"timing": record})
+    return record
+
+
+def log_stream_timing(session_id: int, turn_no: int | None, **ms: float | None) -> dict[str, Any]:
+    """Waktu (ms sejak pesan diterima) kalimat pertama keluar dari Peran B, suara pertamanya siap, dan balasan akhir."""
+    record: dict[str, Any] = {"event": "stream_timing", "session_id": session_id, "turn_no": turn_no, **ms}
+    parts = ", ".join(f"{k}={_fmt_dur(v)}" for k, v in ms.items() if v is not None)
+    timing_logger.info(f"[TIMING] Aliran Sesi #{session_id} Giliran #{turn_no}: {parts}", extra={"timing": record})
     return record
 
 

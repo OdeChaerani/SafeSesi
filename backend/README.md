@@ -84,6 +84,6 @@ Di hosting serverless (Vercel) tambahkan:
 EVALUATION_MODE=inline
 NOTES_UPDATE_MODE=inline
 GEMINI_VALIDATE_ON_STARTUP=false
-SIMULATION_TIMING_LOG_FILE=/tmp/simulation_timing.jsonl
+SIMULATION_LOG_DIR=/tmp/simulation_log
 TRUST_PROXY_HEADERS=true
 ```
