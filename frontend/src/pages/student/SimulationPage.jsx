@@ -8,6 +8,7 @@ import { useRequest } from '../../hooks/useRequest'
 import { useConfirm } from '../../hooks/useConfirm'
 import { useToasts } from '../../hooks/useToasts'
 import useClientVoice from '../../hooks/useClientVoice'
+import { decodeBase64Audio } from '../../services/speech'
 import { useSimulationApi } from '../../context/SimulationApiContext'
 import Panel from '../../components/ui/Panel'
 import FeatureGuide from '../../components/tour/FeatureGuide'
@@ -251,7 +252,37 @@ function SimulationRoom({ session, user, onEnded, practice }) {
 
   // Menampilkan jawaban klien di transkrip. Bila suara klien diputar, teks & ekspresi mengikuti waktunya
   // (char_end_ms dari ElevenLabs); bila suara gagal atau menunggu izin autoplay, memakai efek ketik.
-  const showClientResponse = (fullText, turnNo, expression, expressionSegments = [], suggestEnd = false) => {
+  const setClientText = (text, isTyping) =>
+    setMessages((prev) => {
+      const last = prev.length - 1
+      if (last < 0 || prev[last].sender !== 'client') return prev
+      const copy = [...prev]
+      copy[last] = { ...copy[last], text, isTyping }
+      return copy
+    })
+  const dropClientBubble = () =>
+    setMessages((prev) => (prev.at(-1)?.sender === 'client' && prev.at(-1).isTyping ? prev.slice(0, -1) : prev))
+  const newClientBubble = () => ({
+    sender: 'client',
+    name: clientInfo.name,
+    time: formatClock(getElapsedMs()),
+    text: '',
+    isTyping: true,
+  })
+  // Giliran selesai ditampilkan: teks penuh, raut istirahat memakai segmen kalimat terakhir, dan saran mengakhiri sesi.
+  const concludeClient = (fullText, lastExpression, suggestEnd) => {
+    setClientExpression(lastExpression)
+    setClientText(fullText, false)
+    setIsProcessing(false)
+    if (suggestEnd && !endHintShownRef.current) {
+      endHintShownRef.current = true
+      setEndHint(true)
+      setEndSuggested(true)
+    }
+  }
+
+  // withVoice=false: tampilkan sebagai teks saja (suara balasan ini sudah gagal atau tidak diputar).
+  const showClientResponse = (fullText, turnNo, expression, expressionSegments = [], suggestEnd = false, withVoice = true) => {
     typingTimerRef.current?.()
     typingTimerRef.current = null
 
@@ -261,34 +292,10 @@ function SimulationRoom({ session, user, onEnded, practice }) {
     const firstExpression = segments[0]?.expression || expression || 'neutral'
     const lastExpression = segments.at(-1)?.expression || firstExpression
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        sender: 'client',
-        name: clientInfo.name,
-        time: formatClock(getElapsedMs()),
-        text: '',
-        isTyping: true,
-      },
-    ])
-    const setClientText = (text, isTyping) =>
-      setMessages((prev) => {
-        const last = prev.length - 1
-        if (last < 0 || prev[last].sender !== 'client') return prev
-        const copy = [...prev]
-        copy[last] = { ...copy[last], text, isTyping }
-        return copy
-      })
+    setMessages((prev) => [...prev, newClientBubble()])
     const finish = () => {
       typingTimerRef.current = null
-      setClientExpression(lastExpression) // raut istirahat memakai segmen kalimat terakhir
-      setClientText(fullText, false)
-      setIsProcessing(false)
-      if (suggestEnd && !endHintShownRef.current) {
-        endHintShownRef.current = true
-        setEndHint(true)
-        setEndSuggested(true)
-      }
+      concludeClient(fullText, lastExpression, suggestEnd)
     }
 
     const typewriter = () => {
@@ -329,7 +336,7 @@ function SimulationRoom({ session, user, onEnded, practice }) {
     }
 
     setVoiceError(null)
-    if (!api.getClientAudio) return present(typewriter) // ruang latihan pengantar: tanpa suara
+    if (!withVoice || !api.getClientAudio) return present(typewriter) // ruang latihan pengantar: tanpa suara
     api.getClientAudio(sessionId, turnNo, firstExpression)
       .then(
         (speech) =>
@@ -346,6 +353,94 @@ function SimulationRoom({ session, user, onEnded, practice }) {
         setVoiceError(err.message)
         present(typewriter)
       })
+  }
+
+  // Giliran beraliran: gelembung klien (titik-titik "sedang menjawab") dibuat saat pesan dikirim, lalu terisi
+  // kalimat demi kalimat mengikuti suara selagi Peran B masih menulis. Bila suara gagal, balasan akhir
+  // ditampilkan sebagai teks (tanpa mengulang sintesis). Mengembalikan balasan akhir dari server.
+  const streamTurn = async (body, sentMs) => {
+    typingTimerRef.current?.()
+    typingTimerRef.current = null
+    setVoiceError(null)
+    setMessages((prev) => [...prev, newClientBubble()])
+
+    const voiceOn = voice.beginStream() // false: autoplay diblokir browser, balasan ini tanpa suara
+    let voiceFailed = false
+    let following = false
+    let finalData = null
+    let firstSentence = true
+
+    const failVoice = (message) => {
+      if (voiceFailed) return
+      voiceFailed = true
+      following = false
+      if (message) setVoiceError(message)
+      voice.stop()
+      typingTimerRef.current?.()
+      typingTimerRef.current = null
+    }
+    // Teks mengikuti suara; selesai bila suara habis dan balasan akhir sudah diterima.
+    const followVoice = () => {
+      if (following) return
+      following = true
+      let raf
+      let shown = -1
+      const tick = () => {
+        const spoken = voice.getCaption()
+        if (spoken === null && finalData) {
+          typingTimerRef.current = null
+          const segments = finalData.expression_segments
+          return concludeClient(finalData.content, segments?.at(-1)?.expression || finalData.expression || 'neutral', finalData.suggest_end)
+        }
+        if (spoken !== null && spoken.length !== shown) {
+          shown = spoken.length
+          setClientText(spoken, true)
+        }
+        raf = requestAnimationFrame(tick)
+      }
+      tick()
+      typingTimerRef.current = () => cancelAnimationFrame(raf)
+    }
+    const onEvent = (event) => {
+      if (event.type !== 'sentence' || !voiceOn || voiceFailed) return
+      if (event.audio_error) return failVoice(event.audio_error)
+      if (firstSentence) {
+        firstSentence = false
+        setClientExpression(event.expression)
+      }
+      voice
+        .pushChunk({
+          audio: decodeBase64Audio(event.audio_base64),
+          visemes: event.visemes || [],
+          charEndMs: event.char_end_ms || [],
+          text: event.text,
+          expressionSegments: [{ start_char: 0, end_char: event.text.length, expression: event.expression }],
+          fallbackExpression: event.expression,
+        })
+        .catch(() => failVoice('Suara klien tidak dapat diputar. Jawaban ditampilkan sebagai teks.'))
+      followVoice()
+    }
+
+    let data
+    try {
+      data = await api.sendTurnStream(sessionId, body, onEvent)
+    } catch (err) {
+      failVoice(null)
+      dropClientBubble()
+      throw err
+    }
+    lastSentRef.current = sentMs
+    syncClock(data.elapsed_ms, data.end_ms)
+    markActivity()
+    if (voiceFailed || data.voice_mismatch || !voiceOn || !following) {
+      failVoice(null)
+      dropClientBubble()
+      showClientResponse(data.content, data.turn_no, data.expression || 'neutral', data.expression_segments, data.suggest_end, false)
+      return data
+    }
+    finalData = data
+    voice.endStream()
+    return data
   }
 
   // timing (input suara): { start_ms, end_ms, words } dari STT. Ketikan tidak punya durasi bicara:
@@ -372,7 +467,12 @@ function SimulationRoom({ session, user, onEnded, practice }) {
     setEndHint(false) // percakapan berlanjut
 
     try {
-      const data = await api.sendTurn(sessionId, { content: text, ...turn, sent_ms: sentMs })
+      const body = { content: text, ...turn, sent_ms: sentMs }
+      if (api.sendTurnStream) {
+        await streamTurn(body, sentMs)
+        return true
+      }
+      const data = await api.sendTurn(sessionId, body)
       lastSentRef.current = sentMs
       syncClock(data.elapsed_ms, data.end_ms)
       markActivity()

@@ -73,10 +73,8 @@ export async function doRefreshToken() {
   return refreshPromise
 }
 
-/** Panggil /api/v1{path}. Mengembalikan body JSON; melempar ApiError berisi `detail` dari backend. */
-export async function request(path, options = {}) {
-  const { as, ...init } = options // as: 'blob' = kembalikan isi berkas, bukan JSON
-  options = init
+/** fetch ke /api/v1{path} dengan token akses; 401 memicu satu kali refresh token lalu mengulang. Mengembalikan Response apa adanya. */
+async function authedFetch(path, options) {
   // Endpoint auth yang butuh login: 401 (access token habis) tetap ditangani refresh seperti endpoint biasa.
   const isAuthEndpoint = path.startsWith('/auth/') && !['/auth/me', '/auth/change-password'].includes(path)
   const headers = { ...options.headers }
@@ -125,20 +123,73 @@ export async function request(path, options = {}) {
     }
   }
 
+  return res
+}
+
+/** ApiError dari respons gagal; `body` = JSON yang sudah dibaca (atau null). */
+function errorFromResponse(res, body) {
+  // detail berupa daftar = kesalahan validasi skema (FastAPI); ambil pesan dan nama isian pertama.
+  const invalid = Array.isArray(body?.detail) ? body.detail[0] : null
+  const message = invalid ? validationMessage(invalid) : friendlyDetail(body?.detail, res.status)
+  const field = invalid ? invalid.loc?.at(-1) : body?.field
+  return new ApiError(res.status, message || statusMessage(res.status), parseRetryAfter(res), field ?? null)
+}
+
+/** Panggil /api/v1{path}. Mengembalikan body JSON; melempar ApiError berisi `detail` dari backend. */
+export async function request(path, options = {}) {
+  const { as, ...init } = options // as: 'blob' = kembalikan isi berkas, bukan JSON
+  const res = await authedFetch(path, init)
+
   if (res.status === 204) {
     return null
   }
 
   if (as === 'blob' && res.ok) return res.blob()
   const body = await res.json().catch(() => null)
-  if (!res.ok) {
-    // detail berupa daftar = kesalahan validasi skema (FastAPI); ambil pesan dan nama isian pertama.
-    const invalid = Array.isArray(body?.detail) ? body.detail[0] : null
-    const message = invalid ? validationMessage(invalid) : friendlyDetail(body?.detail, res.status)
-    const field = invalid ? invalid.loc?.at(-1) : body?.field
-    throw new ApiError(res.status, message || statusMessage(res.status), parseRetryAfter(res), field ?? null)
-  }
+  if (!res.ok) throw errorFromResponse(res, body)
   return body
+}
+
+/**
+ * POST yang dijawab aliran baris JSON (NDJSON): `onEvent` dipanggil untuk tiap baris begitu tiba.
+ * Mengembalikan peristiwa bertipe "final"; peristiwa "error" dan aliran yang putus sebelum "final" menjadi ApiError.
+ * Galat sebelum aliran dimulai (mis. 409) tetap berupa respons HTTP biasa.
+ */
+export async function requestNdjson(path, data, onEvent) {
+  const res = await authedFetch(path, { method: 'POST', body: JSON.stringify(data) })
+  if (!res.ok) throw errorFromResponse(res, await res.json().catch(() => null))
+  const lost = () => new ApiError(0, 'Koneksi terputus sebelum balasan klien selesai. Coba kirim ulang.')
+  if (!res.body) throw lost()
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let pending = ''
+  let final = null
+  const handle = (line) => {
+    if (!line.trim()) return
+    const event = JSON.parse(line)
+    if (event.type === 'error') throw new ApiError(event.status, event.detail)
+    if (event.type === 'final') final = event
+    onEvent(event)
+  }
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      pending += decoder.decode(value, { stream: true })
+      const lines = pending.split('\n')
+      pending = lines.pop()
+      lines.forEach(handle)
+    }
+    handle(pending + decoder.decode())
+  } catch (err) {
+    if (err instanceof ApiError) throw err
+    throw lost()
+  } finally {
+    reader.cancel().catch(() => {})
+  }
+  if (!final) throw lost()
+  return final
 }
 
 export const postJson = (path, data) =>
