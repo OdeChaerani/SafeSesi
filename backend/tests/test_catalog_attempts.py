@@ -21,7 +21,7 @@ class SqliteConn:
             CREATE TABLE scenario_cases (scenario_id INTEGER, initial_summary TEXT);
             CREATE TABLE sessions (id INTEGER, scenario_id INTEGER, student_id INTEGER, class_id INTEGER,
                 status TEXT, deleted_at TEXT, end_reason TEXT, parent_session_id INTEGER);
-            CREATE TABLE class_scenarios (class_id INTEGER, scenario_id INTEGER, max_attempts INTEGER);
+            CREATE TABLE class_scenarios (class_id INTEGER, scenario_id INTEGER);
             CREATE TABLE class_scenario_overrides (class_id INTEGER, scenario_id INTEGER, student_id INTEGER, due_at TEXT, max_attempts INTEGER);
             CREATE TABLE turns (id INTEGER, session_id INTEGER);
             INSERT INTO scenarios VALUES (1, 'Judul', 'Target', 'catalog', NULL);
@@ -92,7 +92,12 @@ class TestClassAttemptLimit(BaseTestCase):
     _item = TestCatalogAttempts._item
 
     def _limit(self, max_attempts):
-        self.conn.db.execute("INSERT INTO class_scenarios VALUES (7, 1, ?)", (max_attempts,))
+        """Latihan kelas satu percobaan; lebih dari itu hanya lewat pengaturan khusus mahasiswa (STUDENT)."""
+        self.conn.db.execute("DELETE FROM class_scenarios")
+        self.conn.db.execute("DELETE FROM class_scenario_overrides")
+        self.conn.db.execute("INSERT INTO class_scenarios VALUES (7, 1)")
+        if max_attempts > 1:
+            self.conn.db.execute("INSERT INTO class_scenario_overrides VALUES (7, 1, ?, NULL, ?)", (STUDENT, max_attempts))
 
     def _exhausted(self, student=STUDENT):
         return self.run_async(class_attempts_exhausted(self.conn, 1, 7, student))
@@ -112,7 +117,6 @@ class TestClassAttemptLimit(BaseTestCase):
         self.assertEqual(self._item_attempts(), 0)  # konteks mandiri tidak ikut terhitung
         self.assertTrue(self._exhausted())  # percobaan 1 dipakai oleh sesi pertama, lanjutan tidak menambah
         self._limit(2)
-        self.conn.db.execute("DELETE FROM class_scenarios WHERE max_attempts = 1")
         self.assertFalse(self._exhausted())
 
     def test_empty_deleted_and_other_students_sessions_are_free(self):

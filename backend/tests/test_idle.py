@@ -236,11 +236,12 @@ class TestOtherEndpointsApplyTheCheck(BaseTestCase):
         live.assert_awaited_once()
         self.assertEqual(ctx.exception.status_code, 409)
 
+    @patch("api.sessions.auto_evaluate_class_session", AsyncMock())
     def test_end_after_idle_close_returns_the_idle_result(self):
         with patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=running(LIMIT_S + 60))), \
              patch("services.sessions.turns.ensure_session_live", AsyncMock(return_value=ended("idle", duration_seconds=240))), \
              patch("services.sessions.turns.end_session", AsyncMock()) as end:
-            res = self.run_async(end_active_session(5, self.user, self.conn))
+            res = self.run_async(end_active_session(5, MagicMock(), self.user, self.conn))
         end.assert_not_awaited()
         self.assertEqual((res["end_reason"], res["duration_seconds"]), ("idle", 240))
 

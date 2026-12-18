@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from core.errors import FieldError
 import sqlite3
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException
 
@@ -194,6 +194,7 @@ class TestSessionDuration(BaseTestCase):
         self.assertTrue(any("< 10 menit" in n for n in notes))
         self.assertEqual(agents_to_run(self.end(600_000, 600_000))[1], [])
 
+    @patch("api.sessions.auto_evaluate_class_session", AsyncMock())
     def test_endpoint_takes_no_client_timestamp(self):
         session = self.get_sample_session(session_id=301, student_id=10)
         done = {"id": 301, "status": "completed", "duration_seconds": 270, "ended_at": "2026-11-26T00:00:00Z"}
@@ -201,7 +202,7 @@ class TestSessionDuration(BaseTestCase):
         with patch("services.sessions.turns.get_session_by_id", AsyncMock(return_value=session)), \
              patch("services.sessions.turns.acquire_turn_lock", new_callable=AsyncMock), \
              patch("services.sessions.turns.end_session", AsyncMock(return_value=done)) as repo:
-            res = self.run_async(end_active_session(301, user, self.create_mock_connection()))
+            res = self.run_async(end_active_session(301, MagicMock(), user, self.create_mock_connection()))
         self.assertEqual(len(repo.await_args.args), 2)  # (conn, session_id): waktu akhir dihitung server
         self.assertEqual(res["end_reason"], "manual")
 

@@ -17,8 +17,16 @@ from repositories.lecturer.assignments import (
     lock_assignment,
     update_assignment,
 )
-from repositories.lecturer.overrides import delete_override, is_active_student, lock_override, save_override
-from schemas.lecturer.assignment import AssignmentInput, DueInput, OverrideInput
+from repositories.lecturer.overrides import (
+    active_student_ids,
+    delete_override,
+    is_active_student,
+    lock_override,
+    lock_overrides,
+    save_override,
+    save_overrides,
+)
+from schemas.lecturer.assignment import AssignmentInput, BulkOverrideInput, DueInput, OverrideInput
 
 
 async def managed_class(conn: asyncpg.Connection, class_id: int, lecturer_id: int) -> dict[str, Any]:
@@ -57,7 +65,7 @@ async def assign(conn: asyncpg.Connection, class_id: int, lecturer_id: int, payl
                 raise FieldError("Skenario tidak ditemukan.", 404)
             await add_assignment(
                 conn, class_id, payload.scenario_id, lecturer_id, payload.due_at, payload.lock_after_due,
-                payload.max_attempts, payload.required_sessions,
+                payload.required_sessions,
             )
     except asyncpg.UniqueViolationError as exc:
         raise FieldError("Skenario ini sudah ada di kelas.", 409) from exc
@@ -71,7 +79,7 @@ async def change_due(conn: asyncpg.Connection, class_id: int, scenario_id: int, 
         if payload.due_at != assignment["due_at"]:
             _require_future(payload.due_at)
         await update_assignment(
-            conn, class_id, scenario_id, payload.due_at, payload.lock_after_due, payload.max_attempts, payload.required_sessions
+            conn, class_id, scenario_id, payload.due_at, payload.lock_after_due, payload.required_sessions
         )
 
 
@@ -98,6 +106,22 @@ async def give_override(
         if payload.due_at is not None and payload.due_at != (existing or {}).get("due_at"):
             _require_future(payload.due_at)
         await save_override(conn, class_id, scenario_id, student_id, payload.due_at, payload.max_attempts, payload.reason, lecturer_id)
+
+
+async def give_overrides(
+    conn: asyncpg.Connection, class_id: int, scenario_id: int, lecturer_id: int, payload: BulkOverrideInput
+) -> None:
+    """Pengaturan khusus yang sama untuk beberapa mahasiswa dalam satu transaksi: semua tersimpan atau tidak sama sekali."""
+    await managed_class(conn, class_id, lecturer_id)
+    async with conn.transaction():
+        await _assignment_or_404(conn, class_id, scenario_id)
+        if len(await active_student_ids(conn, class_id, payload.student_ids)) != len(payload.student_ids):
+            raise FieldError("Ada mahasiswa yang tidak ditemukan di kelas ini.", 404)
+        existing = await lock_overrides(conn, class_id, scenario_id, payload.student_ids)
+        # Tenggat khusus yang sudah lewat boleh tetap hanya bila semua mahasiswa sudah memakainya.
+        if payload.due_at is not None and any(existing.get(sid) != payload.due_at for sid in payload.student_ids):
+            _require_future(payload.due_at)
+        await save_overrides(conn, class_id, scenario_id, payload.student_ids, payload.due_at, payload.max_attempts, payload.reason, lecturer_id)
 
 
 async def revoke_override(conn: asyncpg.Connection, class_id: int, scenario_id: int, student_id: int, lecturer_id: int) -> None:

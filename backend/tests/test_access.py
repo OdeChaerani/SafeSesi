@@ -206,7 +206,7 @@ class TestAccessMatrix(BaseTestCase):
 
         # End active session juga 403 untuk selain pemilik
         with self.assertRaises(HTTPException) as ctx:
-            self.run_async(end_active_session(102, user=self.admin_user, conn=self.conn))
+            self.run_async(end_active_session(102, MagicMock(), user=self.admin_user, conn=self.conn))
         self.assertEqual(ctx.exception.status_code, 403)
 
     # =========================================================================

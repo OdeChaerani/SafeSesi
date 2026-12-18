@@ -18,6 +18,7 @@ from repositories.evaluations import (
     mark_evaluation_failed,
     save_evaluation_results,
 )
+from repositories.sessions import get_session_by_id
 from repositories.turns import get_session_turns, session_has_turns
 from schemas.evaluation import GLOBAL_DIMENSIONS, MITI_CODES
 from services.evaluation.miti_evaluator import (
@@ -137,6 +138,22 @@ async def start_evaluation(
             spawn_background(job, name=f"evaluation-{session_id}")
             accepted = True
     return status_payload(evaluation), accepted
+
+
+async def auto_evaluate_class_session(conn: asyncpg.Connection, pool: asyncpg.Pool, settings: Settings, session_id: int) -> None:
+    """Sesi kelas yang baru berakhir langsung dievaluasi; mahasiswa tidak perlu memulainya.
+
+    Gagal di sini tidak boleh menggagalkan pengakhiran sesi: mahasiswa masih bisa memulai evaluasi dari halamannya.
+    """
+    session = await get_session_by_id(conn, session_id)
+    if not session or not session.get("class_id") or session["status"] != "completed":
+        return
+    try:
+        await start_evaluation(conn, pool, settings, session)
+    except FieldError:
+        pass  # tanpa percakapan: tidak ada yang dievaluasi
+    except Exception:
+        logger.exception("Evaluasi otomatis gagal dimulai: session_id=%s", session_id)
 
 
 async def evaluation_report(conn: asyncpg.Connection, session_id: int, include_debug: bool) -> dict[str, Any]:

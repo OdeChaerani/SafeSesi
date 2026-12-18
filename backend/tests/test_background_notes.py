@@ -189,10 +189,11 @@ class TestBackgroundNotesOrdering(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res2.turn_no, 4)
         self.assertEqual(self.events.count("load_notes"), 2)
 
+    @patch("api.sessions.auto_evaluate_class_session", AsyncMock())
     async def test_end_session_waits_for_last_role_c(self):
         await self.turn()
         end_task = asyncio.create_task(
-            end_active_session(session_id=self.session_id, user=self.user, conn=self.conn)
+            end_active_session(session_id=self.session_id, request=MagicMock(), user=self.user, conn=self.conn)
         )
         await settle()
 

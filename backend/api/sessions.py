@@ -3,13 +3,14 @@ from __future__ import annotations
 from typing import Any, Literal
 
 import asyncpg
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from api.deps import ensure_can_view_session, get_current_user, get_db, require_role, FieldErrorRoute
 from core.config import get_settings
 from repositories.sessions import get_session_by_id
 from schemas.session import CreateSessionRequest, CreateTurnRequest, EndSessionResponse, SessionResponse, TurnResponse
 from schemas.student import SessionHistoryResponse, TranscriptResponse
+from services.evaluation.service import auto_evaluate_class_session
 from services.sessions import start as session_start, turns as session_turns, views as session_views
 from services.simulation.idle import ensure_session_live
 
@@ -85,6 +86,11 @@ async def send_counselor_turn(
 
 
 @router.post("/{session_id}/end", response_model=EndSessionResponse)
-async def end_active_session(session_id: int, user: dict[str, Any] = User, conn: asyncpg.Connection = Db) -> Any:
-    """Mengakhiri sesi konseling; sesi yang sudah lewat batas diam lebih dulu berakhir 'idle' (pengakhiran manual idempoten)."""
-    return await session_turns.finish_session(conn, session_id, user)
+async def end_active_session(session_id: int, request: Request, user: dict[str, Any] = User, conn: asyncpg.Connection = Db) -> Any:
+    """Mengakhiri sesi konseling; sesi yang sudah lewat batas diam lebih dulu berakhir 'idle' (pengakhiran manual idempoten).
+
+    Sesi kelas langsung dievaluasi di background.
+    """
+    result = await session_turns.finish_session(conn, session_id, user)
+    await auto_evaluate_class_session(conn, request.app.state.db_pool, get_settings(), session_id)
+    return result

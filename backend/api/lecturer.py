@@ -16,7 +16,7 @@ from repositories.lecturer.assignments import list_assignable
 from repositories.lecturer.scenarios import list_own_scenarios
 from repositories.lecturer.overrides import list_overrides
 from schemas.lecturer.overview import LecturerClassDetail, LecturerClassRow, LecturerSummary, ReviewSessionList
-from schemas.lecturer.assignment import AssignableScenario, AssignmentInput, DueInput, OverrideInput, OverrideItem
+from schemas.lecturer.assignment import AssignableScenario, AssignmentInput, BulkOverrideInput, DueInput, OverrideInput, OverrideItem
 from schemas.lecturer.scenario import OwnScenarioDetail, OwnScenarioRow, ScenarioInput
 from services.lecturer import classes as lecturer_classes, scenarios as lecturer_scenarios
 
@@ -98,6 +98,13 @@ async def unassign(class_id: int, scenario_id: int, user: dict[str, Any] = Lectu
 async def overrides(class_id: int, scenario_id: int, user: dict[str, Any] = Lecturer, conn: asyncpg.Connection = Db) -> Any:
     await lecturer_classes.managed_class(conn, class_id, user["id"])
     return await list_overrides(conn, class_id, scenario_id)
+
+
+@assignment_router.put("/scenarios/{scenario_id}/overrides", status_code=status.HTTP_204_NO_CONTENT)
+async def give_overrides(
+    class_id: int, scenario_id: int, payload: BulkOverrideInput, user: dict[str, Any] = Lecturer, conn: asyncpg.Connection = Db
+) -> None:
+    await lecturer_classes.give_overrides(conn, class_id, scenario_id, user["id"], payload)
 
 
 @assignment_router.put("/scenarios/{scenario_id}/students/{student_id}/override", status_code=status.HTTP_204_NO_CONTENT)

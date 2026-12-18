@@ -195,6 +195,7 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.assertIn("lock_released", self.events)
         self.assertTrue(any("timeout" in line for line in logs.output))
 
+    @patch("api.sessions.auto_evaluate_class_session", AsyncMock())
     async def test_next_turn_and_end_session_wait_for_detail(self):
         self.c_gate.set()
         await self.turn("Giliran pertama")
@@ -209,7 +210,7 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.assertLess(self.events.index("detail_saved"), second_load)
 
         await settle()
-        end_task = asyncio.create_task(end_active_session(session_id=self.session_id, user=self.user, conn=self.conn))
+        end_task = asyncio.create_task(end_active_session(session_id=self.session_id, request=MagicMock(), user=self.user, conn=self.conn))
         await asyncio.wait_for(end_task, timeout=2)
         last_detail = max(i for i, e in enumerate(self.events) if e == "detail_saved")
         self.assertLess(last_detail, self.events.index("end_session"))

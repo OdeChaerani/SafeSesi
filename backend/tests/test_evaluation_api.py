@@ -8,7 +8,7 @@ from fastapi import HTTPException, Response
 from core.errors import FieldError
 
 from api.evaluations import get_evaluation, start_evaluation
-from services.evaluation.service import build_input, run_evaluation_job, transcript_coding_notes
+from services.evaluation.service import auto_evaluate_class_session, build_input, run_evaluation_job, transcript_coding_notes
 from core.config import Settings
 from tests.base import BaseTestCase
 
@@ -265,3 +265,26 @@ class TestEvaluationJob(BaseTestCase):
             self.run_async(run_evaluation_job(self.pool(conn), session(), 77))
         save.assert_not_awaited()
         self.assertEqual(mark_failed.call_args.args[1:], (77, "Semua item umpan balik tidak valid"))
+
+
+class AutoEvaluateClassSessionTest(BaseTestCase):
+    """Sesi kelas yang baru berakhir langsung dievaluasi; sesi mandiri dan kegagalan tidak mengganggu pengakhiran."""
+
+    def run_auto(self, sess, start=None):
+        start = start or AsyncMock()
+        with patch("services.evaluation.service.get_session_by_id", AsyncMock(return_value=sess)), \
+             patch("services.evaluation.service.start_evaluation", start):
+            self.run_async(auto_evaluate_class_session(self.create_mock_connection(), MagicMock(), Settings(), 5))
+        return start
+
+    def test_class_session_is_evaluated(self):
+        self.run_auto(session(class_id=3)).assert_awaited_once()
+
+    def test_independent_or_unfinished_sessions_are_not(self):
+        self.run_auto(session(class_id=None)).assert_not_awaited()
+        self.run_auto(session(status="in_progress", class_id=3)).assert_not_awaited()
+
+    def test_failures_never_break_ending_the_session(self):
+        self.run_auto(session(class_id=3), AsyncMock(side_effect=FieldError("Sesi ini tidak memiliki percakapan.", 400)))
+        with self.assertLogs("safesesi.evaluation", level="ERROR"):
+            self.run_auto(session(class_id=3), AsyncMock(side_effect=RuntimeError("db")))

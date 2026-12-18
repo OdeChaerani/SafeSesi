@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import HTTPException
 from core.errors import FieldError
 
@@ -198,6 +198,7 @@ class TestSessions(BaseTestCase):
         self.assertEqual(detail["scenario"]["client_name"], "Nadia Maharani")
         mock_get_notes.assert_not_called()
 
+    @patch("api.sessions.auto_evaluate_class_session", AsyncMock())
     @patch("services.sessions.turns.get_session_by_id")
     @patch("services.sessions.turns.end_session")
     def test_end_session_success(self, mock_end_sess, mock_get_sess):
@@ -215,7 +216,7 @@ class TestSessions(BaseTestCase):
 
         res = self.run_async(
             end_active_session(
-                session_id=101, user=self.mock_user, conn=self.mock_conn
+                session_id=101, request=MagicMock(), user=self.mock_user, conn=self.mock_conn
             )
         )
 
