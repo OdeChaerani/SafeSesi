@@ -75,7 +75,6 @@ export default function DashboardPage({ user }) {
           sessions={sessions}
           onStartFirst={() => navigate('/latihan-mandiri')}
           onOpen={(id) => navigate(`/evaluasi/${id}`)}
-          onSeeAll={() => navigate('/riwayat')}
         />
       </div>
     </>
