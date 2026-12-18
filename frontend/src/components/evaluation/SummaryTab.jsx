@@ -2,7 +2,7 @@ import { TurnChips, TurnText } from './Evidence'
 import InfoPopover from './InfoPopover'
 import Card from './Card'
 import { MITI_GLOBALS } from '../../utils/mitiGlobals'
-import { SHORT_SESSION_S, LIMITED_SESSION_S, num } from './evaluationShared'
+import { SHORT_SESSION_S, LIMITED_SESSION_S, num } from '../../utils/evaluationShared'
 import { Term, Reason } from './Bits'
 import { MeasureCard } from './MitiTab'
 

@@ -9,7 +9,7 @@ import CloseButton from '../ui/CloseButton'
 import ListeningPanel from './ListeningPanel'
 import RecordingBar from './RecordingBar'
 import VoiceInput from './VoiceInput'
-import { avatarUrl } from './avatarModels'
+import { avatarUrl } from '../../utils/avatarModels'
 import { ALLOW_TYPING } from '../../config'
 import roomImage from '../../assets/background.png'
 import tableImage from '../../assets/table.png' // lapisan transparan seukuran latar: meja & vas di depan klien

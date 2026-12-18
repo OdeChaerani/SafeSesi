@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sortByDue } from '../../utils/dueDate'
 import DueSortSelect from '../../components/ui/DueSortSelect'
-import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
 import LecturerClassCard from '../../components/lecturer/LecturerClassCard'
 import InfoCard from '../../components/ui/InfoCard'
 import { useRequest } from '../../hooks/useRequest'

@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
 import LecturerClassCard from '../../components/lecturer/LecturerClassCard'
 import ReviewList from '../../components/lecturer/ReviewList'
 import StatCards from '../../components/ui/StatCards'

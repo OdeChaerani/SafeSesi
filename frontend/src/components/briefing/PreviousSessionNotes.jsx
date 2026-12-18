@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useRequest } from '../../hooks/useRequest'
 import { getBriefingTopics } from '../../services/sessions'
-import { ErrorState } from '../dashboard/SectionState'
+import { ErrorState } from '../ui/SectionState'
 import Button from '../ui/Button'
 import Panel from '../ui/Panel'
 

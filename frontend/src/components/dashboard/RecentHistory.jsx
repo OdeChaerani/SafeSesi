@@ -1,6 +1,6 @@
 import { SESSION_COLUMNS, SessionListSkeleton, SessionRow } from '../history/SessionRow'
 import Button from '../ui/Button'
-import { EmptyState, ErrorState } from './SectionState'
+import { EmptyState, ErrorState } from '../ui/SectionState'
 
 /** sessions = hasil useRequest daftar sesi. */
 export default function RecentHistory({ sessions, onStartFirst, onOpen, onSeeAll }) {

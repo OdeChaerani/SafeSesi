@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import ScenarioCard from '../catalog/ScenarioCard'
 import ClassCard from '../classes/ClassCard'
-import { EmptyState, ErrorState } from './SectionState'
+import { EmptyState, ErrorState } from '../ui/SectionState'
 
 const gridClass = 'grid grid-cols-1 md:grid-cols-2 gap-4'
 

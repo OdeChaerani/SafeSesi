@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ScenarioCard from '../../components/catalog/ScenarioCard'
-import { EmptyState, ErrorState, LoadingText } from '../../components/dashboard/SectionState'
+import { EmptyState, ErrorState, LoadingText } from '../../components/ui/SectionState'
 import BackLink from '../../components/ui/BackLink'
 import InfoCard from '../../components/ui/InfoCard'
 import { useRequest } from '../../hooks/useRequest'

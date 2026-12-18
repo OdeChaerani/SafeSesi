@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Badge from '../ui/Badge'
 import { MITI_CODES, codeFullName } from '../../utils/mitiCodes'
-import { usePrinting } from './printContext'
+import { usePrinting } from '../../context/printContext'
 
 export function CodeChip({ code }) {
   const c = MITI_CODES[code]

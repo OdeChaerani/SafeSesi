@@ -3,12 +3,13 @@ import Badge from '../ui/Badge'
 import CountUp from '../ui/CountUp'
 import { TurnChips, TurnText } from './Evidence'
 import ThresholdBar from './ThresholdBar'
-import Card, { EmptyNote } from './Card'
+import Card from './Card'
+import { EmptyState } from '../ui/SectionState'
 import { MITI_CODES, codeFullName, codeLabel } from '../../utils/mitiCodes'
 import { turnsByCode } from '../../utils/evaluationView'
-import { num, codeChip } from './evaluationShared'
+import { num, codeChip } from '../../utils/evaluationShared'
 import { CodeChip, Term, Reason } from './Bits'
-import { usePrinting } from './printContext'
+import { usePrinting } from '../../context/printContext'
 import { REFERENCE_NOTE } from './SummaryTab'
 import Panel from '../ui/Panel'
 
@@ -128,7 +129,7 @@ function AlternativesCard({ evaluation, turns }) {
   if (items.length === 0) {
     return (
       <Card>
-        <EmptyNote icon="lightbulb" title="Belum ada contoh">Belum ada contoh respons untuk sesi ini.</EmptyNote>
+        <EmptyState plain titleAs="h3" icon="lightbulb" title="Belum ada contoh">Belum ada contoh respons untuk sesi ini.</EmptyState>
       </Card>
     )
   }

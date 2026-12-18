@@ -1,5 +1,5 @@
 import { ALLOW_TYPING } from '../../config'
-import { SHORT_SESSION_S, LIMITED_SESSION_S } from '../evaluation/evaluationShared'
+import { SHORT_SESSION_S, LIMITED_SESSION_S } from '../../utils/evaluationShared'
 // Definisi langkah Panduan Fitur untuk semua peran (Mahasiswa, Dosen, Admin).
 // Setiap langkah menunjuk elemen lewat atribut [data-tour="..."]. Langkah yang elemennya belum tampil dilewati otomatis.
 

@@ -4,11 +4,11 @@ import { getObservations } from '../../services/sessions'
 import { VOICE_MEASURES, voiceValue } from '../../utils/observationView'
 import { formatClock } from '../../utils/format'
 import { labelFor } from '../../utils/turnLabels'
-import { ErrorState } from '../dashboard/SectionState'
-import Card, { EmptyNote } from './Card'
+import { EmptyState, ErrorState } from '../ui/SectionState'
+import Card from './Card'
 import FaceSection from './FaceSection'
 import ObservationNote from './ObservationNote'
-import { usePrinting } from './printContext'
+import { usePrinting } from '../../context/printContext'
 import { useChartTip } from './useChartTip'
 
 // Variabel CSS (styles/index.css) agar batang konselor yang gelap tidak tenggelam di mode gelap.
@@ -103,7 +103,7 @@ export default function VocalTab({ sessionId, turns, labels, onOpenTurn }) {
       <ObservationNote />
       {!printing && <Card title="Suara" subtitle="Hasil ukur per giliran" icon="graphic_eq">
         {data.vocal.turns.length === 0 ? (
-          <EmptyNote icon="mic_off" title="Belum ada pengamatan suara">Hanya giliran yang diucapkan yang diukur.</EmptyNote>
+          <EmptyState plain titleAs="h3" icon="mic_off" title="Belum ada pengamatan suara">Hanya giliran yang diucapkan yang diukur.</EmptyState>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">

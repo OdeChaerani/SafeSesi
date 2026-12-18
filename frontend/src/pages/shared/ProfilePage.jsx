@@ -9,14 +9,13 @@ import Card from '../../components/evaluation/Card'
 import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
 import CopyButton from '../../components/ui/CopyButton'
+import { formatDate } from '../../utils/format'
 import { useToasts } from '../../hooks/useToasts'
 import { getMe, getRoleLabel, requestPasswordReset } from '../../services/auth'
 
 const cardClass = 'bg-white p-4 rounded-2xl shadow-xs border border-slate-200'
 const TILE_TONES = ['bg-brand-soft', 'bg-cream', 'bg-pink-soft']
 const ROLE_ICONS = { student: 'school', lecturer: 'psychology', admin: 'admin_panel_settings' }
-
-const formatDate = (value) => new Date(value).toLocaleDateString('id-ID', { dateStyle: 'long' })
 
 /** Baris identitas menurut role: [label, nilai, bisaDisalin]. Admin tidak punya. */
 function identityRows(me) {

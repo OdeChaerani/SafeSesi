@@ -1,6 +1,7 @@
 import Button from '../ui/Button'
-import Card, { EmptyNote } from './Card'
-import { SHORT_SESSION_S } from './evaluationShared'
+import Card from './Card'
+import { EmptyState } from '../ui/SectionState'
+import { SHORT_SESSION_S } from '../../utils/evaluationShared'
 import Panel from '../ui/Panel'
 
 // Isi yang dijanjikan harus sama dengan aturan durasi evaluator (sesi 5 menit atau kurang: kode perilaku saja).
@@ -64,7 +65,7 @@ export function StatusPanel({ evaluation, onRun, busy }) {
   return (
     <Card>
       <div role="alert">
-        <EmptyNote icon="error" title="Penilaian gagal">{evaluation.error_message || 'Terjadi kendala saat menilai.'}</EmptyNote>
+        <EmptyState plain titleAs="h3" icon="error" title="Penilaian gagal">{evaluation.error_message || 'Terjadi kendala saat menilai.'}</EmptyState>
       </div>
       <div className="flex justify-center -mt-4 pb-4">
         <Button icon={busy ? 'hourglass_top' : 'refresh'} onClick={onRun} disabled={busy}>{busy ? 'Memulai...' : 'Coba lagi'}</Button>

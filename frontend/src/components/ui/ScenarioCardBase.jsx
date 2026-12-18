@@ -1,5 +1,5 @@
 import { formatDateTime } from '../../utils/format'
-import { avatarThumb } from '../simulation/avatarModels'
+import { avatarThumb } from '../../utils/avatarModels'
 import Avatar from './Avatar'
 
 /**

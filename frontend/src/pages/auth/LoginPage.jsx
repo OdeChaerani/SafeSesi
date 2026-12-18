@@ -3,7 +3,7 @@ import AuthShell from '../../components/auth/AuthShell'
 import ForgotPasswordForm from '../../components/auth/ForgotPasswordForm'
 import LoginForm from '../../components/auth/LoginForm'
 import Panel from '../../components/ui/Panel'
-import { avatarThumb } from '../../components/simulation/avatarModels'
+import { avatarThumb } from '../../utils/avatarModels'
 import { login } from '../../services/auth'
 
 // girl2 tidak dipakai: potretnya mirip girl1.

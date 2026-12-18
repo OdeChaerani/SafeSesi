@@ -3,7 +3,7 @@ import { MITI_MANUAL_URL } from '../../config'
 import { exchangeAt, splitManualRefs, splitTurnRefs, transcriptNotes } from '../../utils/evaluationView'
 import { MINA_CODES, codeFullName } from '../../utils/mitiCodes'
 import { labelFor } from '../../utils/turnLabels'
-import TurnMeta from '../session/TurnMeta'
+import TurnMeta from './TurnMeta'
 import { EvidenceContext } from './evidenceContext'
 
 const CHIP_LIMIT = 6

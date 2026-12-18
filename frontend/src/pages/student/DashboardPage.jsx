@@ -1,4 +1,4 @@
-import practiceTimeStat from '../../components/dashboard/practiceTimeStat'
+import practiceTimeStat from '../../utils/practiceTimeStat'
 import { useNavigate } from 'react-router-dom'
 import ClassActivities from '../../components/dashboard/ClassActivities'
 import DueSchedule from '../../components/dashboard/DueSchedule'

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import OneTimeLinkCard from '../../components/admin/OneTimeLinkCard'
+import { EmptyState } from '../../components/ui/SectionState'
 import ResetRequestList from '../../components/admin/ResetRequestList'
 import UserEditPanel from '../../components/admin/UserEditPanel'
 import UserFormPanel from '../../components/admin/UserFormPanel'
@@ -26,19 +27,6 @@ const loadUserCounts = () =>
   )
 const SEARCH_DELAY_MS = 300
 const HIGHLIGHT_MS = 3000
-
-function Notice({ icon, title, children, action }) {
-  return (
-    <div className="ss-fade-in flex flex-col items-center text-center gap-2 px-6 py-14">
-      <span className="w-14 h-14 rounded-full bg-brand-line text-ink flex items-center justify-center">
-        <span className="material-symbols-outlined text-[30px]" aria-hidden="true">{icon}</span>
-      </span>
-      <h2 className="text-base font-bold text-ink">{title}</h2>
-      <p className="text-sm text-slate-600 max-w-md">{children}</p>
-      {action}
-    </div>
-  )
-}
 
 export default function AdminUsersPage({ user }) {
   const [searchText, setSearchText] = useState('')
@@ -251,40 +239,40 @@ export default function AdminUsersPage({ user }) {
   let content
   if (!data && error) {
     content = (
-      <Notice icon="cloud_off" title="Daftar belum bisa dimuat" action={retryButton}>
+      <EmptyState plain large titleAs="h2" icon="cloud_off" title="Daftar belum bisa dimuat" action={retryButton}>
         {error}
-      </Notice>
+      </EmptyState>
     )
   } else if (data && data.items.length === 0 && !isLoading) {
     if (filters.page > 1) {
       content = (
-        <Notice
+        <EmptyState plain large titleAs="h2"
           icon="last_page"
           title="Halaman ini kosong"
           action={<Button className="min-h-10 mt-1" onClick={() => setFilters((prev) => ({ ...prev, page: 1 }))}>Ke halaman pertama</Button>}
         >
           Jumlah pengguna sudah berubah.
-        </Notice>
+        </EmptyState>
       )
     } else if (hasFilters) {
       content = (
-        <Notice
+        <EmptyState plain large titleAs="h2"
           icon="search_off"
           title="Tidak ada pengguna yang cocok"
           action={<Button className="min-h-10 mt-1" onClick={clearFilters}>Hapus pencarian dan filter</Button>}
         >
           Coba kata kunci lain atau longgarkan filternya.
-        </Notice>
+        </EmptyState>
       )
     } else {
       content = (
-        <Notice
+        <EmptyState plain large titleAs="h2"
           icon="group_add"
           title="Belum ada pengguna"
           action={<Button icon="add" className="min-h-10 mt-1" onClick={openPanel}>Tambah pengguna pertama</Button>}
         >
           Buat akun mahasiswa atau dosen, lalu bagikan tautan aktivasinya.
-        </Notice>
+        </EmptyState>
       )
     }
   } else {

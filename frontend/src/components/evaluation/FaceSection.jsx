@@ -6,7 +6,8 @@ import {
 import { labelFor } from '../../utils/turnLabels'
 import { EvidenceContext } from './evidenceContext'
 import { LABEL_OF } from '../../services/face/labels'
-import Card, { EmptyNote } from './Card'
+import Card from './Card'
+import { EmptyState } from '../ui/SectionState'
 import { useChartTip } from './useChartTip'
 
 function Dot({ color, size = 'h-2.5 w-2.5' }) {
@@ -136,7 +137,7 @@ export default function FaceSection({ face, turns }) {
       }
     >
       {empty ? (
-        <EmptyNote icon={empty.icon} title="Tidak ada pengamatan wajah">{empty.text}</EmptyNote>
+        <EmptyState plain titleAs="h3" icon={empty.icon} title="Tidak ada pengamatan wajah">{empty.text}</EmptyState>
       ) : (
         <>
           <p className="text-sm font-semibold text-ink">{sentence}</p>
