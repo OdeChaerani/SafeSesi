@@ -176,7 +176,7 @@ export default function ReviewPanel({ sessionId, reviews, average, gradedElsewhe
         {score !== '' && value === null && <p role="alert" className="text-[11px] text-rose-700">Isi bilangan bulat 0 sampai {SCORE_MAX}.</p>}
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-1 flex-col gap-1">
         <label htmlFor="catatan-dosen"><FieldLabel label="Catatan" /></label>
         <Textarea
           id="catatan-dosen"
@@ -185,6 +185,7 @@ export default function ReviewPanel({ sessionId, reviews, average, gradedElsewhe
           maxLength={NOTE_MAX}
           rows={2}
           disabled={blocked}
+          className="flex-1 min-h-16"
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">

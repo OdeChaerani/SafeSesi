@@ -117,12 +117,16 @@ function Briefing({ scenarioId, classId, resumeId }) {
   }
 
   const { scenario, className } = briefing.data
-  // Hanya sesi terakhir tiap percobaan yang bisa dilanjutkan (ditegakkan juga di backend).
-  const continuable = history.data?.filter((item) => item.status === 'completed' && item.has_turns !== false && !item.hasNext) ?? []
-  // Aturan dosen (latihan kelas saja). Batas habis: percobaan baru ditutup, sesi lanjutan tetap boleh.
+  // Aturan dosen (latihan kelas saja). Batas percobaan habis: percobaan baru ditutup, sesi lanjutan tetap boleh
+  // selama jumlah sesi percobaan itu belum mencapai yang ditetapkan dosen.
   const rules = classId && scenario.max_attempts != null
     ? { used: scenario.attempts_used, max: scenario.max_attempts, sessions: scenario.required_sessions }
     : null
+  // Hanya sesi terakhir tiap percobaan yang bisa dilanjutkan, dan hanya bila jumlah sesinya belum penuh (ditegakkan juga di backend).
+  const continuable =
+    history.data?.filter(
+      (item) => item.status === 'completed' && item.has_turns !== false && !item.hasNext && (rules === null || item.number < rules.sessions),
+    ) ?? []
   const exhausted = rules !== null && rules.used >= rules.max
   const wantContinue = chosenMode === 'continue' || exhausted
   const mode = !resumeId && wantContinue && continuable.length > 0 ? 'continue' : 'new'

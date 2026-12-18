@@ -182,7 +182,7 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
         <div className="flex flex-col gap-1 rounded-2xl bg-brand-faint p-3">
           <label htmlFor="sesi-percobaan"><FieldLabel label="Sesi per percobaan" required /></label>
           <span id="sesi-percobaan-help" className="text-[11px] leading-snug text-slate-600">
-            Jumlah sesi (dengan lanjutan) agar satu percobaan dianggap lengkap (maks. {MAX_SESSIONS_LIMIT}). Latihan kelas satu percobaan; tambahan untuk mahasiswa tertentu lewat Atur khusus.
+            Jumlah sesi dalam satu percobaan, sesi pertama ditambah sesi lanjutan (maks. {MAX_SESSIONS_LIMIT}). Mahasiswa tidak bisa melanjutkan melebihi jumlah ini. Latihan kelas satu percobaan; tambahan untuk mahasiswa tertentu lewat Atur khusus.
           </span>
           <Input id="sesi-percobaan" size="md" type="number" inputMode="numeric" min={1} max={MAX_SESSIONS_LIMIT} step={1} className="w-28"
             value={sessions} onChange={(e) => setSessions(e.target.value)} aria-describedby="sesi-percobaan-help" aria-invalid={wholeNumber(sessions, MAX_SESSIONS_LIMIT) === null} />

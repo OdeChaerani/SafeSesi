@@ -11,6 +11,7 @@ from repositories.client_state import get_latest_client_state, save_client_state
 from repositories.scenarios import (
     build_scenario_snapshot,
     class_attempts_exhausted,
+    class_sessions_used_up,
     get_scenario_by_id,
     is_class_scenario_locked,
     validate_class_access,
@@ -99,6 +100,12 @@ async def start_session(conn: asyncpg.Connection, user: dict[str, Any], payload:
             conn, payload.scenario_id, class_id, user["id"]
         ):
             raise FieldError("Batas percobaan latihan ini sudah habis. Hubungi dosen bila perlu kesempatan tambahan.", 403)
+
+        # Jumlah sesi per percobaan ditetapkan dosen: sesi lanjutan tidak boleh melebihinya (latihan kelas saja).
+        if class_id is not None and payload.mode == "continue" and source is not None and await class_sessions_used_up(
+            conn, payload.scenario_id, class_id, source["id"]
+        ):
+            raise FieldError("Semua sesi untuk percobaan ini sudah dipakai, jadi tidak bisa dilanjutkan lagi.", 409)
 
         # 2. Snapshot skenario. Sesi lanjutan memakai snapshot sesi induk (versi skenario saat sesi
         # pertama), jadi perubahan skenario oleh dosen hanya berlaku untuk sesi baru.
