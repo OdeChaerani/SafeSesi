@@ -188,7 +188,8 @@ function Briefing({ scenarioId, classId, resumeId }) {
         </div>
 
         <div className="lg:col-span-4">
-          <div data-tour="briefing-aksi" className="flex flex-col gap-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
+          {/* Mode baru: kartu setinggi kolom kiri. Mode lanjutkan: kolom kiri bisa panjang, jadi kartu tetap menempel agar tombol mulai terjangkau. */}
+          <div data-tour="briefing-aksi" className={`flex flex-col gap-4 lg:sticky lg:top-[4.5rem] ${mode === 'continue' ? '' : 'lg:min-h-full'}`}>
             {resumeId ? (
               <ResumeSessionCard
                 history={history}

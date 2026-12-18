@@ -123,9 +123,8 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
               Tanpa tenggat
             </p>
           )}
-          <dl className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 text-center">
+          <dl className="grid grid-cols-2 divide-x divide-slate-200 rounded-xl border border-slate-200 text-center">
             {[
-              [sc.max_attempts, 'maks. percobaan'],
               [sc.required_sessions, 'sesi per percobaan'],
               [`${completedStudents(students, sc.id)}/${students.length}`, 'mahasiswa selesai'],
             ].map(([value, label]) => (

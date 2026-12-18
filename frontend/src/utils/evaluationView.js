@@ -60,6 +60,21 @@ export function splitTurnRefs(text, labels) {
   return parts
 }
 
+// Rujukan bagian manual MITI yang ditulis model di alasan: "(E.4.e.1)", "(E.4.e.1, E.4.d)", atau tanpa kurung.
+const SECTION_REF = /\(?\bE\.\d+(?:\.[A-Za-z0-9]+)*(?:\s*,\s*E\.\d+(?:\.[A-Za-z0-9]+)*)*\)?/g
+
+/** Memecah teks menjadi [teks, 'E.4.e.1', teks, ...]; indeks ganjil = bagian manual (tanpa kurung). */
+export function splitManualRefs(text) {
+  const parts = []
+  let last = 0
+  for (const match of text.matchAll(SECTION_REF)) {
+    parts.push(text.slice(last, match.index), match[0].replace(/^\(|\)$/g, ''))
+    last = match.index + match[0].length
+  }
+  parts.push(text.slice(last))
+  return parts
+}
+
 /** Isi popover bukti untuk satu giliran: ucapan konselor terkait dan ucapan klien sesudahnya. */
 export function exchangeAt(turns, turnNo) {
   const index = turns.findIndex((t) => t.turn_no === turnNo)

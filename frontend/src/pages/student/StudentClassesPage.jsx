@@ -88,16 +88,19 @@ export default function StudentClassesPage() {
             </InfoCard>
           </div>
 
-          <div data-tour="kelas-filter" role="search" className="flex flex-col md:flex-row gap-2">
-            <SearchInput className="md:flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas, dosen, atau tahun akademik" label="Cari kelas" />
-            <Select className="!h-11 !rounded-full" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik">
-              <option value="">Semua tahun akademik</option>
-              {years.map((y) => <option key={y} value={y}>{y}</option>)}
-            </Select>
-            <DueSortSelect value={sort} onChange={setSort} label="Urutkan kelas">
-              <option value="tahun">Urutkan: tahun terbaru</option>
-              <option value="nama">Urutkan: nama kelas</option>
-            </DueSortSelect>
+          {/* Tiga kolom dan jarak yang sama dengan kartu ringkasan di atas: cari = kolom 1-2, dua dropdown = kolom 3. */}
+          <div data-tour="kelas-filter" role="search" className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3">
+            <SearchInput className="md:col-span-2" value={search} onChange={setSearch} placeholder="Cari nama kelas, dosen, atau tahun akademik" label="Cari kelas" />
+            <div className="grid grid-cols-2 gap-2">
+              <Select className="!h-11 !rounded-full w-full" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter menurut tahun akademik">
+                <option value="">Semua tahun akademik</option>
+                {years.map((y) => <option key={y} value={y}>{y}</option>)}
+              </Select>
+              <DueSortSelect className="w-full" value={sort} onChange={setSort} label="Urutkan kelas">
+                <option value="tahun">Urutkan: tahun terbaru</option>
+                <option value="nama">Urutkan: nama kelas</option>
+              </DueSortSelect>
+            </div>
           </div>
           <p aria-live="polite" className="sr-only">{shown.length} kelas ditemukan</p>
 

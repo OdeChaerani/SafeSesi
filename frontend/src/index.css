@@ -261,6 +261,18 @@ body {
 .dark .ss-app.ss-light { --onpage: #ece9f7; --onpage-muted: #9c95b8; }
 .dark .ss-app .\!text-slate-700 { color: #c3bdda !important; }
 .dark .ss-app .border-brand-line { border-color: #4a4180; }
+/* Garis dan pembatas: warna terangnya (ink, brand pekat) tenggelam di latar gelap. */
+.dark .ss-app .ss-tick { background-color: #ece9f7; }
+:root { --bar-counselor: #352f55; --bar-client: #d4cdf7; }
+.dark .ss-app { --bar-counselor: #c9bfff; --bar-client: #5a5185; }
+.dark .ss-app .bg-brand\/25 { background-color: rgba(201, 191, 255, 0.3); }
+.dark .ss-app .bg-brand\/60 { background-color: rgba(201, 191, 255, 0.6); }
+.dark .ss-app .group:hover .group-hover\:bg-brand,
+.dark .ss-app .group:focus-visible .group-focus-visible\:bg-brand { background-color: #c9bfff; }
+.dark .ss-app .border-brand\/15,
+.dark .ss-app .border-brand-on,
+.dark .ss-app .divide-slate-200 > * + * { border-color: #5a5185; }
+.dark .ss-app .border-brand { border-color: #8f84d6; }
 
 /* Latar terang mahasiswa: putih keunguan tipis, agar kartu putih terpisah dari halaman. */
 :root:not(.dark) .ss-app.ss-light,
@@ -269,3 +281,28 @@ body {
 :root:not(.dark) .ss-app.ss-light > aside.fixed .hover\:bg-white:hover { background-color: #ede9fe; }
 
 /* Simulasi: ruangannya tetap; yang menggelap bilah atas, tombol, panel, dan bar input. */
+
+/* Judul atau catatan yang harus satu halaman dengan isi sesudahnya. */
+.ss-keep-next { break-after: avoid; }
+
+/* Cetak / simpan PDF (tombol Unduh PDF di halaman evaluasi): hanya isi halaman, tanpa menu dan tombol. */
+@page { margin: 10mm; }
+@media print {
+  html, body, .ss-app { background: #fff !important; }
+  .ss-app > :not(main), [data-noprint] { display: none !important; }
+  .ss-app main { width: 100% !important; margin: 0 !important; padding-top: 0 !important; }
+  .ss-app main > div > div { max-width: none !important; padding: 0 !important; }
+  /* Padat: skala 80%, jarak antarkartu dirapatkan. */
+  .ss-app main { zoom: 0.8; }
+  .ss-app main .gap-3, .ss-app main .gap-4 { gap: 0.5rem !important; }
+  .ss-app main section[class*='p-5'], .ss-app main article[class*='p-5'] { padding: 0.75rem !important; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .ss-fade-up, .ss-fade-in, .ss-grow-x, .ss-grow-y { animation: none !important; opacity: 1 !important; }
+  .ss-print-page { break-before: page; }
+  /* Kartu besar (section) boleh terbelah antar halaman; yang kecil di dalamnya tidak. */
+  article, tr, li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  /* Lebar kertas di bawah breakpoint md; tata letak dua kolom dipertahankan. */
+  .md\:grid-cols-2, .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}

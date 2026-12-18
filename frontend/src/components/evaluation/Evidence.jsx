@@ -1,5 +1,6 @@
-import { useContext, useLayoutEffect, useRef, useState } from 'react'
-import { exchangeAt, splitTurnRefs, transcriptNotes } from '../../utils/evaluationView'
+import { Fragment, useContext, useLayoutEffect, useRef, useState } from 'react'
+import { MITI_MANUAL_URL } from '../../config'
+import { exchangeAt, splitManualRefs, splitTurnRefs, transcriptNotes } from '../../utils/evaluationView'
 import { MINA_CODES, codeFullName } from '../../utils/mitiCodes'
 import { labelFor } from '../../utils/turnLabels'
 import TurnMeta from '../session/TurnMeta'
@@ -154,9 +155,10 @@ export function TurnChips({ turnNos, group }) {
   const unique = known(turnNos)
   const members = known(group ?? turnNos)
   const shown = all ? unique : unique.slice(0, CHIP_LIMIT)
-  const chip = `min-h-6 inline-flex items-center rounded-md border border-brand/25 bg-white px-1.5 text-[11px] font-bold not-italic text-brand cursor-pointer hover:bg-brand-soft ${focusRing}`
+  // Tautan bergaris bawah (seperti "Lupa kata sandi?"), bukan tombol: enak dibaca di tengah kalimat.
+  const chip = `rounded-sm text-[11px] font-bold not-italic text-brand underline underline-offset-2 cursor-pointer hover:text-brand-hover ${focusRing}`
   return (
-    <span className="inline-flex flex-wrap items-center gap-1 align-baseline">
+    <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 align-baseline">
       {shown.map((n) => (
         <button
           key={n}
@@ -178,10 +180,26 @@ export function TurnChips({ turnNos, group }) {
   )
 }
 
-/** Teks dari evaluator dengan rujukan giliran ([T7] lama atau [K04]) diganti chip. */
+// "(E.4.e.1)" dari model dijadikan "(Manual MITI 4.2.1, bagian E.4.e.1)"; bertaut bila MITI_MANUAL_URL diisi.
+function ManualRef({ section }) {
+  const text = `(Manual MITI 4.2.1, bagian ${section})`
+  return MITI_MANUAL_URL
+    ? <a href={MITI_MANUAL_URL} target="_blank" rel="noopener noreferrer" className="text-[11px] text-slate-600 underline hover:text-brand">{text}</a>
+    : <span className="text-[11px] text-slate-600">{text}</span>
+}
+
+/** Teks dari evaluator dengan rujukan giliran ([T7] lama atau [K04]) diganti chip, dan rujukan bagian manual diberi nama. */
 export function TurnText({ text }) {
   const { labels } = useContext(EvidenceContext)
   const parts = splitTurnRefs(text ?? '', labels)
   const group = parts.filter((_, i) => i % 2).flat()
-  return parts.map((part, i) => (i % 2 ? <TurnChips key={i} turnNos={part} group={group} /> : part))
+  return parts.map((part, i) =>
+    i % 2 ? (
+      <TurnChips key={i} turnNos={part} group={group} />
+    ) : (
+      <Fragment key={i}>
+        {splitManualRefs(part).map((piece, j) => (j % 2 ? <ManualRef key={j} section={piece} /> : piece))}
+      </Fragment>
+    ),
+  )
 }

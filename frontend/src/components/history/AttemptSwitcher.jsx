@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { formatDateTime } from '../../utils/format'
+import { usePrinting } from '../evaluation/printContext'
 import Select from '../ui/Select'
 
 const note = ({ status, evaluation_status: evaluation }) => {
@@ -10,16 +11,19 @@ const note = ({ status, evaluation_status: evaluation }) => {
 // Satu kolom info header: dropdown; teks biasa hanya bila tidak ada pilihan (riwayat tidak lengkap).
 function Picker({ term, value, options, text }) {
   const navigate = useNavigate()
+  const printing = usePrinting() // PDF: teks biasa, bukan dropdown
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-slate-600">{term}</dt>
-      <dd className="text-sm font-bold text-ink">
-        {options.length > 0 ? (
+      <dt className="text-xs text-slate-600">{term}</dt>
+      <dd className="text-xs font-bold text-ink">
+        {printing ? (
+          options.find(([id]) => id === value)?.[1] ?? text
+        ) : options.length > 0 ? (
           <Select
             aria-label={term}
             value={value}
             onChange={(e) => navigate(`/evaluasi/${e.target.value}`, { replace: true })}
-            className="mt-0.5 max-w-full !h-8 !rounded-lg font-bold"
+            className="mt-0.5 max-w-full !h-8 !rounded-lg !text-xs font-bold"
           >
             {options.map(([id, label]) => (
               <option key={id} value={id}>{label}</option>
