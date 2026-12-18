@@ -29,3 +29,36 @@ export function numberSessions(newestFirst) {
   }
   return newestFirst.map((item) => done.get(item.id))
 }
+
+export const DURATION_FILTERS = [
+  ['all', 'Semua durasi'],
+  ['long', 'Lebih dari 5 menit'],
+  ['short', '5 menit atau kurang'],
+]
+
+export const EVALUATION_FILTERS = [
+  ['all', 'Semua evaluasi'],
+  ['graded', 'Sudah dinilai'],
+  ['ungraded', 'Belum dinilai'],
+]
+
+/** Satu entri per percobaan, terbaru dulu: sesi terakhirnya dan total durasi seluruh sesinya. Masukan: hasil numberSessions. */
+export function summarizeAttempts(sessions) {
+  const byAttempt = new Map()
+  for (const session of [...sessions].reverse()) {
+    const entry = byAttempt.get(session.rootId) ?? { attempt: session.attempt, rootId: session.rootId, seconds: 0 }
+    entry.seconds += session.duration_seconds ?? 0
+    entry.latest = session
+    byAttempt.set(session.rootId, entry)
+  }
+  return [...byAttempt.values()].sort((a, b) => b.attempt - a.attempt)
+}
+
+/** shortSeconds: batas sesi pendek (SHORT_SESSION_S di evaluationShared); diberikan dari luar agar berkas ini tetap murni. */
+export function matchesAttemptFilter(entry, filter, shortSeconds) {
+  if (filter === 'long') return entry.seconds > shortSeconds
+  if (filter === 'short') return entry.seconds <= shortSeconds
+  if (filter === 'graded') return entry.latest.evaluation_status === 'completed'
+  if (filter === 'ungraded') return entry.latest.status === 'completed' && entry.latest.evaluation_status === 'none'
+  return true
+}
