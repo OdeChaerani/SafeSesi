@@ -36,6 +36,7 @@ export default function VirtualClientStage({
   voice,
   expression = 'neutral',
   cameraLocked = false, // latihan kelas: kamera selalu menyala, tanpa tombol mematikan
+  practice = false, // ruang latihan pengantar: kamera hanya pratinjau, tanpa pengamatan wajah
 }) {
   const [openPanel, setOpenPanel] = useState(null) // 'bio' | 'cam' | null: satu dropdown kiri saja
   const togglePanel = (panel) => setOpenPanel((open) => (open === panel ? null : panel))
@@ -46,7 +47,7 @@ export default function VirtualClientStage({
   const showBubble = !isTranscriptOpen && Boolean(lastClient)
   const [isCamActive, setIsCamActive] = useState(true)
   const [camera, setCamera] = useState(null)
-  const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera })
+  const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera: practice ? null : camera })
 
   const [inputText, setInputText] = useState('')
   const [isReviewingVoice, setIsReviewingVoice] = useState(false)
@@ -100,7 +101,7 @@ export default function VirtualClientStage({
 
       {/* Kiri atas: Info Klien & Kamera; kanan atas: Transkrip (semua berupa dropdown) */}
       <div className="absolute top-8 left-4 z-30 flex items-center gap-2">
-        <ToolbarDropdown tour="sim-info"
+        <ToolbarDropdown tour="sim-info" tourContent="sim-info-isi"
           icon="badge"
           label="Klien"
           title="Profil Klien"
@@ -148,6 +149,7 @@ export default function VirtualClientStage({
             icon={isCamActive ? 'videocam' : 'videocam_off'}
             label="Kamera"
             tour="sim-kamera"
+            tourContent="sim-kamera-isi"
             open={openPanel === 'cam'}
             onToggle={() => togglePanel('cam')}
             width="w-52"
@@ -192,6 +194,7 @@ export default function VirtualClientStage({
           icon="forum"
           label="Transkrip"
           tour="sim-transkrip"
+          tourContent="sim-transkrip-isi"
           title="Transkrip Sesi"
           open={isTranscriptOpen}
           onToggle={() => setIsTranscriptOpen((prev) => !prev)}
@@ -204,6 +207,8 @@ export default function VirtualClientStage({
 
       {/* Klien duduk di seberang meja: latar (seluruh halaman) -> avatar -> gambar meja di depan */}
       <div className="absolute inset-0 z-10">
+        {/* Penanda area avatar untuk pengenalan; hanya di ruang latihan. */}
+        {practice && <div data-tour="sim-avatar" aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[6%] h-[78%] w-[min(50%,20rem)] pointer-events-none" />}
         <AvatarErrorBoundary key={avatarUrl(client.avatarFile, client.gender)}>
         <Suspense
           fallback={

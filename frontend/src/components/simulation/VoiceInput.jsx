@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import usePushToTalk from '../../hooks/usePushToTalk'
 import { useToasts } from '../../hooks/useToasts'
-import { transcribeAudio } from '../../services/speech'
+import { useSimulationApi } from '../../context/SimulationApiContext'
 
 // Tombol mikrofon: tekan untuk mulai, tekan lagi untuk selesai (hasil masuk kotak teks untuk ditinjau). Selama merekam
 // induk menampilkan RecordingBar dan memanggil stopAndSend (langsung dikirim) atau cancel (dibuang) lewat ref.
@@ -9,6 +9,7 @@ import { transcribeAudio } from '../../services/speech'
 // onSend(text, { start_ms, end_ms, words, vocal_token, transcript }) mengirim giliran; hasilnya false bila tidak tersimpan.
 // large: tombol besar (mikrofon saja di tengah). sendOnStop: tekan mikrofon kedua kali langsung mengirim (tanpa kotak teks untuk meninjau).
 export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, onReviewChange, onStatus, disabled, sendOnStop = false, large = false, ref }) {
+  const api = useSimulationApi()
   const { start, stop, cancel, level, isRecording } = usePushToTalk()
   const { addToast } = useToasts()
   const [phase, setPhase] = useState('idle') // idle | starting | recording | transcribing | review
@@ -75,7 +76,7 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
     }
     if (!recording) return
     try {
-      const result = await transcribeAudio(sessionId, recording.blob)
+      const result = await api.transcribeAudio(sessionId, recording.blob)
       const offset = startedAtRef.current
       const words = result.words.map((w) => ({ word: w.word, start_ms: offset + w.start_ms, end_ms: offset + w.end_ms }))
       const next = {
