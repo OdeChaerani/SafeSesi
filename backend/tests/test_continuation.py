@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from api.sessions import send_counselor_turn
 from core.config import get_settings
+from prompts.prompt_state_decision import SYSTEM_INSTRUCTION_STATE_DECISION, SYSTEM_INSTRUCTION_STATE_DECISION_NO_REASON
 from schemas.client_state import ClientState, StateDecision
 from schemas.session import ClientReply, CreateTurnRequest
 from services.simulation.continuation import PreviousSession, marker_for_a, marker_for_b, previous_session_block
@@ -226,3 +227,21 @@ class TestOrchestratorContinuation(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.b_kwargs["previous_session"])
         self.assertIsNone(self.decision_kwargs["previous_session"])
         self.assertEqual({c.args[1] for c in self.get_turns.await_args_list}, {self.session_id})
+
+
+class TestShortDecisionReasons(unittest.TestCase):
+    """State Decision 1.2.0: alasan satu klausa, maksimal 10 kata, urutan field tetap (alasan sebelum keputusan)."""
+
+    def test_reason_fields_and_prompt(self):
+        fields = StateDecision.model_fields
+        reasons = [name for name in fields if name.endswith("_reason")]
+        self.assertEqual(len(reasons), 4)
+        for name in reasons:
+            self.assertIn("maksimal 10 kata", fields[name].description)
+        self.assertEqual(
+            list(fields),
+            ["disclosure_reason", "disclosure_level", "discord_reason", "discord_present", "ambivalence_reason",
+             "ambivalence_lean", "emotion_short", "leaving_reason", "client_leaving"],
+        )
+        self.assertIn("maksimal 10 kata", SYSTEM_INSTRUCTION_STATE_DECISION)
+        self.assertNotIn("Isi setiap field alasan", SYSTEM_INSTRUCTION_STATE_DECISION_NO_REASON)

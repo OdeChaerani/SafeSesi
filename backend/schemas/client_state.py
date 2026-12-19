@@ -72,14 +72,14 @@ class StateDecisionNoReason(BaseModel):
 class StateDecision(BaseModel):
     """Keputusan State Decision Agent. Field alasan diletakkan SEBELUM keputusan yang dijelaskannya."""
 
-    disclosure_reason: str = Field(..., description="Alasan singkat tingkat keterbukaan, maksimal 20 kata")
+    disclosure_reason: str = Field(..., description="Alasan singkat tingkat keterbukaan, satu klausa pendek, maksimal 10 kata")
     disclosure_level: DisclosureLevel = Field(..., description="Tingkat keterbukaan saat ini")
-    discord_reason: str = Field(..., description="Alasan singkat ada/tidaknya ketegangan hubungan, maksimal 20 kata")
+    discord_reason: str = Field(..., description="Alasan singkat ada/tidaknya ketegangan hubungan, satu klausa pendek, maksimal 10 kata")
     discord_present: bool = Field(..., description="Apakah ketegangan hubungan tampak pada giliran ini")
-    ambivalence_reason: str = Field(..., description="Alasan singkat kecenderungan ambivalensi, maksimal 20 kata")
+    ambivalence_reason: str = Field(..., description="Alasan singkat kecenderungan ambivalensi, satu klausa pendek, maksimal 10 kata")
     ambivalence_lean: AmbivalenceLean = Field(..., description="Sisi pertimbangan yang saat ini lebih menonjol")
     emotion_short: str = Field(..., description="Emosi klien saat ini, maksimal 5 kata")
-    leaving_reason: str = Field(..., description="Alasan singkat ada/tidaknya keputusan klien pergi, maksimal 20 kata")
+    leaving_reason: str = Field(..., description="Alasan singkat ada/tidaknya keputusan klien pergi, satu klausa pendek, maksimal 10 kata")
     client_leaving: bool = Field(..., description="Apakah klien memutuskan berpamitan atau mengakhiri sesi pada giliran ini")
 
 

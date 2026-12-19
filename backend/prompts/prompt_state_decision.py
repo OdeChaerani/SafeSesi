@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-PROMPT_STATE_DECISION_VERSION = "1.1.0"
+PROMPT_STATE_DECISION_VERSION = "1.2.0"  # 1.2.0: alasan dipendekkan jadi satu klausa, maksimal 10 kata (latensi)
 
 # Definisi tingkat Disclosure dan Discord: BRD SafeSesi Lampiran 2 (tingkat diterjemahkan dari
 # Chen dkk. (2026); Discord dari Miller & Rollnick (2023)).
@@ -53,12 +53,12 @@ client_leaving true hanya bila pada giliran ini klien sendiri memutuskan berpami
 - Discord tidak tampak (sustain talk saja): "Saya belum yakin mau mengurangi, soalnya itu satu-satunya hiburan saya."
 
 ## Format keluaran
-Isi setiap field alasan (maksimal 20 kata) SEBELUM keputusannya: timbang dulu, lalu putuskan. Untuk keputusan pergi, isi leaving_reason sebelum client_leaving.
+Isi setiap field alasan (satu klausa pendek, maksimal 10 kata) SEBELUM keputusannya: timbang dulu, lalu putuskan. Untuk keputusan pergi, isi leaving_reason sebelum client_leaving.
 Keluarkan JSON valid sesuai skema.
 """.strip()
 
 # Varian tanpa field alasan (hanya untuk pembanding di skrip replay).
 SYSTEM_INSTRUCTION_STATE_DECISION_NO_REASON = SYSTEM_INSTRUCTION_STATE_DECISION.replace(
-    "Isi setiap field alasan (maksimal 20 kata) SEBELUM keputusannya: timbang dulu, lalu putuskan.\n",
+    "Isi setiap field alasan (satu klausa pendek, maksimal 10 kata) SEBELUM keputusannya: timbang dulu, lalu putuskan. Untuk keputusan pergi, isi leaving_reason sebelum client_leaving.\n",
     "",
 )
