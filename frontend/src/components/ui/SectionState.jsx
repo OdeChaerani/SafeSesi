@@ -3,17 +3,21 @@ import Button from './Button'
 /**
  * Keadaan galat di tengah area, dengan tombol coba lagi. Tanpa kotak: warnanya mengikuti latar halaman.
  * `plain`: di dalam kartu yang sudah berbingkai (warna teks kartu). `compact`: lebih rapat, untuk bagian halaman atau kartu kecil.
+ * `children`: tombol tambahan, sebaris dengan tombol coba lagi.
  */
-export function ErrorState({ message, onRetry, plain = false, compact = false }) {
+export function ErrorState({ message, onRetry, plain = false, compact = false, children }) {
   return (
     <div role="alert" className={`ss-fade-in flex flex-col items-center justify-center gap-3 text-center ${compact ? 'py-6' : 'py-16'}`}>
       <span className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
         <span className="material-symbols-outlined text-[26px]" aria-hidden="true">error</span>
       </span>
       <p className={`text-sm max-w-md ${plain ? 'text-rose-700' : 'text-onpage'}`}>{message}</p>
-      <Button variant="outline" size="sm" icon="refresh" onClick={onRetry} className="min-h-10">
-        Coba lagi
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button variant="outline" size="sm" icon="refresh" onClick={onRetry} className="min-h-10">
+          Coba lagi
+        </Button>
+        {children}
+      </div>
     </div>
   )
 }

@@ -63,7 +63,7 @@ export default function AdminClassesPage() {
               <option value="aktif">Aktif</option>
               <option value="nonaktif">Nonaktif</option>
             </Select>
-            <Button icon="add" onClick={() => setIsModalOpen(true)} className="!h-11">
+            <Button data-tour="admin-kelas-tambah" icon="add" onClick={() => setIsModalOpen(true)} className="!h-11">
               Tambah kelas
             </Button>
         </div>
@@ -82,7 +82,7 @@ export default function AdminClassesPage() {
               <Button className="min-h-10 mt-1" onClick={() => { setSearch(''); setStatus('') }}>Hapus pencarian dan filter</Button>
             </div>
           ) : classes.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+            <div data-tour="admin-kelas-kosong" className="flex flex-col items-center gap-2 px-6 py-14 text-center">
               <span className="material-symbols-outlined text-[40px] text-brand" aria-hidden="true">school</span>
               <h2 className="text-base font-bold text-ink">Belum ada kelas</h2>
               <p className="text-sm text-slate-600">Buat kelas pertama, lalu masukkan dosen dan mahasiswanya.</p>

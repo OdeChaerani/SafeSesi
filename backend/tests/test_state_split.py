@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from api.sessions import end_active_session, send_counselor_turn
 from core.errors import LLMServiceError
-from schemas.client_state import ClientState, StateDecision, StateDetail
+from schemas.client_state import ClientState, ClientStateUpdate, StateDecision, StateDetail
 from schemas.session import CreateTurnRequest
 from services.llm.gemini_client import _record_usage, role_llm_configs, track_usage
 from services.simulation.notes_updater import TopicNoteUpdate
@@ -34,6 +34,8 @@ def decision(level: str = "medium", discord: bool = False) -> StateDecision:
         ambivalence_reason="Dua sisi sama kuat",
         ambivalence_lean="both",
         emotion_short="Lega tapi ragu",
+        leaving_reason="Klien masih mau melanjutkan",
+        client_leaving=False,
     )
 
 
@@ -62,6 +64,7 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.detail_gate = asyncio.Event()
         self.c_gate = asyncio.Event()
         self.detail_error: Exception | None = None
+        self.leaving = False
         turn_numbers = itertools.count(1, 2)
 
         self.settings = MagicMock()
@@ -76,6 +79,8 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
             self.events.append("decision_started")
             await asyncio.sleep(0)
             self.events.append("decision_done")
+            if self.leaving:
+                return decision().model_copy(update={"client_leaving": True, "leaving_reason": "Klien tidak mau melanjutkan"})
             return decision()
 
         async def fake_role_b(**kwargs: Any) -> ClientReply:
@@ -171,6 +176,24 @@ class TestSplitPipeline(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(saved["discord_context"])  # discord tidak tampak
         self.assertEqual(saved["reasons_to_change"], self.initial_state["reasons_to_change"])
 
+    async def test_client_leaving_decision_suggests_end_and_is_saved(self):
+        self.detail_gate.set()
+        self.c_gate.set()
+        self.leaving = True
+        res = await self.turn("Kenapa kamu begitu?")  # tanpa kata penutup: sinyalnya murni dari keputusan Peran A
+        saved = self.mock_save_state.await_args.kwargs["state"]
+        self.assertTrue(res.suggest_end)
+        self.assertEqual((saved["client_leaving"], saved["leaving_reason"]), (True, "Klien tidak mau melanjutkan"))
+        self.assertEqual(saved["disclosure_level"], "medium")  # tidak memengaruhi keputusan lain
+
+    async def test_no_leaving_decision_means_no_suggestion_without_closing_words(self):
+        self.detail_gate.set()
+        self.c_gate.set()
+        res = await self.turn("Kenapa kamu begitu?")
+        saved = self.mock_save_state.await_args.kwargs["state"]
+        self.assertFalse(res.suggest_end)
+        self.assertEqual((saved["client_leaving"], saved["leaving_reason"]), (False, None))
+
     async def test_detail_failure_does_not_fail_turn(self):
         self.detail_error = LLMServiceError("Gemini tidak tersedia")
         self.detail_gate.set()
@@ -259,6 +282,36 @@ class TestStateAgents(BaseTestCase):
         for reason, decided in (("disclosure_reason", "disclosure_level"), ("discord_reason", "discord_present"), ("ambivalence_reason", "ambivalence_lean")):
             self.assertLess(fields.index(reason), fields.index(decided))
 
+    def test_leaving_reason_comes_before_leaving_decision(self):
+        for schema in (StateDecision, ClientStateUpdate):
+            fields = list(schema.model_fields)
+            self.assertLess(fields.index("leaving_reason"), fields.index("client_leaving"))
+
+    def test_provisional_state_keeps_leaving_reason_only_when_leaving(self):
+        stay = provisional_state(self.snap["initial_state"], decision())
+        self.assertEqual((stay.client_leaving, stay.leaving_reason), (False, None))
+        go = provisional_state(self.snap["initial_state"], decision().model_copy(update={"client_leaving": True, "leaving_reason": "Pamit"}))
+        self.assertEqual((go.client_leaving, go.leaving_reason), (True, "Pamit"))
+
+    def test_leaving_does_not_unlock_disclosure(self):
+        leaving = decision("guarded").model_copy(update={"client_leaving": True, "leaving_reason": "Pamit"})
+        out, _ = self.run_decision(leaving, previous_level="medium")
+        self.assertEqual(out.disclosure_level, "medium")
+        self.assertTrue(out.client_leaving)
+
+    def test_responder_prompt_asks_for_a_short_farewell_only_when_leaving(self):
+        llm = AsyncMock()
+        llm.generate_json.return_value = ClientReply(reply="Saya pamit.")
+        leaving = provisional_state(self.snap["initial_state"], decision().model_copy(update={"client_leaving": True, "leaving_reason": "Pamit"}))
+        stay = provisional_state(self.snap["initial_state"], decision())
+        prompts = []
+        with patch("services.simulation.responder.get_gemini_client", return_value=llm):
+            for state in (leaving, stay):
+                self.run_async(generate_client_response_llm(self.snap["persona"], self.snap["case"], state, [], [], "Halo", [], decision_only=True))
+                prompts.append(llm.generate_json.await_args.kwargs["user_prompt"])
+        self.assertIn("KEPUTUSAN GILIRAN INI", prompts[0])
+        self.assertNotIn("KEPUTUSAN GILIRAN INI", prompts[1])
+
     def test_detail_schema_cannot_carry_decisions(self):
         for name in ("disclosure_level", "discord_present", "ambivalence_lean"):
             self.assertNotIn(name, StateDetail.model_fields)
@@ -312,3 +365,18 @@ class TestUsageAndConfig(unittest.TestCase):
         self.assertEqual(sorted(role_llm_configs(s)), ["B", "C", "state_decision", "state_detail"])
         s.STATE_UPDATE_MODE = "combined"
         self.assertEqual(sorted(role_llm_configs(s)), ["A", "B", "C"])
+
+
+class TestClientLeavingStorage(BaseTestCase):
+    def test_save_client_state_writes_leaving_columns_and_defaults_to_false(self):
+        from repositories.client_state import save_client_state
+
+        conn = self.create_mock_connection()
+        conn.fetchval.return_value = 5
+        base = {"emotion_type": "Kesal", "disclosure_level": "medium", "ambivalence_lean": "both"}
+        self.run_async(save_client_state(conn, 1, 2, {**base, "client_leaving": True, "leaving_reason": "Pamit"}))
+        sql, args = conn.fetchval.call_args.args[0], conn.fetchval.call_args.args[1:]
+        self.assertIn("client_leaving, leaving_reason", sql)
+        self.assertEqual(args[-2:], (True, "Pamit"))
+        self.run_async(save_client_state(conn, 1, None, base))  # initial state tanpa field itu
+        self.assertEqual(conn.fetchval.call_args.args[-2:], (False, None))

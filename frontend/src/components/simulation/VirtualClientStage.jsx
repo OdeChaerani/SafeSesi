@@ -217,7 +217,7 @@ export default function VirtualClientStage({
             </div>
           }
         >
-          <ClientAvatar url={avatarUrl(client.avatarFile, client.gender)} getSpeech={voice?.getSpeech} getExpression={voice?.getExpression} expression={expression} onHeadScreen={setHeadAnchor} />
+          <ClientAvatar url={avatarUrl(client.avatarFile, client.gender)} getSpeech={voice?.getSpeech} getExpression={voice?.getExpression} expression={expression} listening={recording || Boolean(voiceStatus?.message) || isProcessing} onHeadScreen={setHeadAnchor} />
         </Suspense>
         </AvatarErrorBoundary>
       </div>
@@ -266,7 +266,7 @@ export default function VirtualClientStage({
               className="flex-1 min-w-0 h-11 bg-slate-50 border border-slate-200 rounded-full px-4 text-xs md:text-sm text-ink placeholder-slate-400 focus:outline-none focus:border-accent focus:bg-white transition"
             />
           )}
-          {!ALLOW_TYPING && recording && <ListeningPanel label={listening ? 'Mendengarkan...' : (voiceStatus.message ?? 'Mengirim...')} getLevel={getLevel} frozen={!listening} />}
+          {!ALLOW_TYPING && listening && <ListeningPanel label="Mendengarkan..." getLevel={getLevel} />}
           <div data-tour={ALLOW_TYPING ? undefined : 'sim-input'} className={ALLOW_TYPING ? 'contents' : 'flex items-center gap-3'}>
             {/* Tombol mikrofon tetap di tempatnya (ikon jadi centang = selesai dan kirim); ✕ membuang rekaman. Struktur tetap agar VoiceInput tidak dibuat ulang. */}
             <div className={ALLOW_TYPING ? 'contents' : 'relative'}>

@@ -30,10 +30,10 @@ export default function ClassFormModal({ cls, onClose, onSaved }) {
 
   return (
     <Modal labelledBy="class-modal-title" onClose={onClose} closeOnBackdrop={!saving} className="w-[min(26rem,calc(100vw-2rem))]">
-      <form onSubmit={submit}>
+      <form data-tour="admin-kelas-form" onSubmit={submit}>
         <div className="flex items-center justify-between gap-3 bg-brand-line py-2 pl-5 pr-3">
           <h2 id="class-modal-title" className="text-base font-bold font-display text-ink">{cls ? 'Ubah kelas' : 'Tambah kelas'}</h2>
-          <CloseButton label="Batal" onClick={onClose} disabled={saving} />
+          <CloseButton label="Batal" data-tour="admin-kelas-tutup" onClick={onClose} disabled={saving} />
         </div>
         <div className="flex flex-col gap-3 p-5">
         <label className="flex flex-col gap-1 text-xs font-semibold text-ink">

@@ -10,7 +10,7 @@ const getStream = (constraints) =>
 
 /**
  * Cek perangkat sebelum masuk sesi: pratinjau wajah dan uji mikrofon. Tidak ada yang direkam atau disimpan.
- * Sesi tetap bisa dimulai tanpa izin (mahasiswa bisa mengetik). Perangkat dilepas saat modal ditutup.
+ * Tombol mulai tetap aktif tanpa izin, walau di produksi klien hanya bisa dijawab lewat mikrofon. Perangkat dilepas saat modal ditutup.
  */
 export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, onConfirm, onClose }) {
   const [camera, setCamera] = useState('waiting') // waiting | ready | blocked
@@ -84,7 +84,7 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
     waiting: 'Menunggu izin mikrofon...',
     ready: 'Coba ucapkan sesuatu',
     heard: 'Suara terdengar',
-    blocked: 'Mikrofon tidak bisa dipakai. Mengetik tetap bisa.',
+    blocked: 'Mikrofon tidak bisa dipakai. Izinkan mikrofon di browser, lalu buka lagi cek ini.',
   }[mic]
 
   return (

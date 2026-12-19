@@ -4,6 +4,8 @@ import { useOutsidePointerDown } from '../../hooks/useOutsidePointerDown'
 import { menuClass, menuItemClass, menuTone } from '../ui/menuClass'
 import Button from '../ui/Button'
 import { isOnboardingPending, writeProgress } from './onboardingProgress'
+import { getOnboardingConfig } from './onboardingSteps'
+import { getRoleHome } from '../../routes/roleHome'
 import { computePopoverStyle, SPOTLIGHT_PAD, TOP_SAFE } from './placement'
 import {
   consumeAutoTourEligibility,
@@ -35,7 +37,7 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
   const navigate = useNavigate()
-  const isStudent = userRole === 'student'
+  const hasOnboarding = Boolean(getOnboardingConfig(userRole))
   useOutsidePointerDown(menuOpen, [menuRef], () => setMenuOpen(false))
 
   const close = useCallback(() => {
@@ -127,7 +129,7 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
   const restartOnboarding = () => {
     setMenuOpen(false)
     writeProgress(userId, { status: 'active', step: 0 })
-    navigate('/beranda')
+    navigate(getRoleHome(userRole))
   }
 
   const startTour = () => {
@@ -173,9 +175,9 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
         )}
         <button
           type="button"
-          onClick={isStudent ? () => setMenuOpen((o) => !o) : startTour}
-          aria-haspopup={isStudent ? 'menu' : undefined}
-          aria-expanded={isStudent ? menuOpen : undefined}
+          onClick={hasOnboarding ? () => setMenuOpen((o) => !o) : startTour}
+          aria-haspopup={hasOnboarding ? 'menu' : undefined}
+          aria-expanded={hasOnboarding ? menuOpen : undefined}
           aria-label={`Buka panduan fitur halaman ${tour.label}`}
           className="group inline-flex items-center rounded-full bg-white border border-slate-200 p-2 shadow-lg hover:shadow-xl hover:border-brand/40 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >

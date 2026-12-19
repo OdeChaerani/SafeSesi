@@ -13,7 +13,7 @@ export default function LecturerScenariosPage() {
   const [search, setSearch] = useState('')
   const needle = search.trim().toLowerCase()
   const shown = (data ?? []).filter((s) => !needle || `${s.title} ${s.client_name ?? ''}`.toLowerCase().includes(needle))
-  const createButton = <Button to="/dosen/skenario/baru" icon="add" size="sm" className="min-h-9">Buat skenario</Button>
+  const createButton = <Button to="/dosen/skenario/baru" data-tour="dosen-skenario-buat" icon="add" size="sm" className="min-h-9">Buat skenario</Button>
 
   return (
     <div className="flex flex-col gap-3 w-full -my-2">
@@ -33,7 +33,7 @@ export default function LecturerScenariosPage() {
         <div className="flex flex-col gap-3">
           <div data-tour="dosen-skenario-cari" className="flex flex-col md:flex-row gap-2">
             <SearchInput className="flex-1" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" />
-            <Button to="/dosen/skenario/baru" icon="add" className="!h-11">Buat skenario</Button>
+            <Button to="/dosen/skenario/baru" data-tour="dosen-skenario-buat" icon="add" className="!h-11">Buat skenario</Button>
           </div>
           {shown.length === 0 && <p className="text-sm text-onpage-muted">Tidak ada skenario yang cocok.</p>}
           <ul data-tour="dosen-skenario-kartu" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

@@ -22,7 +22,7 @@ import {  } from '../../components/ui/SectionState'
 import { Bone, HeroSkeleton, RowsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 const TABS = [
   { id: 'anggota', label: 'Anggota' },
-  { id: 'mahasiswa', label: 'Tambah mahasiswa' },
+  { id: 'mahasiswa', label: 'Tambah mahasiswa', tour: 'admin-detail-tab-mahasiswa' },
   { id: 'dosen', label: 'Tambah dosen' },
 ]
 

@@ -184,14 +184,16 @@ function SimulationRoom({ session, user, onEnded, practice }) {
   const [isEnding, setIsEnding] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(() => Math.floor(Math.max(session.elapsed_ms ?? 0, initial.lastEnd) / 1000))
   const [voiceError, setVoiceError] = useState(null)
-  const [endHint, setEndHint] = useState(false) // saran mengakhiri sesi, tampil sekali per sesi
-  const endHintShownRef = useRef(false)
+  const [endHint, setEndHint] = useState(false) // saran mengakhiri sesi; muncul lagi tiap klien menandai akhir, kecuali sudah ditutup mahasiswa
+  const endHintDismissedRef = useRef(false)
   const [endSuggested, setEndSuggested] = useState(false) // klien sudah menandai percakapan menuju akhir; tetap true walau saran ditutup
   // Ekspresi wajah avatar untuk ucapan yang sedang/terakhir disampaikan (label kasar dari backend, bukan Client State)
   const [clientExpression, setClientExpression] = useState('neutral')
   const voice = useClientVoice()
   const { addToast } = useToasts()
   const confirm = useConfirm()
+  // Jejak di log backend bila suara klien tidak terdengar (tanpa isi percakapan).
+  const reportVoice = (reason, turnNo = null) => api.reportVoiceFailure?.(sessionId, { reason, turn_no: turnNo, context_state: voice.contextState() })
 
   // Fungsi pembatal animasi teks klien yang sedang berjalan (efek ketik atau mengikuti suara)
   const typingTimerRef = useRef(null)
@@ -274,8 +276,7 @@ function SimulationRoom({ session, user, onEnded, practice }) {
     setClientExpression(lastExpression)
     setClientText(fullText, false)
     setIsProcessing(false)
-    if (suggestEnd && !endHintShownRef.current) {
-      endHintShownRef.current = true
+    if (suggestEnd && !endHintDismissedRef.current) {
       setEndHint(true)
       setEndSuggested(true)
     }
@@ -348,9 +349,13 @@ function SimulationRoom({ session, user, onEnded, practice }) {
             fallbackExpression: firstExpression,
           }),
       )
-      .then((playing) => present(playing ? followVoice : typewriter))
+      .then((playing) => {
+        if (!playing && isOpenRef.current) reportVoice('autoplay_blocked', turnNo)
+        present(playing ? followVoice : typewriter)
+      })
       .catch((err) => {
         setVoiceError(err.message)
+        reportVoice('fetch_failed', turnNo)
         present(typewriter)
       })
   }
@@ -370,9 +375,10 @@ function SimulationRoom({ session, user, onEnded, practice }) {
     let finalData = null
     let firstSentence = true
 
-    const failVoice = (message) => {
+    const failVoice = (message, reason = null) => {
       if (voiceFailed) return
       voiceFailed = true
+      if (reason) reportVoice(reason)
       following = false
       if (message) setVoiceError(message)
       voice.stop()
@@ -403,7 +409,7 @@ function SimulationRoom({ session, user, onEnded, practice }) {
     }
     const onEvent = (event) => {
       if (event.type !== 'sentence' || !voiceOn || voiceFailed) return
-      if (event.audio_error) return failVoice(event.audio_error)
+      if (event.audio_error) return failVoice(event.audio_error, 'audio_error')
       if (firstSentence) {
         firstSentence = false
         setClientExpression(event.expression)
@@ -417,7 +423,7 @@ function SimulationRoom({ session, user, onEnded, practice }) {
           expressionSegments: [{ start_char: 0, end_char: event.text.length, expression: event.expression }],
           fallbackExpression: event.expression,
         })
-        .catch(() => failVoice('Suara klien tidak dapat diputar. Jawaban ditampilkan sebagai teks.'))
+        .catch(() => failVoice('Suara klien tidak dapat diputar. Jawaban ditampilkan sebagai teks.', 'decode_failed'))
       followVoice()
     }
 
@@ -433,6 +439,7 @@ function SimulationRoom({ session, user, onEnded, practice }) {
     syncClock(data.elapsed_ms, data.end_ms)
     markActivity()
     if (voiceFailed || data.voice_mismatch || !voiceOn || !following) {
+      if (!voiceFailed) reportVoice(data.voice_mismatch ? 'voice_mismatch' : !voiceOn ? 'autoplay_blocked' : 'no_audio_event', data.turn_no)
       failVoice(null)
       dropClientBubble()
       showClientResponse(data.content, data.turn_no, data.expression || 'neutral', data.expression_segments, data.suggest_end, false)
@@ -484,6 +491,7 @@ function SimulationRoom({ session, user, onEnded, practice }) {
       setIsProcessing(false)
       if (fresh?.turns?.some((t) => t.speaker === 'counselor' && t.start_ms === turn.start_ms && t.content === text)) {
         setMessages(toMessages(fresh, counselorName))
+        reportVoice('recovered_without_voice', fresh.turns.at(-1)?.turn_no ?? null)
         return true
       }
       setMessages((prev) => prev.filter((m) => m !== counselorMsg))
@@ -524,7 +532,7 @@ function SimulationRoom({ session, user, onEnded, practice }) {
         isEnding={isEnding}
         ended={Boolean(idleEnd)}
         endHint={endHint}
-        onDismissEndHint={() => setEndHint(false)}
+        onDismissEndHint={() => { endHintDismissedRef.current = true; setEndHint(false) }}
       />
 
       {/* 2. Workspace Area (tema terang) */}

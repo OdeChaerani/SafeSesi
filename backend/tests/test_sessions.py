@@ -119,6 +119,8 @@ class TestSessions(BaseTestCase):
             "disclosure_level": "medium",
             "ambivalence_lean": "toward_change",
             "discord_present": False,
+            "client_leaving": False,
+            "leaving_reason": None,
         }
 
         mock_get_scen.return_value = {

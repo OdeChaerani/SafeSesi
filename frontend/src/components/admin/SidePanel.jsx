@@ -9,7 +9,7 @@ const EXIT_MS = 180
  * children({ requestClose, dismiss }): requestClose menutup lewat konfirmasi `guard` (null = langsung), dismiss(after)
  * menutup dengan animasi lalu menjalankan `after`. `busy` menahan penutupan selama menyimpan.
  */
-export default function SidePanel({ title, description, wide = false, guard = null, busy = false, onClose, children }) {
+export default function SidePanel({ title, description, wide = false, guard = null, busy = false, closeTour, onClose, children }) {
   const confirm = useConfirm()
   const [isClosing, setIsClosing] = useState(false)
   const dialogRef = useRef(null)
@@ -64,7 +64,7 @@ export default function SidePanel({ title, description, wide = false, guard = nu
             <h2 id="side-panel-title" className="text-lg font-bold font-display">{title}</h2>
             <p className="text-xs text-slate-700 mt-0.5 break-words">{description}</p>
           </div>
-          <CloseButton label="Tutup panel" onClick={requestClose} />
+          <CloseButton label="Tutup panel" data-tour={closeTour} onClick={requestClose} />
         </header>
         {/* eslint-disable-next-line react-hooks/refs -- keduanya hanya dipanggil dari penangan peristiwa, bukan saat render */}
         {children({ requestClose, dismiss })}

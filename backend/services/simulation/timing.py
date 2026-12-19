@@ -421,6 +421,22 @@ def log_stream_timing(session_id: int, turn_no: int | None, **ms: float | None) 
     return record
 
 
+def log_voice_failure(session_id: int, reason: str, turn_no: int | None, context_state: str | None) -> dict[str, Any]:
+    """Suara klien gagal atau tidak diputar di browser (dilaporkan frontend). Hanya kode alasan, tanpa isi percakapan."""
+    record: dict[str, Any] = {
+        "event": "voice_playback_failure",
+        "session_id": session_id,
+        "turn_no": turn_no,
+        "reason": reason,
+        "context_state": context_state,
+    }
+    timing_logger.info(
+        f"[TIMING] Suara klien tidak diputar Sesi #{session_id} Giliran #{turn_no}: alasan={reason}, audio_context={context_state}",
+        extra={"timing": record},
+    )
+    return record
+
+
 def log_turn_lock_timeout(session_id: int, **stages: float) -> dict[str, Any]:
     """Catat kasus gagal memperoleh lock giliran (HTTP 409) agar antrean yang macet terpantau."""
     total_ms = round(sum(stages.values()), 1)

@@ -16,11 +16,13 @@ async def save_client_state(
         INSERT INTO client_state_log (
             session_id, turn_id, emotion_type, emotion_cause, disclosure_level,
             disclosure_trigger, reasons_to_change, reasons_to_maintain,
-            ambivalence_lean, discord_present, discord_context, discord_response
+            ambivalence_lean, discord_present, discord_context, discord_response,
+            client_leaving, leaving_reason
         ) VALUES (
             $1, $2, $3, $4, $5::disclosure_level,
             $6, $7, $8,
-            $9::ambivalence_lean, $10, $11, $12
+            $9::ambivalence_lean, $10, $11, $12,
+            $13, $14
         )
         RETURNING id
         """,
@@ -36,6 +38,8 @@ async def save_client_state(
         bool(state.get("discord_present", False)),
         state.get("discord_context"),
         state.get("discord_response"),
+        bool(state.get("client_leaving", False)),
+        state.get("leaving_reason"),
     )
     return int(state_id)
 
@@ -49,7 +53,7 @@ async def get_latest_client_state(
         SELECT id, session_id, turn_id, emotion_type, emotion_cause,
                disclosure_level, disclosure_trigger, reasons_to_change,
                reasons_to_maintain, ambivalence_lean, discord_present,
-               discord_context, discord_response, created_at
+               discord_context, discord_response, client_leaving, leaving_reason, created_at
         FROM client_state_log
         WHERE session_id = $1
         ORDER BY id DESC

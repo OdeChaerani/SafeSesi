@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import usePushToTalk from '../../hooks/usePushToTalk'
 import { useToasts } from '../../hooks/useToasts'
 import { useSimulationApi } from '../../context/SimulationApiContext'
+import { withRetry } from '../../utils/retry'
 
 // Tombol mikrofon: tekan untuk mulai, tekan lagi untuk selesai (hasil masuk kotak teks untuk ditinjau). Selama merekam
 // induk menampilkan RecordingBar dan memanggil stopAndSend (langsung dikirim) atau cancel (dibuang) lewat ref.
@@ -76,7 +77,8 @@ export default function VoiceInput({ sessionId, getElapsedMs, onSend, onPress, o
     }
     if (!recording) return
     try {
-      const result = await api.transcribeAudio(sessionId, recording.blob)
+      // Unggahan rekaman panjang bisa putus di jaringan: ulang otomatis agar mahasiswa tidak perlu merekam ulang.
+      const result = await withRetry(() => api.transcribeAudio(sessionId, recording.blob))
       const offset = startedAtRef.current
       const words = result.words.map((w) => ({ word: w.word, start_ms: offset + w.start_ms, end_ms: offset + w.end_ms }))
       const next = {

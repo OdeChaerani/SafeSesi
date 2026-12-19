@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../ui/Button'
 import { markAutoTourSeen } from './featureTourSteps'
 import { PROGRESS_EVENT, readProgress, routeDone, writeProgress } from './onboardingProgress'
-import { ONBOARDING_STEPS as STEPS } from './onboardingSteps'
+import { getOnboardingConfig } from './onboardingSteps'
 import { clamp, computePopoverStyle, SPOTLIGHT_PAD, TOP_SAFE } from './placement'
 
-const HOME_PATHS = ['/', '/beranda']
 const PAD = SPOTLIGHT_PAD
+const EMPTY_STEP = { done: { type: 'manual' } }
+const NO_STEPS = []
 const block = 'fixed z-[70]' // penangkap klik transparan; redupnya digambar oleh bayangan sorotan
 
 /**
@@ -15,7 +17,7 @@ const block = 'fixed z-[70]' // penangkap klik transparan; redupnya digambar ole
  * Kotak terakhir disimpan walau elemennya hilang, supaya sorotan bergeser dari tempat lama ke tempat baru. found = sedang tampil.
  */
 function useTargetRect(target) {
-  const [state, setState] = useState({ box: null, found: false })
+  const [state, setState] = useState({ box: null, found: false, dialog: null })
   const key = [].concat(target ?? []).join(' ') // target boleh berupa daftar: yang disorot adalah gabungan kotaknya
   useEffect(() => {
     if (!key) return undefined
@@ -28,7 +30,8 @@ function useTargetRect(target) {
         const ok = r && r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'
         return ok ? [{ el, r }] : []
       })
-      if (found.length === 0) return setState((prev) => (prev.found ? { ...prev, found: false } : prev))
+      if (found.length === 0) return setState((prev) => (prev.found || prev.dialog ? { ...prev, found: false, dialog: null } : prev))
+      const dialog = found[0].el.closest('dialog[open]')
       const rect = {
         top: Math.min(...found.map((f) => f.r.top)),
         left: Math.min(...found.map((f) => f.r.left)),
@@ -42,23 +45,25 @@ function useTargetRect(target) {
         found[0].el.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
       const box = { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }
-      setState((prev) => (prev.found && Object.keys(box).every((k) => prev.box[k] === box[k]) ? prev : { box, found: true }))
+      setState((prev) => (prev.found && prev.dialog === dialog && Object.keys(box).every((k) => prev.box[k] === box[k]) ? prev : { box, found: true, dialog }))
     }
     measure()
     const timer = setInterval(measure, 250)
     window.addEventListener('scroll', measure, true) // ikut bergulir tanpa menunggu pemantauan berikutnya
     window.addEventListener('resize', measure)
+    window.addEventListener('animationend', measure, true) // ikut ukur ulang segera setelah panel geser selesai animasi
     return () => {
       clearInterval(timer)
       window.removeEventListener('scroll', measure, true)
       window.removeEventListener('resize', measure)
+      window.removeEventListener('animationend', measure, true)
     }
   }, [key])
-  return { box: state.box, found: Boolean(key) && state.found }
+  return { box: state.box, found: Boolean(key) && state.found, dialog: state.dialog }
 }
 
 /**
- * Pengenalan bertugas untuk mahasiswa: tiap langkah menyuruh pengguna benar-benar melakukannya (klik, ketik, pindah halaman).
+ * Pengenalan bertugas untuk mahasiswa, dosen, dan admin: tiap langkah menyuruh pengguna benar-benar melakukannya (klik, ketik, pindah halaman).
  * Elemen yang disorot tetap bisa diklik; area di luarnya diredupkan dan diblokir selama elemen itu tampil. Bila elemen belum
  * tampil, tidak ada yang diblokir supaya pengguna tidak terjebak.
  */
@@ -66,6 +71,10 @@ export default function Onboarding({ user }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const userId = user.id
+  const config = getOnboardingConfig(user.role)
+  const STEPS = config?.steps ?? NO_STEPS
+  const homePaths = config?.homePaths ?? []
+  const homeUrl = config?.homeUrl ?? '/'
   const [progress, setProgress] = useState(() => readProgress(userId))
   useEffect(() => {
     const sync = () => setProgress(readProgress(userId))
@@ -73,34 +82,41 @@ export default function Onboarding({ user }) {
     return () => window.removeEventListener(PROGRESS_EVENT, sync)
   }, [userId])
 
-  // Akun yang belum pernah memulai mendapat sambutan di beranda; selanjutnya kartu mengikuti ke halaman mana pun.
+  // Akun yang belum pernah memulai mendapat sambutan di beranda perannya; selanjutnya kartu mengikuti ke halaman mana pun.
   // Ruang simulasi sungguhan dikosongkan: kartu tidak boleh menutupi kotak respons.
-  const live = progress.status === 'active' || (progress.status === 'new' && HOME_PATHS.includes(pathname))
-  const visible = live && !pathname.startsWith('/simulasi/')
-  const index = progress.status === 'new' ? 0 : Math.min(progress.step, STEPS.length - 1)
-  const step = STEPS[index]
+  const live = config && (progress.status === 'active' || (progress.status === 'new' && homePaths.includes(pathname)))
+  const visible = Boolean(live) && !pathname.startsWith('/simulasi/')
+  const index = progress.status === 'new' ? 0 : Math.min(progress.step, Math.max(0, STEPS.length - 1))
+  const step = STEPS[index] ?? EMPTY_STEP
 
   const firedRef = useRef(-1)
   useEffect(() => {
     firedRef.current = -1
   }, [index])
+  const markToursSeen = useCallback(() => {
+    markAutoTourSeen(userId, 'home') // pengenalan menggantikan panduan otomatis beranda dan ruang simulasi
+    if (user.role === 'student') markAutoTourSeen(userId, 'sim')
+  }, [userId, user.role])
   const goTo = useCallback(
     (to) => {
-      markAutoTourSeen(userId, 'home') // pengenalan menggantikan panduan otomatis beranda dan ruang simulasi
-      markAutoTourSeen(userId, 'sim')
+      markToursSeen()
       writeProgress(userId, to >= STEPS.length ? { status: 'done', step: STEPS.length } : { status: 'active', step: to })
     },
-    [userId],
+    [userId, STEPS.length, markToursSeen],
   )
   const next = useCallback(() => {
     if (firedRef.current === index) return // satu langkah hanya maju sekali walau beberapa kejadian datang bersamaan
     firedRef.current = index
     goTo(index + 1)
   }, [index, goTo])
+  const { box, found, dialog } = useTargetRect(visible ? step.target : null)
+  const avoid = useTargetRect(visible ? (step.avoid ?? null) : null)
+
   // Mundur satu langkah sekaligus ke halaman tempat langkah itu dikerjakan.
   const backFromRef = useRef(null) // halaman asal saat mundur: syarat 'pindah halaman' langkah sebelumnya belum boleh dianggap selesai di sana
   const goBack = () => {
     const prev = STEPS[index - 1]
+    if (step.closeDialogOnBack && dialog?.open) dialog.close()
     backFromRef.current = pathname
     goTo(index - 1)
     if (!prev.at || prev.at(pathname)) return
@@ -109,14 +125,15 @@ export default function Onboarding({ user }) {
     else if (dest) navigate(dest)
   }
   const stop = () => {
-    markAutoTourSeen(userId, 'home')
-    markAutoTourSeen(userId, 'sim')
+    if (dialog?.open) dialog.close()
+    markToursSeen()
     writeProgress(userId, { status: 'skipped', step: index })
-    navigate('/beranda') // keluar dari alur, termasuk dari ruang latihan contoh
+    navigate(homeUrl) // keluar dari alur, termasuk dari ruang latihan contoh
   }
 
   // Syarat selesai langkah yang sedang tampil.
   const done = step.done
+  const empty = useTargetRect(visible ? step.empty?.target : null).found // mis. dosen tanpa kelas
   const [clickedAt, setClickedAt] = useState(-1) // langkah 'confirm' yang sudah diklik: tombol Lanjut baru muncul sesudahnya
   const clicked = Boolean(step.confirm) && clickedAt === index
   useEffect(() => {
@@ -150,9 +167,16 @@ export default function Onboarding({ user }) {
       window.removeEventListener(done.name ?? '', onEvent)
     }
   }, [visible, done, step, index, pathname, next, navigate])
-
-  const { box, found } = useTargetRect(visible ? step.target : null)
-  const avoid = useTargetRect(visible ? (step.avoid ?? null) : null)
+  useEffect(() => {
+    const needs = step.needs
+    if (!visible || !needs) return undefined
+    // Diperiksa berkala, bukan seketika, supaya panel atau halaman yang baru dibuka sempat tampil.
+    const timer = setInterval(() => {
+      if (needs.path ? needs.path.test(pathname) : document.querySelector(`[data-tour="${needs.target}"]`)) return
+      goTo(STEPS.findIndex((s) => s.id === needs.reopenAt))
+    }, 500)
+    return () => clearInterval(timer)
+  }, [visible, step, pathname, STEPS, goTo])
   const [popEl, setPopEl] = useState(null)
   const [popSize, setPopSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
@@ -196,10 +220,15 @@ export default function Onboarding({ user }) {
       }
     }
   }
-  const isManual = done.type === 'manual'
+  const isManual = done.type === 'manual' || empty
+  const skip = () => {
+    if (step.closeDialogOnSkip && dialog?.open) dialog.close()
+    if (step.skipTo) goTo(STEPS.findIndex((s) => s.id === step.skipTo))
+    else next()
+  }
   const total = STEPS.length - 2 // sambutan dan penutup tidak dihitung sebagai langkah
 
-  return (
+  const overlay = (
     // ss-app: agar mode gelap berlaku di luar kerangka halaman; latarnya dibuat transparan.
     <div className="ss-app !bg-transparent">
       {step.modal && <div className="fixed inset-0 z-[70] bg-ink/60" aria-hidden="true" />}
@@ -224,6 +253,8 @@ export default function Onboarding({ user }) {
               <div aria-hidden="true" className={block} style={{ top: box.top - PAD, left: 0, width: Math.max(0, box.left - PAD), height: box.height + PAD * 2 }} />
               <div aria-hidden="true" className={block} style={{ top: box.top - PAD, left: box.right + PAD, right: 0, height: box.height + PAD * 2 }} />
               <div aria-hidden="true" className={block} style={{ top: box.bottom + PAD, left: 0, right: 0, bottom: 0 }} />
+              {/* readOnly: hanya untuk dilihat, supaya tombol simpan/keluarkan di dalam sorotan tidak tertekan */}
+              {step.readOnly && <div aria-hidden="true" className={block} style={{ top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 }} />}
             </>
           )}
         </>
@@ -248,14 +279,14 @@ export default function Onboarding({ user }) {
         </div>
 
         <h2 className="mt-2.5 text-sm font-bold font-display text-ink">{step.title}</h2>
-        {step.task && !elsewhere && (
+        {step.task && !elsewhere && !empty && (
           <p className="mt-1.5 rounded-lg bg-brand-faint px-2.5 py-1.5 text-xs font-bold text-brand">
             <span className="material-symbols-outlined !text-[14px] align-[-2px] mr-1" aria-hidden="true">ads_click</span>
             {step.task}
           </p>
         )}
         {step.say && !elsewhere && <p className="mt-2 text-sm font-bold leading-relaxed text-ink">“{step.say}”</p>}
-        {step.description && !compact && <p className="mt-1.5 whitespace-pre-line text-xs text-slate-600 leading-relaxed">{step.description}</p>}
+        {step.description && !compact && <p className="mt-1.5 whitespace-pre-line text-xs text-slate-600 leading-relaxed">{empty ? step.empty.text : step.description}</p>}
         {elsewhere && <p className="mt-1.5 text-xs font-semibold text-amber-800">Langkah ini dikerjakan di halaman lain.</p>}
 
         <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
@@ -272,7 +303,7 @@ export default function Onboarding({ user }) {
               </button>
             )}
             {!step.modal && !isManual && !clicked && !elsewhere && (
-              <button type="button" onClick={next} className="text-xs font-semibold text-slate-500 hover:text-ink px-2 py-1 rounded-full transition cursor-pointer">
+              <button type="button" onClick={skip} className="text-xs font-semibold text-slate-500 hover:text-ink px-2 py-1 rounded-full transition cursor-pointer">
                 Lewati langkah
               </button>
             )}
@@ -284,8 +315,9 @@ export default function Onboarding({ user }) {
           )}
           {!elsewhere && (isManual || clicked) && (
             <Button size="sm" variant="secondary" iconRight={index === STEPS.length - 1 ? 'check' : 'chevron_right'} onClick={() => {
-              next()
-              if (index === STEPS.length - 1) navigate('/beranda')
+              if (empty) skip()
+              else next()
+              if (index === STEPS.length - 1) navigate(homeUrl)
             }}>
               {step.startLabel ?? step.nextLabel ?? 'Lanjut'}
             </Button>
@@ -294,4 +326,6 @@ export default function Onboarding({ user }) {
       </div>
     </div>
   )
+  // Saat sasaran berada di dalam <dialog> modal (top layer), kartu ikut di-portal agar tetap tampil & bisa diklik.
+  return dialog ? createPortal(overlay, dialog) : overlay
 }

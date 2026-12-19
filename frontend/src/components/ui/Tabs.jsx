@@ -7,6 +7,7 @@ export default function Tabs({ items, value, onChange, label, stretch = false, c
           key={t.id}
           type="button"
           role="tab"
+          data-tour={t.tour}
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
           className={`${stretch ? 'flex-1' : ''} min-w-max min-h-9 inline-flex items-center justify-center gap-1.5 px-4 text-xs rounded-full cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${

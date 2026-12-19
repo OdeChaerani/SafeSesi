@@ -136,10 +136,11 @@ async def start_session(conn: asyncpg.Connection, user: dict[str, Any], payload:
                 await save_topic_note(conn, topic["id"], turn_id=None, description="")
         elif payload.mode == "continue":
             assert payload.parent_session_id is not None
-            # Salin state akhir milik parent session
+            # Salin state akhir milik parent session; keputusan pergi pada giliran terakhirnya tidak ikut terbawa.
             parent_latest_state = await get_latest_client_state(conn, payload.parent_session_id)
             if not parent_latest_state:
                 parent_latest_state = snapshot["initial_state"]
+            parent_latest_state = {**parent_latest_state, "client_leaving": False, "leaving_reason": None}
             await save_client_state(conn, new_session_id, turn_id=None, state=parent_latest_state)
 
             # Salin catatan topik terakhir dari parent session

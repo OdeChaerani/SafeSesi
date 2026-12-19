@@ -53,7 +53,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
       addToast('error', err.message)
     }
   }
-  const addButton = <Button icon="add" size="sm" className="min-h-9" onClick={() => setDialog({})}>Tambah latihan</Button>
+  const addButton = <Button data-tour="dosen-latihan-tambah" icon="add" size="sm" className="min-h-9" onClick={() => setDialog({})}>Tambah latihan</Button>
   const modal = dialog && (
     <AssignmentDialog
       classId={classId}

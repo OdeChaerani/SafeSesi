@@ -302,10 +302,12 @@ def fake_llm() -> Any:
     async def generate_json(**kw: Any) -> Any:
         schema = kw["response_schema"]
         if schema in (ClientState, ClientStateUpdate):  # combined memakai ClientStateUpdate sejak 5960c68
-            return schema(emotion_type="Cemas", disclosure_level="medium", ambivalence_lean="both", discord_present=False)
+            return schema(emotion_type="Cemas", disclosure_level="medium", ambivalence_lean="both", discord_present=False,
+                          leaving_reason="r", client_leaving=False)
         if schema is StateDecision:
             return StateDecision(disclosure_reason="r", disclosure_level="medium", discord_reason="r", discord_present=False,
-                                 ambivalence_reason="r", ambivalence_lean="both", emotion_short="Cemas")
+                                 ambivalence_reason="r", ambivalence_lean="both", emotion_short="Cemas",
+                                 leaving_reason="r", client_leaving=False)
         if schema is StateDetail:
             return StateDetail(emotion_type="Cemas", emotion_cause="sebab", disclosure_trigger="pemicu")
         if schema is NotesUpdateResult:

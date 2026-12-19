@@ -13,7 +13,10 @@ import { StatusBadge } from '../../components/history/SessionRow'
 import { EvidenceProvider } from '../../components/evaluation/Evidence'
 import Card from '../../components/evaluation/Card'
 import VocalTab from '../../components/evaluation/VocalTab'
-import ReviewPanel, { PrintReviews, StudentNotes } from '../../components/lecturer/ReviewPanel'
+import ReviewPanel, { StudentNotes } from '../../components/lecturer/ReviewPanel'
+import MitiSheet from '../../components/evaluation/MitiSheet'
+import PdfDialog from '../../components/evaluation/PdfDialog'
+import Spinner from '../../components/ui/Spinner'
 import { PrintContext } from '../../context/printContext'
 import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
@@ -65,15 +68,15 @@ async function loadSession(sessionId, isLecturer) {
 
 // --- Komponen kecil -----------------------------------------------------------------------
 
-export default function EvaluationPage({ isLecturer = false }) {
+export default function EvaluationPage({ isLecturer = false, user = null }) {
   const { sessionId } = useParams()
   // key: pindah ke sesi lain (mis. sesi induk) memulai halaman dengan keadaan bersih.
-  return <SessionPage key={sessionId} sessionId={sessionId} isLecturer={isLecturer} />
+  return <SessionPage key={sessionId} sessionId={sessionId} isLecturer={isLecturer} user={user} />
 }
 
 // Detail satu sesi: hasil evaluasi dan transkrip dalam satu halaman.
 // Dosen melihat halaman yang sama dengan mahasiswa, tanpa aksi milik mahasiswa, ditambah panel tinjauan.
-function SessionPage({ sessionId, isLecturer }) {
+function SessionPage({ sessionId, isLecturer, user }) {
   const navigate = useNavigate()
   const load = useCallback(() => loadSession(sessionId, isLecturer), [sessionId, isLecturer])
   const detail = useRequest(load)
@@ -85,7 +88,10 @@ function SessionPage({ sessionId, isLecturer }) {
   const [notFound, setNotFound] = useState(false)
   const [evaluationError, setEvaluationError] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [printing, setPrinting] = useState(false) // semua tab dibuka berurutan agar bisa dicetak atau disimpan sebagai PDF
+  // PDF: false, 'short' (lembar MITI satu halaman), atau 'full' (lembar itu lalu semua tab berurutan).
+  const [printing, setPrinting] = useState(false)
+  const full = printing === 'full'
+  const [choosingPdf, setChoosingPdf] = useState(false)
   const [tab, setTab] = useState('ringkasan')
   const [focusTurn, setFocusTurn] = useState(null) // giliran yang dituju dari tautan bukti
   // Tab yang pernah dibuka tetap terpasang (disembunyikan), jadi lipatan dan daftar yang terbuka tidak hilang.
@@ -165,6 +171,8 @@ function SessionPage({ sessionId, isLecturer }) {
   }
 
   const { session, record, siblings, exact } = detail.data ?? {}
+  // Nama pemilik sesi ikut di judul PDF (kepala halaman dan nama berkas) supaya hasil cetak tidak bisa dianggap milik orang lain.
+  const ownerName = isLecturer ? reviews.data?.student?.name : user?.name
 
   // Cetak setelah semua tab terpasang dan datanya (mis. suara) selesai dimuat; "Simpan sebagai PDF" dipilih di dialog cetak.
   // shortcut: menunggu paling lama ~10 detik lalu tetap mencetak; ganti dengan sinyal selesai-muat dari tiap tab bila perlu.
@@ -173,7 +181,11 @@ function SessionPage({ sessionId, isLecturer }) {
     const title = document.title
     const root = document.documentElement
     const wasDark = root.classList.contains('dark')
-    document.title = `Evaluasi ${session.scenario.title}`
+    document.title = `Evaluasi ${session.scenario.title}${ownerName ? ` - ${ownerName}` : ''}${printing === 'short' ? ' (ringkas)' : ''}`
+    // Kaki halaman bawaan browser mencetak alamat halaman; ganti sementara ke alamat depan SafeSesi (router tidak ikut berubah).
+    const url = window.location.href
+    window.history.replaceState(window.history.state, '', '/')
+    const scrollY = window.scrollY
     const done = () => setPrinting(false)
     window.addEventListener('afterprint', done)
     let tries = 0
@@ -187,9 +199,12 @@ function SessionPage({ sessionId, isLecturer }) {
       clearInterval(timer)
       window.removeEventListener('afterprint', done)
       document.title = title
+      // Hanya bila belum pindah halaman: menu samping tetap bisa diklik selama PDF disiapkan.
+      if (window.location.pathname === '/') window.history.replaceState(window.history.state, '', url)
       root.classList.toggle('dark', wasDark)
+      window.scrollTo({ top: scrollY, behavior: 'instant' })
     }
-  }, [printing, session])
+  }, [printing, session, ownerName])
 
   // Latihan kelas dievaluasi otomatis; ini menutup sesi yang berakhir tanpa lewat tombol Akhiri (mis. tidak aktif).
   const autoRun = useRef(false)
@@ -251,17 +266,17 @@ function SessionPage({ sessionId, isLecturer }) {
     : []
 
   const labels = buildTurnLabels(session?.turns)
-  // PDF: tiap tab satu halaman (ss-print-page), kecuali Ekspresi wajah yang menyambung di halaman Proses MI; selain itu hanya tab aktif yang tampil.
-  const panel = (id) => (printing ? `flex flex-col gap-3${id === 'ringkasan' || id === 'vokal' ? '' : ' ss-print-page'}` : tab === id ? 'flex flex-col gap-3' : 'hidden')
-  const mounted = (id) => printing || visited.has(id)
-  const printHead = (id) => printing && id !== 'ringkasan' && <h2 className="text-base font-bold font-display text-ink">{id === 'vokal' ? 'Ekspresi wajah' : TABS.find((t) => t.id === id).label}</h2>
+  // PDF lengkap: tiap tab mulai di halaman baru (ss-print-page), kecuali Ekspresi wajah yang menyambung di halaman Proses MI; di layar hanya tab aktif.
+  const panel = (id) => (full ? `flex flex-col gap-3${id === 'vokal' ? '' : ' ss-print-page'}` : tab === id ? 'flex flex-col gap-3' : 'hidden')
+  const mounted = (id) => full || visited.has(id)
+  const printHead = (id) => full && <h2 className="text-base font-bold font-display text-ink">{id === 'vokal' ? 'Ekspresi wajah' : TABS.find((t) => t.id === id).label}</h2>
   // Tinjauan hanya ada pada sesi kelas; sesi mandiri tidak pernah punya catatan dosen.
   const side = session?.class_id && reviews.data && (isLecturer
     ? <ReviewPanel sessionId={session.id} reviews={reviews.data.reviews} average={reviews.data.score_average} gradedElsewhere={reviews.data.graded_elsewhere} onChanged={reviews.reload} />
     : <StudentNotes reviews={reviews.data.reviews} average={reviews.data.score_average} />)
 
   return (
-    <PrintContext.Provider value={printing}>
+    <PrintContext.Provider value={full}>
     <TurnLabels.Provider value={labels}>
     <EvidenceProvider
       turns={session?.turns ?? []}
@@ -329,8 +344,28 @@ function SessionPage({ sessionId, isLecturer }) {
         </SkeletonShell>
       ))}
 
+      {printing && ready && (
+        <MitiSheet
+          scenario={session.scenario}
+          evaluation={evaluation}
+          reviews={reviews.data}
+          identity={[
+            ['Mahasiswa', ownerName],
+            ['NPM', isLecturer ? reviews.data?.student?.npm : user?.npm],
+            ['Kelas', isLecturer ? reviews.data?.student?.class_name : session.class_id && (record?.class_name || 'Latihan kelas')],
+            ['Coder', 'Evaluator otomatis SafeSesi'],
+          ]}
+          session={[
+            ['Skenario', session.scenario.title],
+            ['Percobaan / sesi', exact && record && `${record.attempt} / ${record.number}`],
+            ['Waktu mulai', formatDateTime(session.started_at)],
+            ['Durasi', minutes(session.duration_seconds)],
+          ]}
+        />
+      )}
+
       {session && (
-        <div className={`grid grid-cols-1 gap-3 ${side ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]' : ''}`}>
+        <div data-noprint={printing || undefined} className={`grid grid-cols-1 gap-3 ${side ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]' : ''}`}>
         <Panel as="header" round="2xl" data-tour="evaluasi-header" className="ss-fade-up overflow-hidden">
           <HeroBand
             media={<Avatar name={session.scenario.client_name} src={avatarThumb(session.scenario.client_avatar_file, session.scenario.client_gender)} className="w-20 h-20 text-lg ring-4 ring-white shadow-sm" />}
@@ -342,7 +377,7 @@ function SessionPage({ sessionId, isLecturer }) {
                   </Button>
                 )}
                 {ready && (
-                  <Button variant="outline" size="sm" icon="download" className="min-h-8" onClick={() => setPrinting(true)}>
+                  <Button variant="outline" size="sm" icon="download" className="min-h-8" onClick={() => setChoosingPdf(true)}>
                     Unduh PDF
                   </Button>
                 )}
@@ -357,6 +392,12 @@ function SessionPage({ sessionId, isLecturer }) {
                 <p className="text-[11px] text-slate-600">
                   Mahasiswa: <b>{reviews.data.student.name}</b> ({reviews.data.student.npm || 'tanpa NPM'}) · Kelas: <b>{reviews.data.student.class_name}</b>
                   {reviews.data.student.inactive && ' · Akun tidak aktif'}
+                </p>
+              )}
+              {/* Nama mahasiswa ikut tercetak di PDF (dosen sudah punya baris sendiri di atas). */}
+              {!isLecturer && user && (
+                <p className="text-[11px] text-slate-600">
+                  Mahasiswa: <b>{user.name}</b>{(user.npm || user.asal_institusi) && ` (${user.npm || user.asal_institusi})`}
                 </p>
               )}
               {!isLecturer && (session.class_id || (exact && record?.parentNumber)) && (
@@ -415,12 +456,11 @@ function SessionPage({ sessionId, isLecturer }) {
           )}
 
           {ready && (
-            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-onpage-muted">
+            <p data-noprint className="flex items-start gap-1.5 text-[11px] leading-relaxed text-onpage-muted">
               <span className="material-symbols-outlined !text-[15px]" aria-hidden="true">info</span>
               <span><b>Umpan balik latihan.</b> Bukan nilai akhir, bukan penilaian kompetensi konseling, dan bukan diagnosis. Yang dinilai: seluruh sesi.</span>
             </p>
           )}
-          {printing && reviews.data?.reviews.length > 0 && <PrintReviews reviews={reviews.data.reviews} average={reviews.data.score_average} />}
           {/* Penanda posisi asli bar tab (bar yang menempel tidak bisa dipakai sebagai patokan). */}
           <div ref={tabsStart} className="-mb-3 scroll-mt-[3.75rem]" />
           <div data-noprint data-tour="evaluasi-tabs" className="sticky top-[3.75rem] z-40">
@@ -440,7 +480,7 @@ function SessionPage({ sessionId, isLecturer }) {
           </div>
 
 
-          <div data-tour="evaluasi-konten" className="flex flex-col gap-3">
+          <div data-tour="evaluasi-konten" data-noprint={printing === 'short' || undefined} className="flex flex-col gap-3">
           {mounted('ringkasan') && (
             <div className={panel('ringkasan')}>
               {printHead('ringkasan')}
@@ -465,10 +505,10 @@ function SessionPage({ sessionId, isLecturer }) {
               <VocalTab sessionId={session.id} turns={session.turns} labels={labels} onOpenTurn={openTurn} />
             </div>
           )}
-          {(tab === 'transkrip' || printing) && (
-            <div className={`flex flex-col gap-3${printing ? ' ss-print-page' : ''}`}>
+          {(tab === 'transkrip' || full) && (
+            <div className={`flex flex-col gap-3${full ? ' ss-print-page' : ''}`}>
               {printHead('transkrip')}
-              {origin && !printing && (
+              {origin && !full && (
                 <Button variant="outline" size="sm" icon="arrow_back" className="self-start min-h-9" onClick={goBack}>
                   Kembali ke {tabs.find((t) => t.id === origin.tab)?.label}
                 </Button>
@@ -487,6 +527,19 @@ function SessionPage({ sessionId, isLecturer }) {
         </>
       )}
     </div>
+    {/* Tata letak cetak disusun di halaman yang sama; tirai ini menutupi area isi saja supaya perubahannya tidak terlihat. */}
+    {printing && (
+      <div
+        data-noprint
+        role="status"
+        className="fixed top-14 bottom-0 right-0 z-[45] flex flex-col items-center justify-center gap-3 bg-surface text-onpage"
+        style={{ left: document.querySelector('main')?.getBoundingClientRect().left ?? 0 }}
+      >
+        <Spinner size="lg" className="text-brand" />
+        <p className="text-sm font-bold">Menyiapkan PDF…</p>
+      </div>
+    )}
+    {choosingPdf && <PdfDialog onClose={() => setChoosingPdf(false)} onChoose={(kind) => { setChoosingPdf(false); setPrinting(kind) }} />}
     </EvidenceProvider>
     </TurnLabels.Provider>
     </PrintContext.Provider>
