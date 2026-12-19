@@ -25,6 +25,11 @@ class NotesUpdateResult(BaseModel):
     )
 
 
+def topic_kind(topic: dict[str, Any]) -> str:
+    """Label untuk Peran C saja: topik fakta tersembunyi dicatat lebih ketat (prompt C 1.1.0)."""
+    return "fakta_tersembunyi" if topic.get("hidden_fact_code") else "umum"
+
+
 async def update_topic_notes_llm(
     current_topic_notes: list[dict[str, Any]],
     counselor_utterance: str,
@@ -39,7 +44,7 @@ async def update_topic_notes_llm(
 
     user_prompt = f"""
 ### Daftar Topik & Catatan Saat Ini:
-{json.dumps([{"nama_topik": t.get("topic_name"), "catatan_saat_ini": t.get("description")} for t in current_topic_notes], indent=2, ensure_ascii=False, default=str)}
+{json.dumps([{"nama_topik": t.get("topic_name"), "jenis": topic_kind(t), "catatan_saat_ini": t.get("description")} for t in current_topic_notes], indent=2, ensure_ascii=False, default=str)}
 
 ### Dialog Giliran Ini:
 - Konselor: "{counselor_utterance}"
