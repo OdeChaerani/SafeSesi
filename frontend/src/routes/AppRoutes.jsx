@@ -157,7 +157,7 @@ export default function AppRoutes() {
           <Route path="/kelas-saya" element={only(['student'], <StudentClassesPage />)} />
           <Route path="/kelas-saya/:classId" element={only(['student'], <StudentClassDetailPage />)} />
           <Route path="/riwayat" element={only(['student'], <HistoryPage />)} />
-          <Route path="/evaluasi/:sessionId" element={only(['student', 'lecturer'], <EvaluationPage isLecturer={user?.role === 'lecturer'} />)} />
+          <Route path="/evaluasi/:sessionId" element={only(['student', 'lecturer'], <EvaluationPage isLecturer={user?.role === 'lecturer'} user={user} />)} />
 
           {/* Dosen. key: form dimuat ulang saat berpindah antara "baru" dan "ubah" */}
           <Route path="/dosen" element={only(['lecturer'], <LecturerPage user={user} />)} />

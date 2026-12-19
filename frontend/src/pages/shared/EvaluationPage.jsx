@@ -65,15 +65,15 @@ async function loadSession(sessionId, isLecturer) {
 
 // --- Komponen kecil -----------------------------------------------------------------------
 
-export default function EvaluationPage({ isLecturer = false }) {
+export default function EvaluationPage({ isLecturer = false, user = null }) {
   const { sessionId } = useParams()
   // key: pindah ke sesi lain (mis. sesi induk) memulai halaman dengan keadaan bersih.
-  return <SessionPage key={sessionId} sessionId={sessionId} isLecturer={isLecturer} />
+  return <SessionPage key={sessionId} sessionId={sessionId} isLecturer={isLecturer} user={user} />
 }
 
 // Detail satu sesi: hasil evaluasi dan transkrip dalam satu halaman.
 // Dosen melihat halaman yang sama dengan mahasiswa, tanpa aksi milik mahasiswa, ditambah panel tinjauan.
-function SessionPage({ sessionId, isLecturer }) {
+function SessionPage({ sessionId, isLecturer, user }) {
   const navigate = useNavigate()
   const load = useCallback(() => loadSession(sessionId, isLecturer), [sessionId, isLecturer])
   const detail = useRequest(load)
@@ -165,6 +165,8 @@ function SessionPage({ sessionId, isLecturer }) {
   }
 
   const { session, record, siblings, exact } = detail.data ?? {}
+  // Nama pemilik sesi ikut di judul PDF (kepala halaman dan nama berkas) supaya hasil cetak tidak bisa dianggap milik orang lain.
+  const ownerName = isLecturer ? reviews.data?.student?.name : user?.name
 
   // Cetak setelah semua tab terpasang dan datanya (mis. suara) selesai dimuat; "Simpan sebagai PDF" dipilih di dialog cetak.
   // shortcut: menunggu paling lama ~10 detik lalu tetap mencetak; ganti dengan sinyal selesai-muat dari tiap tab bila perlu.
@@ -173,7 +175,10 @@ function SessionPage({ sessionId, isLecturer }) {
     const title = document.title
     const root = document.documentElement
     const wasDark = root.classList.contains('dark')
-    document.title = `Evaluasi ${session.scenario.title}`
+    document.title = `Evaluasi ${session.scenario.title}${ownerName ? ` - ${ownerName}` : ''}`
+    // Kaki halaman bawaan browser mencetak alamat halaman; ganti sementara ke alamat depan SafeSesi (router tidak ikut berubah).
+    const url = window.location.href
+    window.history.replaceState(window.history.state, '', '/')
     const done = () => setPrinting(false)
     window.addEventListener('afterprint', done)
     let tries = 0
@@ -187,9 +192,10 @@ function SessionPage({ sessionId, isLecturer }) {
       clearInterval(timer)
       window.removeEventListener('afterprint', done)
       document.title = title
+      window.history.replaceState(window.history.state, '', url)
       root.classList.toggle('dark', wasDark)
     }
-  }, [printing, session])
+  }, [printing, session, ownerName])
 
   // Latihan kelas dievaluasi otomatis; ini menutup sesi yang berakhir tanpa lewat tombol Akhiri (mis. tidak aktif).
   const autoRun = useRef(false)
@@ -357,6 +363,12 @@ function SessionPage({ sessionId, isLecturer }) {
                 <p className="text-[11px] text-slate-600">
                   Mahasiswa: <b>{reviews.data.student.name}</b> ({reviews.data.student.npm || 'tanpa NPM'}) · Kelas: <b>{reviews.data.student.class_name}</b>
                   {reviews.data.student.inactive && ' · Akun tidak aktif'}
+                </p>
+              )}
+              {/* Nama mahasiswa ikut tercetak di PDF (dosen sudah punya baris sendiri di atas). */}
+              {!isLecturer && user && (
+                <p className="text-[11px] text-slate-600">
+                  Mahasiswa: <b>{user.name}</b>{(user.npm || user.asal_institusi) && ` (${user.npm || user.asal_institusi})`}
                 </p>
               )}
               {!isLecturer && (session.class_id || (exact && record?.parentNumber)) && (

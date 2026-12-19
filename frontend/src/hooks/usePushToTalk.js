@@ -39,7 +39,9 @@ export default function usePushToTalk() {
       throw new Error('Izin mikrofon ditolak. Izinkan mikrofon lewat ikon gembok di bilah alamat browser, atau gunakan input teks.')
     }
     const mimeType = pickMimeType()
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+    // 32 kbps cukup untuk suara bicara (server mendecode ke 16 kHz mono) dan ±4x lebih kecil dari
+    // bawaan browser, jadi unggahan rekaman panjang lebih jarang terputus.
+    const recorder = new MediaRecorder(stream, { ...(mimeType && { mimeType }), audioBitsPerSecond: 32000 })
     const chunks = []
     recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data)
 
