@@ -8,9 +8,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 from fastapi import HTTPException
+from pydantic import ValidationError
+from starlette.requests import ClientDisconnect
 from core.errors import FieldError
 
-from api.speech import client_turn_audio, transcribe_counselor_audio
+from api.speech import client_turn_audio, report_voice_failure, transcribe_counselor_audio
+from schemas.session import VoiceFailureReport
 from core.config import ELEVEN_LABS_VOICES, Settings
 from services.simulation.orchestrator import _save_turn_pair
 from services.speech.stt import (
@@ -320,6 +323,40 @@ class TestSpeechApi(BaseTestCase):
             self.session["student_id"] = 99
             self.transcribe_call(self.request(AUDIO))
         self.assertEqual(ctx.exception.status_code, 403)
+
+    @patch("api.speech.log_speech_timing")
+    def test_upload_cut_off_is_logged_not_500(self, log):
+        req = self.request(AUDIO)
+        req.body = AsyncMock(side_effect=ClientDisconnect())
+        with self.assertRaises(FieldError) as ctx:
+            self.transcribe_call(req)
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("rekam ulang", ctx.exception.detail)
+        self.assertEqual(log.call_args.args[0], "stt")
+        self.assertEqual(log.call_args.kwargs["status"], "client_disconnect")
+        self.assertEqual(log.call_args.kwargs["expected_kb"], round(len(AUDIO) / 1024, 1))
+
+    def voice_failure_call(self, **body):
+        with patch("api.speech.get_session_by_id", AsyncMock(return_value=self.session)):
+            return self.run_async(report_voice_failure(5, VoiceFailureReport(**body), user=self.user, conn=self.conn))
+
+    @patch("api.speech.log_voice_failure")
+    def test_voice_failure_is_logged(self, log):
+        res = self.voice_failure_call(reason="autoplay_blocked", turn_no=4, context_state="suspended")
+        self.assertEqual(res.status_code, 204)
+        log.assert_called_once_with(5, "autoplay_blocked", 4, "suspended")
+
+    @patch("api.speech.log_voice_failure")
+    def test_voice_failure_other_students_session_forbidden(self, log):
+        self.session["student_id"] = 99
+        with self.assertRaises(HTTPException) as ctx:
+            self.voice_failure_call(reason="decode_failed")
+        self.assertEqual(ctx.exception.status_code, 403)
+        log.assert_not_called()
+
+    def test_voice_failure_rejects_free_text_reason(self):
+        with self.assertRaises(ValidationError):
+            VoiceFailureReport(reason="isi percakapan bebas")
 
     def audio_call(self, turn):
         with patch("api.speech.get_session_by_id", AsyncMock(return_value=self.session)), \

@@ -11,6 +11,10 @@ export const transcribeAudio = (sessionId, blob, { preview = false } = {}) =>
     body: blob,
   })
 
+/** Lapor ke backend bahwa suara klien tidak terdengar (hanya kode alasan; gagal melapor tidak mengganggu sesi). */
+export const reportVoiceFailure = (sessionId, body) =>
+  request(`/sessions/${sessionId}/voice-failure`, { method: 'POST', body: JSON.stringify(body) }).catch(() => {})
+
 /** Audio base64 (MP3) dari backend menjadi ArrayBuffer untuk didekode Web Audio. */
 export const decodeBase64Audio = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer
 
