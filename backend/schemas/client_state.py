@@ -24,6 +24,8 @@ class ClientState(BaseModel):
     discord_present: bool = Field(default=False, description="Apakah ketegangan hubungan tampak")
     discord_context: str | None = Field(default=None, description="Konteks pemicu ketegangan hubungan")
     discord_response: str | None = Field(default=None, description="Bentuk respons ketidaknyamanan klien")
+    client_leaving: bool = Field(default=False, description="Klien memutuskan berpamitan atau mengakhiri sesi pada giliran ini")
+    leaving_reason: str | None = Field(default=None, description="Alasan singkat dari Peran A bila client_leaving true")
     created_at: datetime | None = Field(default=None, description="Waktu pencatatan state")
 
 
@@ -41,6 +43,8 @@ class ClientStateUpdate(BaseModel):
     discord_context: str | None = Field(default=None, description="Konteks pemicu ketegangan hubungan")
     discord_response: str | None = Field(default=None, description="Bentuk respons ketidaknyamanan klien")
     discord_present: bool = Field(default=False, description="Apakah ketegangan hubungan tampak")
+    leaving_reason: str = Field(..., description="Alasan singkat ada/tidaknya keputusan klien pergi, maksimal 20 kata")
+    client_leaving: bool = Field(..., description="Apakah klien memutuskan berpamitan atau mengakhiri sesi pada giliran ini")
 
 
 # Field deskriptif Client State yang diisi State Detail Agent (mode split).
@@ -62,6 +66,7 @@ class StateDecisionNoReason(BaseModel):
     discord_present: bool = Field(..., description="Apakah ketegangan hubungan tampak pada giliran ini")
     ambivalence_lean: AmbivalenceLean = Field(..., description="Sisi pertimbangan yang saat ini lebih menonjol")
     emotion_short: str = Field(..., description="Emosi klien saat ini, maksimal 5 kata")
+    client_leaving: bool = Field(..., description="Apakah klien memutuskan berpamitan atau mengakhiri sesi pada giliran ini")
 
 
 class StateDecision(BaseModel):
@@ -74,6 +79,8 @@ class StateDecision(BaseModel):
     ambivalence_reason: str = Field(..., description="Alasan singkat kecenderungan ambivalensi, maksimal 20 kata")
     ambivalence_lean: AmbivalenceLean = Field(..., description="Sisi pertimbangan yang saat ini lebih menonjol")
     emotion_short: str = Field(..., description="Emosi klien saat ini, maksimal 5 kata")
+    leaving_reason: str = Field(..., description="Alasan singkat ada/tidaknya keputusan klien pergi, maksimal 20 kata")
+    client_leaving: bool = Field(..., description="Apakah klien memutuskan berpamitan atau mengakhiri sesi pada giliran ini")
 
 
 class StateDetail(BaseModel):

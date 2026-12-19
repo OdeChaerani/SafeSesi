@@ -108,6 +108,16 @@ class WordTiming(BaseModel):
     end_ms: int = Field(..., ge=0)
 
 
+class VoiceFailureReport(BaseModel):
+    """Laporan frontend bahwa suara klien tidak diputar. Hanya kode tetap, tanpa teks bebas."""
+
+    reason: Literal[
+        "autoplay_blocked", "audio_error", "decode_failed", "fetch_failed", "voice_mismatch", "no_audio_event", "recovered_without_voice"
+    ]
+    turn_no: int | None = Field(default=None, ge=1, le=_MAX_MS)
+    context_state: Literal["running", "suspended", "interrupted", "closed", "none"] | None = None
+
+
 class CreateTurnRequest(BaseModel):
     """Permintaan pengiriman giliran ucapan konselor."""
 

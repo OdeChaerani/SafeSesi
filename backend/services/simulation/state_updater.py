@@ -19,6 +19,7 @@ from schemas.client_state import (
     StateDetail,
 )
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
+from services.simulation.continuation import PreviousSession, marker_for_a
 from services.simulation.disclosure import resolve_disclosure
 from services.simulation.disclosure import visible_topic_notes
 
@@ -32,6 +33,7 @@ async def update_client_state_llm(
     case_data: dict[str, Any],
     transcript_history: list[dict[str, Any]],
     topic_notes: list[dict[str, Any]] | None = None,
+    previous_session: PreviousSession | None = None,
 ) -> ClientState:
     """Peran A: State Updater (menghasilkan pembaruan ClientState menggunakan LLM).
 
@@ -70,7 +72,7 @@ async def update_client_state_llm(
 - Riwayat & Dampak: {case_data.get('history_impact')}
 - Konteks Perubahan: {case_data.get('expectation_change_context')}
 {notes_section}
-### Kondisi Klien Saat Ini (Sebelum Giliran Konselor Terkini):
+{marker_for_a(previous_session)}### Kondisi Klien Saat Ini (Sebelum Giliran Konselor Terkini):
 {json.dumps(clean_state, indent=2, ensure_ascii=False, default=str)}
 
 ### Riwayat Percakapan Terakhir:
@@ -94,6 +96,8 @@ Keluarkan JSON yang mematuhi skema ClientState.
         role="A",
     )
     new_state = ClientState.model_validate(new_state.model_dump())
+    if not new_state.client_leaving:
+        new_state = new_state.model_copy(update={"leaving_reason": None})  # alasan hanya disimpan bila klien memutuskan pergi
     return _apply_disclosure_floor(current_state.get("disclosure_level"), new_state)
 
 
@@ -145,6 +149,7 @@ async def update_client_state_decision(
     *,
     with_reasons: bool = True,
     history_turns: int = 4,
+    previous_session: PreviousSession | None = None,
 ) -> StateDecision | StateDecisionNoReason:
     """State Decision Agent (Peran A, mode split): memutuskan disclosure_level, discord_present,
     ambivalence_lean, dan emosi singkat yang dibutuhkan Peran B pada giliran ini.
@@ -159,7 +164,7 @@ async def update_client_state_decision(
     user_prompt = f"""
 {context}
 
-### Kondisi Klien Sebelum Giliran Ini:
+{marker_for_a(previous_session)}### Kondisi Klien Sebelum Giliran Ini:
 {json.dumps(previous, indent=2, ensure_ascii=False, default=str)}
 
 ### Riwayat Percakapan Terakhir:
@@ -200,6 +205,8 @@ def provisional_state(previous_state: dict[str, Any], decision: StateDecision) -
         # Kolom Discord hanya berisi saat Discord tampak (sama dengan aturan prompt Peran A).
         discord_context=decision.discord_reason if discord else None,
         discord_response=previous_state.get("discord_response") if discord else None,
+        client_leaving=decision.client_leaving,
+        leaving_reason=decision.leaving_reason if decision.client_leaving else None,
     )
 
 
