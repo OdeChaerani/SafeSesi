@@ -35,7 +35,6 @@ export default function DashboardLayout({
         onSelectTab={onSelectTab}
         isOpen={isSidebarOpen}
         onToggle={() => setIsSidebarOpen((prev) => !prev)}
-        onLogout={onLogout}
       />
       <main
         className={`relative pt-14 min-h-screen overflow-x-clip transition-all duration-300 ease-in-out ${

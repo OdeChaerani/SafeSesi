@@ -22,6 +22,7 @@ import AdminClassDetailPage from '../pages/admin/AdminClassDetailPage'
 import AdminClassesPage from '../pages/admin/AdminClassesPage'
 import AdminUsersPage from '../pages/admin/AdminUsersPage'
 import EvaluationPage from '../pages/shared/EvaluationPage'
+import HelpPage from '../pages/shared/HelpPage'
 import MitiGuidePage from '../pages/shared/MitiGuidePage'
 import ProfilePage from '../pages/shared/ProfilePage'
 import { useToasts } from '../hooks/useToasts'
@@ -176,6 +177,7 @@ export default function AppRoutes() {
           {/* Panduan MITI & Profil */}
           <Route path="/panduan-miti" element={only(['student', 'lecturer'], <MitiGuidePage isLecturer={user?.role === 'lecturer'} />)} />
           <Route path="/profil" element={<ProfilePage />} />
+          <Route path="/bantuan" element={<HelpPage user={user} />} />
         </Route>
 
         <Route path="/admin" element={<Navigate to="/admin/pengguna" replace />} />
@@ -188,7 +190,7 @@ export default function AppRoutes() {
           }
         />
       </Routes>
-    {user?.role === 'student' && <Onboarding user={user} />}
+    {user && <Onboarding user={user} />}
     </>
   )
 }
