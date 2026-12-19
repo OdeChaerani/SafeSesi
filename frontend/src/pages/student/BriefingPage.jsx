@@ -102,17 +102,14 @@ function Briefing({ scenarioId, classId, resumeId }) {
   if (briefing.data === undefined) {
     if (!briefing.error) return <Skeleton />
     return (
-      <div className="flex flex-col gap-3">
-        <ErrorState message={`Briefing tidak bisa dibuka. ${briefing.error.message}`} onRetry={briefing.reload} />
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" icon="arrow_back" onClick={() => navigate('/beranda')} className="min-h-10">
-            Kembali ke beranda
-          </Button>
-          <Button variant="outline" icon="history" onClick={() => navigate('/riwayat')} className="min-h-10">
-            Buka riwayat
-          </Button>
-        </div>
-      </div>
+      <ErrorState message={`Briefing tidak bisa dibuka. ${briefing.error.message}`} onRetry={briefing.reload}>
+        <Button variant="outline" size="sm" icon="arrow_back" onClick={() => navigate('/beranda')} className="min-h-10">
+          Kembali ke beranda
+        </Button>
+        <Button variant="outline" size="sm" icon="history" onClick={() => navigate('/riwayat')} className="min-h-10">
+          Buka riwayat
+        </Button>
+      </ErrorState>
     )
   }
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Annotated, Any, Literal
-from pydantic import ValidationInfo, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Jalur berkas .env di direktori backend
@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     STATE_UPDATE_MODE: Literal["combined", "split"] = "split"
     # single: satu ekspresi per giliran ({reply, expression}). per_sentence: satu ekspresi per kalimat.
     EXPRESSION_MODE: Literal["single", "per_sentence"] = "per_sentence"
+    # Jendela riwayat Peran B: seluruh riwayat sesi berjalan, paling banyak sekian pesan terbaru. Blok "Sesi
+    # sebelumnya" (sesi lanjutan) memakai batas yang sama. Perilaku lama (sebelum prompt B 1.7.0) = 8.
+    B_HISTORY_MAX_MESSAGES: int = Field(default=60, ge=1)
     # Saat startup, uji setiap kombinasi model + budget dengan satu panggilan ringan;
     # startup gagal jika Gemini menolak. Matikan untuk tes / tanpa akses jaringan.
     GEMINI_VALIDATE_ON_STARTUP: bool = True

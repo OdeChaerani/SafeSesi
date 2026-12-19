@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-PROMPT_B_VERSION = "1.6.0"
+PROMPT_B_VERSION = "1.7.0"  # 1.7.0: riwayat sesi berjalan <= B_HISTORY_MAX_MESSAGES (core/config.py, 60; sebelumnya 8) + blok "Sesi Sebelumnya" mode lanjutan
 
 _SYSTEM_BODY_B = """
 Anda adalah klien virtual dalam simulasi konseling Motivational Interviewing (MI) SafeSesi.

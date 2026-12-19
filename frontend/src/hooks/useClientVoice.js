@@ -80,6 +80,9 @@ export default function useClientVoice() {
     return true
   }, [context, playBuffer])
 
+  // Status AudioContext untuk laporan kegagalan suara ('none' = belum dibuat).
+  const contextState = useCallback(() => ctxRef.current?.state ?? 'none', [])
+
   const stop = useCallback(() => {
     streamRef.current = null
     sourceRef.current?.stop()
@@ -201,5 +204,5 @@ export default function useClientVoice() {
     ctxRef.current?.close()
   }, [])
 
-  return { speak, beginStream, pushChunk, endStream, stop, unlock, getSpeech, getCaption, getExpression, isSpeaking, needsUnlock }
+  return { speak, beginStream, pushChunk, endStream, stop, unlock, contextState, getSpeech, getCaption, getExpression, isSpeaking, needsUnlock }
 }

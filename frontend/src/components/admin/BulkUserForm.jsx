@@ -154,7 +154,7 @@ export default function BulkUserForm({ onClose, onDone, onGuard }) {
 
   return (
     <>
-      <div className="relative flex-1 min-h-0 overflow-y-auto px-5 py-3 flex flex-col gap-3">
+      <div data-tour="admin-user-bulk" className="relative flex-1 min-h-0 overflow-y-auto px-5 py-3 flex flex-col gap-3">
         {result ? (<>
           <p role="status" className="text-sm text-ink">
             <strong>{result.created.length}</strong> akun dibuat{result.failed.length > 0 && <>, <strong>{result.failed.length}</strong> gagal</>}.

@@ -23,9 +23,11 @@ export function writeProgress(userId, progress, storage = globalThis.localStorag
   globalThis.window?.dispatchEvent?.(new Event(PROGRESS_EVENT))
 }
 
-/** Mahasiswa yang onboarding-nya belum dimulai atau masih berjalan. Panduan fitur otomatis menunggu sampai ini selesai. */
+const ONBOARDING_ROLES = new Set(['student', 'lecturer', 'admin'])
+
+/** Akun yang onboarding-nya belum dimulai atau masih berjalan. Panduan fitur otomatis menunggu sampai ini selesai. */
 export function isOnboardingPending(userId, role, storage = globalThis.localStorage) {
-  if (role !== 'student' || !userId) return false
+  if (!ONBOARDING_ROLES.has(role) || !userId) return false
   const { status } = readProgress(userId, storage)
   return status === 'new' || status === 'active'
 }

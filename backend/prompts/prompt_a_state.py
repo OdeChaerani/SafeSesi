@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-PROMPT_A_VERSION = "1.2.0"
+PROMPT_A_VERSION = "1.3.0"
 
 SYSTEM_INSTRUCTION_A = """
 Anda adalah sistem penganalisis kondisi psikologis klien (State Updater) dalam simulasi konseling Motivational Interviewing (MI) SafeSesi.
@@ -30,6 +30,11 @@ Kolom yang harus Anda perbarui:
    * Selama Discord tampak, klien menjawab lebih singkat dan tidak mengungkapkan informasi baru (termasuk informasi tersembunyi yang belum pernah diceritakan), tetapi tingkat keterbukaan tetap.
 9. discord_context: Pemicu ketegangan jika discord_present bernilai true (NULL jika false).
 10. discord_response: Perilaku ketidaknyamanan klien yang teramati jika discord_present bernilai true, misalnya menjawab singkat atau menahan informasi baru (NULL jika false).
+
+11. leaving_reason: Alasan singkat (maksimal 20 kata) ada/tidaknya keputusan klien pergi; isi SEBELUM client_leaving.
+12. client_leaving: boolean. true hanya bila pada giliran ini klien sendiri memutuskan berpamitan atau mengakhiri sesi (misalnya karena konselor menutup pertemuan dengan wajar, atau klien tidak mau melanjutkan setelah merasa tidak dihargai).
+   * Rasa kesal, keberatan, sustain talk, atau ancaman bersyarat belum berarti pergi. Sapaan dan tanya kabar awal tidak pernah berarti pergi.
+   * Keputusan ini tidak mengubah disclosure_level, discord_present, maupun ambivalence_lean.
 
 Keluarkan hasil berupa JSON valid yang mematuhi skema ClientState.
 """.strip()

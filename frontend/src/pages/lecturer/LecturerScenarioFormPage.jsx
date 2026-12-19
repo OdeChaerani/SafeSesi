@@ -162,6 +162,7 @@ function Stepper({ content, current, onGo }) {
             <li key={step.id} className="flex-1 min-w-0">
               <button
                 type="button"
+                data-tour={step.id === 'tersembunyi' ? 'dosen-form-tab-tersembunyi' : undefined}
                 onClick={() => onGo(i)}
                 aria-current={i === current ? 'step' : undefined}
                 className={`w-full flex items-center justify-center md:justify-start gap-2 rounded-full px-1 md:px-2.5 py-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand ${i === current ? 'bg-brand-soft' : 'hover:bg-slate-50'}`}

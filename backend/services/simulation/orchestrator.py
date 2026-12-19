@@ -20,6 +20,7 @@ from repositories.turns import get_next_turn_no, get_session_turns, save_turn
 from schemas.client_state import ClientState, StateDetail
 from schemas.session import ExpressionSegment, TurnResponse
 from services.llm.gemini_client import track_usage
+from services.simulation.continuation import PreviousSession
 from services.simulation.expression import (
     expression_for_emotion,
     resolve_expression,
@@ -350,9 +351,19 @@ async def _process_turn_locked(
             if parent_session_id:
                 with timings.sub_stage("load", "parent_turns"):
                     parent_turns = await get_session_turns(conn, parent_session_id)
+                # A dan State Detail tetap membaca riwayat gabungan (jendela 4/8 pesan, tidak berubah). B memakai
+                # current_turns + blok "Sesi sebelumnya". Emosi/penyebab akhir induk = latest_state pada giliran
+                # pertama (baris salinan awal client_state_log), jadi tanpa query tambahan.
                 transcript_history = parent_turns + current_turns
+                previous_session = PreviousSession(
+                    turns=parent_turns,
+                    emotion_type=latest_state.get("emotion_type"),
+                    emotion_cause=latest_state.get("emotion_cause"),
+                    first_turn=not current_turns,
+                )
             else:
                 transcript_history = current_turns
+                previous_session = None
 
         # 4. Shortcut Sapaan (Greeting Bypass - hanya di turn pertama jika diaktifkan)
         if settings.GREETING_SHORTCUT_ENABLED and not transcript_history:
@@ -421,6 +432,7 @@ async def _process_turn_locked(
                         persona=persona,
                         case_data=case_data,
                         transcript_history=transcript_history,
+                        previous_session=previous_session,
                     ),
                     "Peran A",
                     settings.LLM_TURN_TIMEOUT_S,
@@ -437,6 +449,7 @@ async def _process_turn_locked(
                         case_data=case_data,
                         transcript_history=transcript_history,
                         topic_notes=latest_topic_notes,
+                        previous_session=previous_session,
                     ),
                     "Peran A",
                     settings.LLM_TURN_TIMEOUT_S,
@@ -461,11 +474,12 @@ async def _process_turn_locked(
                     case_data=case_data,
                     new_state=new_state,
                     topic_notes=latest_topic_notes,
-                    transcript_history=transcript_history,
+                    transcript_history=current_turns,
                     counselor_utterance=counselor_utterance,
                     hidden_facts=hidden_facts,
                     decision_only=split,
                     on_sentence=forward_sentence,
+                    previous_session=previous_session,
                 ),
                 "Peran B",
                 settings.LLM_TURN_TIMEOUT_S,
@@ -524,7 +538,8 @@ async def _process_turn_locked(
         content=client_reply,
         expression=segments[0].expression,
         expression_segments=segments,
-        suggest_end=suggests_end(counselor_utterance, client_reply),
+        # Keputusan Peran A (diambil sebelum B menjawab) atau kata penutup yang jelas; keduanya hanya saran ke antarmuka.
+        suggest_end=new_state.client_leaving or suggests_end(counselor_utterance, client_reply),
         internal_state=internal_st,
     )
 

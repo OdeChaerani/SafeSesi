@@ -44,7 +44,7 @@
         },
         {
           "code": "H4",
-          "short_title": "Pengalaman bersama orang tua soal tanggung jawab",
+          "short_title": "Orang tua mempertanyakan tanggung jawab yang tidak dituntaskan",
           "fact": "Nadia pernah merasa bersalah setelah orang tua mempertanyakan tanggung jawab yang tidak ia tuntaskan.",
           "min_disclosure_level": "high"
         }
@@ -62,7 +62,7 @@
         "Kekhawatiran terhadap penilaian teman",
         "Pengalaman komentar kurang kompak",
         "Pengalaman meminta bantuan desain",
-        "Pengalaman bersama orang tua soal tanggung jawab"
+        "Orang tua mempertanyakan tanggung jawab yang tidak dituntaskan"
       ]
     },
     "SS-SAR-01": {
@@ -107,7 +107,7 @@
         },
         {
           "code": "H4",
-          "short_title": "Rasa malu dan takut gagal lagi",
+          "short_title": "Malu pernah berhenti kuliah dan takut gagal lagi",
           "fact": "Sari malu karena dulu berhenti di tengah jalan. Ia takut gagal lagi dan dibandingkan dengan teman-temannya yang sudah lulus.",
           "min_disclosure_level": "high"
         }
@@ -125,7 +125,7 @@
         "Pertimbangan biaya dan waktu",
         "Dukungan kakak",
         "Pernah membuka laman pendaftaran",
-        "Rasa malu dan takut gagal lagi"
+        "Malu pernah berhenti kuliah dan takut gagal lagi"
       ]
     },
     "SS-HEN-01": {
@@ -152,7 +152,7 @@
       "hidden_facts": [
         {
           "code": "H1",
-          "short_title": "Pengalaman mencoba berhenti",
+          "short_title": "Pengalaman mencoba berhenti merokok",
           "fact": "Pak Hendra pernah mencoba berhenti dua sampai tiga hari. Ia menjadi uring-uringan dan memarahi karyawan bengkelnya, lalu kembali merokok.",
           "min_disclosure_level": "medium"
         },
@@ -179,7 +179,7 @@
         "Alasan datang dan keadaan merokok",
         "Riwayat dan dampak merokok",
         "Harapan dan arah perubahan",
-        "Pengalaman mencoba berhenti",
+        "Pengalaman mencoba berhenti merokok",
         "Kekhawatiran saat tidak merokok",
         "Kekhawatiran terhadap napas dan kesehatan"
       ]
@@ -220,7 +220,7 @@
         },
         {
           "code": "H3",
-          "short_title": "Rasa kecewa karena pola mulai lalu berhenti",
+          "short_title": "Rasa kecewa karena kebiasaan jalan pagi terhenti",
           "fact": "Bu Rina merasa gagal ketika kebiasaan jalan pagi sebelumnya terhenti saat pekerjaan menumpuk, sehingga ragu membuat janji target rutin baru.",
           "min_disclosure_level": "high"
         }
@@ -237,7 +237,7 @@
         "Harapan dan arah perubahan",
         "Pengalaman berjalan bersama anak",
         "Dukungan keluarga dan jadwal pasangan",
-        "Rasa kecewa karena pola mulai lalu berhenti"
+        "Rasa kecewa karena kebiasaan jalan pagi terhenti"
       ]
     }
   },
@@ -265,7 +265,7 @@
         "Kekhawatiran terhadap penilaian teman": "",
         "Pengalaman komentar kurang kompak": "",
         "Pengalaman meminta bantuan desain": "",
-        "Pengalaman bersama orang tua soal tanggung jawab": ""
+        "Orang tua mempertanyakan tanggung jawab yang tidak dituntaskan": ""
       },
       "turns": [
         {
@@ -461,7 +461,7 @@
         "Pertimbangan biaya dan waktu": "",
         "Dukungan kakak": "",
         "Pernah membuka laman pendaftaran": "",
-        "Rasa malu dan takut gagal lagi": ""
+        "Malu pernah berhenti kuliah dan takut gagal lagi": ""
       },
       "turns": [
         {
@@ -657,7 +657,7 @@
         "Pertimbangan biaya dan waktu": "Sudah menghitung kasar biaya kelas karyawan dan tabungan belum cukup; khawatir penghasilan berkurang jika jam kerja dikurangi.",
         "Dukungan kakak": "",
         "Pernah membuka laman pendaftaran": "Pernah membuka laman pendaftaran kampus, tetapi menutupnya karena bingung harus mulai dari mana.",
-        "Rasa malu dan takut gagal lagi": ""
+        "Malu pernah berhenti kuliah dan takut gagal lagi": ""
       },
       "turns": [
         {
@@ -721,7 +721,7 @@
             "discord_text": "Tidak tampak."
           },
           "notes_after": {
-            "Rasa malu dan takut gagal lagi": "Malu karena dulu berhenti di tengah jalan; takut gagal lagi dan dibandingkan dengan teman-teman yang sudah lulus."
+            "Malu pernah berhenti kuliah dan takut gagal lagi": "Malu karena dulu berhenti di tengah jalan; takut gagal lagi dan dibandingkan dengan teman-teman yang sudah lulus."
           }
         },
         {
@@ -844,7 +844,7 @@
         "Alasan datang dan keadaan merokok": "",
         "Riwayat dan dampak merokok": "",
         "Harapan dan arah perubahan": "",
-        "Pengalaman mencoba berhenti": "",
+        "Pengalaman mencoba berhenti merokok": "",
         "Kekhawatiran saat tidak merokok": "",
         "Kekhawatiran terhadap napas dan kesehatan": ""
       },
@@ -958,7 +958,7 @@
             "discord_text": "Tidak tampak."
           },
           "notes_after": {
-            "Pengalaman mencoba berhenti": "Pernah mencoba berhenti dua sampai tiga hari, tetapi uring-uringan dan memarahi karyawan bengkel, lalu kembali merokok."
+            "Pengalaman mencoba berhenti merokok": "Pernah mencoba berhenti dua sampai tiga hari, tetapi uring-uringan dan memarahi karyawan bengkel, lalu kembali merokok."
           }
         },
         {
@@ -1039,7 +1039,7 @@
         "Harapan dan arah perubahan": "",
         "Pengalaman berjalan bersama anak": "",
         "Dukungan keluarga dan jadwal pasangan": "",
-        "Rasa kecewa karena pola mulai lalu berhenti": ""
+        "Rasa kecewa karena kebiasaan jalan pagi terhenti": ""
       },
       "turns": [
         {
@@ -1088,7 +1088,7 @@
           },
           "notes_after": {
             "Riwayat dan dampak": "Rutinitas sepulang kerja padat menyiapkan makan dan menemani anak; pernah memulai jalan pagi lalu terhenti.",
-            "Rasa kecewa karena pola mulai lalu berhenti": "Merasa kecewa pada diri sendiri saat kebiasaan jalan pagi terhenti sehingga takut gagal lagi."
+            "Rasa kecewa karena kebiasaan jalan pagi terhenti": "Merasa kecewa pada diri sendiri saat kebiasaan jalan pagi terhenti sehingga takut gagal lagi."
           }
         },
         {

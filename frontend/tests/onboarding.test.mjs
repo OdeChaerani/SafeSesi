@@ -32,17 +32,22 @@ test('kemajuan tersimpan per akun dan memberi tahu pendengar', () => {
   assert.equal(notified, 1)
 })
 
-test('hanya mahasiswa yang belum selesai dianggap tertunda', () => {
+test('akun mahasiswa, dosen, dan admin yang belum selesai dianggap tertunda', () => {
   const store = memory()
   assert.equal(isOnboardingPending(1, 'student', store), true)
-  assert.equal(isOnboardingPending(1, 'lecturer', store), false)
+  assert.equal(isOnboardingPending(1, 'lecturer', store), true)
+  assert.equal(isOnboardingPending(1, 'admin', store), true)
+  assert.equal(isOnboardingPending(1, 'unknown', store), false)
   assert.equal(isOnboardingPending(undefined, 'student', store), false)
   writeProgress(1, { status: 'active', step: 4 }, store)
   assert.equal(isOnboardingPending(1, 'student', store), true)
+  assert.equal(isOnboardingPending(1, 'lecturer', store), true)
+  assert.equal(isOnboardingPending(1, 'admin', store), true)
   writeProgress(1, { status: 'skipped', step: 4 }, store)
   assert.equal(isOnboardingPending(1, 'student', store), false)
+  assert.equal(isOnboardingPending(1, 'lecturer', store), false)
   writeProgress(1, { status: 'done', step: 13 }, store)
-  assert.equal(isOnboardingPending(1, 'student', store), false)
+  assert.equal(isOnboardingPending(1, 'admin', store), false)
 })
 
 test('syarat rute cocok dengan teks persis atau pola', () => {
@@ -93,18 +98,30 @@ const sourceFiles = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((
   return e.isDirectory() ? sourceFiles(p) : /\.jsx$/.test(e.name) ? [readFileSync(p, 'utf8')] : []
 })
 
-test('langkah onboarding: id unik, jenis syarat dikenal, dan semua sasaran ada di kode', async () => {
-  const { ONBOARDING_STEPS: steps } = await server.ssrLoadModule('/src/components/tour/onboardingSteps.js')
-  const ids = steps.map((s) => s.id)
-  assert.equal(new Set(ids).size, ids.length)
+test('langkah onboarding semua peran: id unik, jenis syarat dikenal, dan semua sasaran ada di kode', async () => {
+  const { getOnboardingConfig } = await server.ssrLoadModule('/src/components/tour/onboardingSteps.js')
   const source = sourceFiles(join(process.cwd(), 'src')).join('\n')
   // Menu samping dibangun dari daftar (data-tour={`nav-${id}`}); selebihnya harus tertulis di kode sebagai teks.
   const exists = (target) => target.startsWith('nav-') || source.includes(`"${target}"`) || source.includes(`'${target}'`)
-  for (const step of steps) {
-    assert.ok(['route', 'click', 'input', 'event', 'manual'].includes(step.done.type), `${step.id}: jenis syarat`)
-    for (const target of [].concat(step.target ?? [])) assert.ok(exists(target), `${step.id}: sasaran ${target} tidak ditemukan`)
-    if (step.done.target) assert.ok(exists(step.done.target), `${step.id}: sasaran syarat ${step.done.target} tidak ditemukan`)
-    if (step.at) assert.ok(step.goTo, `${step.id}: langkah dengan halaman khusus butuh goTo`)
+  for (const role of ['student', 'lecturer', 'admin']) {
+    const config = getOnboardingConfig(role)
+    assert.ok(config, `${role}: konfigurasi onboarding harus ada`)
+    const steps = config.steps
+    const ids = steps.map((s) => s.id)
+    assert.equal(new Set(ids).size, ids.length, `${role}: id harus unik`)
+    for (const step of steps) {
+      assert.ok(['route', 'click', 'input', 'event', 'manual'].includes(step.done.type), `${role}/${step.id}: jenis syarat`)
+      for (const target of [].concat(step.target ?? [])) assert.ok(exists(target), `${role}/${step.id}: sasaran ${target} tidak ditemukan`)
+      if (step.done.target) assert.ok(exists(step.done.target), `${role}/${step.id}: sasaran syarat ${step.done.target} tidak ditemukan`)
+      if (step.at) assert.ok(step.goTo, `${role}/${step.id}: langkah dengan halaman khusus butuh goTo`)
+      if (step.skipTo) assert.ok(ids.indexOf(step.skipTo) > ids.indexOf(step.id), `${role}/${step.id}: skipTo harus langkah sesudahnya`)
+      if (step.empty) assert.ok(exists(step.empty.target) && step.empty.text, `${role}/${step.id}: keadaan kosong`)
+      if (step.needs) {
+        assert.ok(step.needs.path || exists(step.needs.target), `${role}/${step.id}: sasaran needs tidak ditemukan`)
+        assert.ok(ids.includes(step.needs.reopenAt) && ids.indexOf(step.needs.reopenAt) < ids.indexOf(step.id), `${role}/${step.id}: reopenAt harus langkah sebelumnya`)
+      }
+    }
+    assert.ok(steps[0].modal && steps.at(-1).modal, `${role}: sambutan dan penutup berupa kartu tengah`)
   }
-  assert.ok(steps[0].modal && steps.at(-1).modal, 'sambutan dan penutup berupa kartu tengah')
+  assert.equal(getOnboardingConfig('unknown'), null)
 })

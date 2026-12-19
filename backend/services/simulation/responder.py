@@ -14,6 +14,7 @@ from prompts.prompt_b_responder import (
 from schemas.client_state import ClientState
 from schemas.session import ClientReply, ClientReplyPerSentence, ClientReplySingle, ReplySentence
 from services.llm.gemini_client import LLMConfigRejected, get_gemini_client
+from services.simulation.continuation import PreviousSession, marker_for_b, previous_session_block, turns_json
 from services.simulation.disclosure import filter_hidden_facts
 from services.simulation.disclosure import visible_topic_notes
 from services.simulation.reply_stream import SentenceExtractor
@@ -116,6 +117,7 @@ async def generate_client_response_llm(
     hidden_facts: list[dict[str, Any]],
     decision_only: bool = False,
     on_sentence: Callable[[ReplySentence, int], None] | None = None,
+    previous_session: PreviousSession | None = None,
 ) -> ClientReply:
     """Peran B: Client Responder (ucapan klien virtual dan label raut wajahnya, satu panggilan).
 
@@ -169,11 +171,21 @@ async def generate_client_response_llm(
         else f"- Emosi: {state_dict.get('emotion_type')} ({state_dict.get('emotion_cause')})"
     )
 
+    # Jendela B: seluruh riwayat sesi berjalan, paling banyak B_HISTORY_MAX_MESSAGES pesan terbaru.
+    history_limit = settings.B_HISTORY_MAX_MESSAGES
+    empty_history = "[] (Belum ada percakapan pada sesi ini)" if previous_session else "[] (Belum ada percakapan sebelumnya, sesi baru dimulai)"
+
     # Urutan: bagian statis per sesi dulu (konteks, persona, kasus, petunjuk), lalu bagian
     # yang berubah tiap giliran, riwayat & ucapan terkini di akhir (prefix stabil untuk caching).
+    leaving_line = (
+        "\n- KEPUTUSAN GILIRAN INI: Anda memutuskan mengakhiri sesi sekarang. Balas dengan pamit singkat (1-2 kalimat) "
+        "sesuai emosi Anda; jangan membuka topik baru dan jangan mengungkap informasi baru."
+        if state_dict.get("client_leaving")
+        else ""
+    )
     user_prompt = f"""
 ### Konteks Situasi:
-Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yang sudah dijadwalkan bersama konselor Anda (pengguna adalah konselor).
+Anda sedang berada dalam sesi konseling tatap muka di ruang konseling, yang sudah dijadwalkan bersama konselor Anda (pengguna adalah konselor). Ini bukan telepon atau video call: jangan menyebut "telepon", "sambungan", "panggilan", atau "video call". Bila ingin pergi, katakan pamit atau mengakhiri sesi/pertemuan.{marker_for_b(previous_session)}
 
 ### Profil Persona Anda:
 - Nama: {persona.get('name')}
@@ -196,20 +208,20 @@ Anda sedang berada dalam sesi konseling tatap maya (online video call) resmi yan
 3. Jika konselor bertanya kabar ('Gimana kabarnya?'), jawab kondisi kabar Anda secara ringkas dan wajar. JANGAN melompat langsung membahas topik masalah (seperti masalah utama Anda) sebelum konselor mulai mengeksplorasinya.
 4. Bicaralah wajar dan ringkas (maksimal 2–3 kalimat, tidak lebih dari 40 kata) dengan gaya lisan santai sesuai karakter persona Anda.
 
-### Informasi Tersembunyi (Boleh Diungkap Bertahap HANYA JIKA Konteks Sangat Mendukung):
+{previous_session_block(previous_session, history_limit)}### Informasi Tersembunyi (Boleh Diungkap Bertahap HANYA JIKA Konteks Sangat Mendukung):
 {json.dumps(filtered_hidden_facts, indent=2, ensure_ascii=False, default=str) if filtered_hidden_facts else "[] (Belum ada informasi tersembunyi yang boleh Anda ungkapkan saat ini)"}
 
 ### Kondisi Emosi & Keterbukaan Anda Saat Ini:
 {emotion_line}
 - Tingkat Keterbukaan: {state_dict.get('disclosure_level')}
 - Ambivalensi: {state_dict.get('ambivalence_lean')} (Ingin Berubah: {state_dict.get('reasons_to_change')} | Bertahan: {state_dict.get('reasons_to_maintain')})
-- Ketegangan Hubungan (Discord): {discord_line(state_dict)}
+- Ketegangan Hubungan (Discord): {discord_line(state_dict)}{leaving_line}
 
 ### Catatan Pembahasan Topik Sejauh Ini:
 {json.dumps([{"topik": t.get("topic_name"), "catatan": t.get("description")} for t in visible_topic_notes(topic_notes)], indent=2, ensure_ascii=False, default=str)}
 
 ### Riwayat Percakapan Sebelumnya:
-{json.dumps([{"speaker": t.get("speaker"), "content": t.get("content")} for t in transcript_history[-8:]], indent=2, ensure_ascii=False, default=str) if transcript_history else "[] (Belum ada percakapan sebelumnya, sesi baru dimulai)"}
+{turns_json(transcript_history[-history_limit:]) if transcript_history else empty_history}
 
 ### Ucapan Konselor Terkini:
 "{counselor_utterance}"

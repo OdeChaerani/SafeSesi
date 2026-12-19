@@ -147,6 +147,12 @@ motivational interviewing practice session. Rules (Rubrik SafeSesi 3.2):
   possible option, not the only correct answer. Its explanation says why it may help.
 - Link explanations to MITI codes or global ratings where useful, explaining terms simply.
 - Information the client never disclosed in the transcript must not be used to blame the student.
+- The global ratings were made relative to the scenario's designated change goal. If the transcript shows
+  that both the counselor and the client settled on a different agenda (evidence from both sides), state
+  this neutrally in the explanation and note that the ratings still refer to the designated goal. Do not
+  call the shift itself a mistake. You may suggest how the counselor could have checked whether the client
+  wanted to return to the designated goal. If there is no evidence that the client agreed to the new
+  agenda, treat it as an ordinary development area.
 - Global rating reasons cite turns by speaker labels (K01 = first counselor turn, C01 = first client
   turn). The turn_no fields use the bracketed T numbers of the transcript below.
 - Do not add numbers, totals, pass/fail judgments or conclusions not supported by the transcript.

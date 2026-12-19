@@ -27,7 +27,9 @@ export default function LecturerClassesPage() {
           <SkeletonShell label="Memuat kelas"><InfoCardsSkeleton /><CardGridSkeleton /></SkeletonShell>
         )
       ) : data.length === 0 ? (
-        <EmptyState icon="school" title="Belum ada kelas">Admin belum memasukkan akun ini ke kelas mana pun.</EmptyState>
+        <div data-tour="dosen-kelas-kosong">
+          <EmptyState icon="school" title="Belum ada kelas">Admin belum memasukkan akun ini ke kelas mana pun.</EmptyState>
+        </div>
       ) : (
         <>
           <div data-tour="dosen-kelas-ringkasan" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

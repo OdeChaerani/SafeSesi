@@ -25,6 +25,7 @@ const ADMIN_NAV_ITEMS = [
 ]
 
 const GUIDE_ITEM = { id: 'panduan-miti', label: 'Panduan MITI', icon: 'auto_stories', path: '/panduan-miti' }
+const HELP_ITEM = { id: 'bantuan', label: 'Bantuan', icon: 'help', path: '/bantuan' }
 
 function NavButton({ item, isActive, isOpen, onClick, tour, badge = 0 }) {
   return (
@@ -59,7 +60,6 @@ export default function Sidebar({
   isOpen = false,
   onToggle,
   user,
-  onLogout,
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -79,9 +79,6 @@ export default function Sidebar({
       : item.path === '/dosen'
         ? location.pathname === '/dosen'
         : location.pathname.startsWith(item.path)
-
-  // Ciut: rel ikon (di HP tersembunyi). Lebar: ikon beserta labelnya.
-  const label = (text) => (isOpen ? <span className="truncate">{text}</span> : <span className="sr-only">{text}</span>)
 
   return (
     <aside
@@ -131,19 +128,15 @@ export default function Sidebar({
         )}
       </div>
 
-      {onLogout && (
-        <button
-          type="button"
-          onClick={onLogout}
-          title={isOpen ? undefined : 'Keluar akun'}
-          className={`h-12 shrink-0 rounded-full bg-rose-50 text-sm font-semibold text-rose-600 hover:bg-rose-100 flex items-center justify-center gap-3 transition cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
-            isOpen ? 'w-full' : 'w-12'
-          }`}
-        >
-          <span className="material-symbols-outlined !text-[20px]" aria-hidden="true">logout</span>
-          {label('Keluar akun')}
-        </button>
-      )}
+      <nav aria-label="Menu bantuan" className={`shrink-0 flex flex-col bg-slate-50 p-2 ${isOpen ? 'rounded-3xl' : 'w-16 rounded-full'}`}>
+        <NavButton
+          item={HELP_ITEM}
+          tour="nav-bantuan"
+          isActive={isItemActive(HELP_ITEM)}
+          isOpen={isOpen}
+          onClick={() => navigate(HELP_ITEM.path)}
+        />
+      </nav>
     </aside>
   )
 }

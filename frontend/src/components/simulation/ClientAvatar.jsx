@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Euler, Quaternion, Vector3 } from 'three'
 import { useAnimations, useGLTF } from '@react-three/drei'
+import { HEAD_SHARE, NECK_SHARE, createNodState, stepNod } from '../../utils/headNod'
 
 // Avatar Ready Player Me: tidak punya tulang rahang, tapi punya morph target jawOpen dan viseme_*.
 // Animasi Idle diambil dari animations.glb (nama tulang sama dengan avatar).
@@ -169,7 +170,7 @@ const headPos = new Vector3()
 const HEAD_SIDE = 0.12 // meter di kanan tulang kepala (lebar kepala + jarak)
 const HEAD_UP = 0.165 // meter di atas tulang kepala: sekitar dahi
 
-function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
+function Avatar({ url, getSpeech, getExpression, expression, listening, onHeadScreen }) {
   const group = useRef()
   const { scene } = useGLTF(url)
   const { animations: baseClips } = useGLTF(ANIMATIONS_URL)
@@ -195,7 +196,11 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
   const head = useRef(null)
   const mouth = useRef({ jawOpen: 0, ...Object.fromEntries(VISEMES.map((v) => [v, 0])) })
   const volumeEnv = useRef(0)
+  const speechGap = useRef(9) // detik sejak suara terakhir; jeda antar kalimat tidak boleh dianggap 'diam'
+  const lastExpression = useRef('neutral')
   const talk = useRef(0) // 0 diam .. 1 bicara, untuk gerak kepala
+  const listenHold = useRef(0) // sisa detik 'masih menyimak' agar jeda singkat antar status tidak memutus anggukan
+  const nodState = useRef(createNodState()) // anggukan menyimak episodik berbasis ekspresi (kurva halus di headNod.js)
   const idleMotion = useRef({ weight: 0, quiet: 2, phase: 0, sway: 1, pitchBias: 0, nextTilt: 7, tiltStart: -1, tiltDur: 2.4, tiltSign: 1 })
   const blink = useRef({ next: 2, t: -1 })
   const face = useRef(Object.fromEntries(FACE_MORPHS.map((n) => [n, 0])))
@@ -227,12 +232,19 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
   }, [actions])
 
   useFrame((state, delta) => {
+    // Batasi delta agar pindah tab / drop frame tidak membuat animasi dan jadwal anggukan melompat.
+    const dt = Math.min(delta, 0.05)
     const speech = getSpeech?.() ?? null
-    const activeExpression = speech ? (getExpression?.() || expression) : expression
+    // Antar kalimat aliran, suara bisa kosong sesaat (kalimat berikut belum siap). Pose, gerak kepala dan
+    // ekspresi tetap 'bicara' selama jeda singkat itu agar tidak bolak-balik Idle <-> Talking (patah).
+    speechGap.current = speech ? 0 : speechGap.current + dt
+    const talking = speechGap.current < 0.7
+    if (speech) lastExpression.current = getExpression?.() || expression
+    const activeExpression = talking ? lastExpression.current : expression
     const m = mouth.current
 
     // Tubuh: animasi bicara selama suara diputar (gestur kesal bila ekspresi 'tense'), Idle setelahnya.
-    const next = !speech ? 'Idle' : activeExpression === 'tense' ? TENSE_TALK : TALKING
+    const next = !talking ? 'Idle' : activeExpression === 'tense' ? TENSE_TALK : TALKING
     if (next !== pose.current && actions[next]) {
       actions[pose.current]?.fadeOut(0.5)
       actions[next].reset().fadeIn(0.5).play()
@@ -242,15 +254,15 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
     // Ekspresi wajah diperbarui lebih dulu agar kontribusi morph mulut ikut dihitung dalam batas total bukaan.
     // Ekspresi penuh selama bicara (kecuali morph mulut yang menarik bibir/gigi), lalu melunak saat diam.
     const preset = EXPRESSIONS[activeExpression] || EXPRESSIONS.neutral
-    const faceRate = speech ? EXPRESSION_TUNING.speakingTransitionRate : EXPRESSION_TUNING.restingTransitionRate
+    const faceRate = talking ? EXPRESSION_TUNING.speakingTransitionRate : EXPRESSION_TUNING.restingTransitionRate
     for (const name of FACE_MORPHS) {
       let strength = MOUTH_TUNING.restingExpression
-      if (speech) {
+      if (talking) {
         if (TEETH_EXPOSING_MORPHS.has(name)) strength = MOUTH_TUNING.speakingTeethMorphScale
         else if (name.startsWith('mouth')) strength = MOUTH_TUNING.speakingMouthExpression
         else strength = 1
       }
-      face.current[name] = approach(face.current[name], (preset[name] ?? 0) * strength, faceRate, delta)
+      face.current[name] = approach(face.current[name], (preset[name] ?? 0) * strength, faceRate, dt)
       setMorph(meshes, name, face.current[name])
     }
 
@@ -261,7 +273,7 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
       volumeEnv.current,
       targetVolume,
       targetVolume > volumeEnv.current ? MOUTH_TUNING.volumeAttackRate : MOUTH_TUNING.volumeReleaseRate,
-      delta,
+      dt,
     )
     if (speech?.hasCues && speech.viseme) {
       const vScale = MOUTH_TUNING.visemeScale[speech.viseme] ?? 1
@@ -277,7 +289,7 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
     for (const name of Object.keys(m)) {
       const target = targets[name] ?? 0
       const rate = target > m[name] ? MOUTH_TUNING.mouthAttackRate : MOUTH_TUNING.mouthReleaseRate
-      m[name] = approach(m[name], target, rate, delta)
+      m[name] = approach(m[name], target, rate, dt)
     }
 
     // Batas atas jawOpen & batas atas total bukaan gabungan (jawOpen + semua viseme aktif + ekspresi mulut).
@@ -314,7 +326,7 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
     // Saat diam, sisi kanan = cermin sisi kiri: bahu & lengan Idle tidak simetris (5–7°) sehingga badan
     // tampak miring. Pose dasar ketiga avatar simetris sempurna, jadi cermin (x, -y, -z, w) aman.
     // Saat bicara, gestur animasi dipakai apa adanya (perpindahan halus ~0,5 detik).
-    symmetry.current = approach(symmetry.current, pose.current === 'Idle' ? 1 : 0, 4, delta)
+    symmetry.current = approach(symmetry.current, pose.current === 'Idle' ? 1 : 0, 4, dt)
     if (symmetry.current > 0.001) {
       for (const [left, right] of mirrorPairs.current) {
         MIRROR.set(left.quaternion.x, -left.quaternion.y, -left.quaternion.z, left.quaternion.w)
@@ -322,25 +334,36 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
       }
     }
 
-    // Anggukan & miring kecil saat bicara, ditambahkan di atas animasi tubuh (mixer menimpa rotasi Head tiap frame).
-    talk.current = approach(talk.current, speech ? 1 : 0, 4, delta)
+    // Gabungkan gerak kepala (bicara, menyimak, diam prosedural) ke satu (pitch, yaw, roll) lalu bagi ke
+    // leher & kepala agar rotasi tidak bertabrakan dan tidak patah di satu sendi.
     const t = state.clock.elapsedTime
-    if (head.current && talk.current > 0.001) {
-      head.current
-        .rotateX((Math.sin(t * 3.2) * 0.035 + Math.sin(t * 1.6) * 0.015) * talk.current)
-        .rotateZ(Math.cos(t * 2.1) * 0.025 * talk.current)
-        .rotateY(Math.sin(t * 1.2) * 0.02 * talk.current)
+    let headPitch = 0
+    let headYaw = 0
+    let headRoll = 0
+
+    // Anggukan & miring kecil saat bicara, ditambahkan di atas animasi tubuh (mixer menimpa rotasi tiap frame).
+    talk.current = approach(talk.current, talking ? 1 : 0, 4, dt)
+    if (talk.current > 0.001) {
+      headPitch += (Math.sin(t * 3.2) * 0.035 + Math.sin(t * 1.6) * 0.015) * talk.current
+      headRoll += Math.cos(t * 2.1) * 0.025 * talk.current
+      headYaw += Math.sin(t * 1.2) * 0.02 * talk.current
     }
 
-    // Variasi diam prosedural: napas dada, gerak kepala menyimak, dan miring sesekali; menunggu ~1,8 dtk setelah bicara.
+    // Menyimak: anggukan episodik halus berbasis ekspresi selama konselor bicara / jawaban disiapkan; berhenti saat klien bicara.
+    listenHold.current = listening ? 0.8 : Math.max(0, listenHold.current - dt)
+    const nod = stepNod(nodState.current, dt, !talking && listenHold.current > 0, activeExpression)
+    headPitch += nod.pitch
+    headRoll += nod.roll
+
+    // Variasi diam prosedural: napas dada selalu halus saat diam; ayunan & miring kepala diredam saat menyimak agar tidak bentrok.
     const im = idleMotion.current
     const style = IDLE_STYLE[activeExpression] || IDLE_STYLE.neutral
-    im.quiet = speech ? 0 : im.quiet + delta
-    im.weight = approach(im.weight, !speech && im.quiet > 1.8 ? 1 : 0, 2.2, delta)
-    im.phase += delta * style.tempo
-    im.sway = approach(im.sway, style.sway, 2, delta)
-    im.pitchBias = approach(im.pitchBias, style.pitchBias, 2, delta)
-    if (im.tiltStart < 0 && im.weight > 0.8 && t > im.nextTilt) {
+    im.quiet = talking ? 0 : im.quiet + dt
+    im.weight = approach(im.weight, !talking && im.quiet > 1.8 ? 1 : 0, 2.2, dt)
+    im.phase += dt * style.tempo
+    im.sway = approach(im.sway, style.sway, 2, dt)
+    im.pitchBias = approach(im.pitchBias, style.pitchBias, 2, dt)
+    if (im.tiltStart < 0 && im.weight > 0.8 && nod.weight < 0.2 && t > im.nextTilt) {
       im.tiltStart = t
       im.tiltSign = Math.random() < 0.5 ? -1 : 1
     }
@@ -356,10 +379,18 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
     if (im.weight > 0.001) {
       const p = im.phase
       bones.current.Spine2?.rotateX(Math.sin(p * 1.35) * 0.014 * im.sway * im.weight)
-      head.current
-        ?.rotateX(((Math.sin(p * 1.15) * 0.012 + Math.sin(p * 0.47) * 0.008) * im.sway + im.pitchBias) * im.weight)
-        .rotateZ((Math.cos(p * 0.73) * 0.014 * im.sway + tilt) * im.weight)
-        .rotateY(Math.sin(p * 0.59) * 0.016 * im.sway * im.weight)
+      const idleHeadWeight = im.weight * (1 - nod.weight * 0.7)
+      headPitch += ((Math.sin(p * 1.15) * 0.012 + Math.sin(p * 0.47) * 0.008) * im.sway + im.pitchBias) * idleHeadWeight
+      headRoll += (Math.cos(p * 0.73) * 0.014 * im.sway + tilt) * idleHeadWeight
+      headYaw += Math.sin(p * 0.59) * 0.016 * im.sway * idleHeadWeight
+    }
+
+    const neck = bones.current.Neck
+    if (neck && (headPitch || headYaw || headRoll)) {
+      neck.rotateY(headYaw * NECK_SHARE).rotateX(headPitch * NECK_SHARE).rotateZ(headRoll * NECK_SHARE)
+    }
+    if (head.current && (headPitch || headYaw || headRoll)) {
+      head.current.rotateY(headYaw * HEAD_SHARE).rotateX(headPitch * HEAD_SHARE).rotateZ(headRoll * HEAD_SHARE)
     }
 
     // Arahkan kedua mata ke kamera setelah Head selesai diperbarui di semua pose (Idle maupun Talking).
@@ -394,7 +425,7 @@ function Avatar({ url, getSpeech, getExpression, expression, onHeadScreen }) {
   return <primitive ref={group} object={scene} position={[0, -1.52, 0]} />
 }
 
-export default function ClientAvatar({ url, getSpeech, getExpression, expression = 'neutral', onHeadScreen }) {
+export default function ClientAvatar({ url, getSpeech, getExpression, expression = 'neutral', listening = false, onHeadScreen }) {
   return (
     // Kamera dekat & sejajar mata: klien terlihat dari dada ke atas, seperti duduk di seberang meja.
     // Latar transparan; ruangan dan meja berupa gambar di VirtualClientStage.
@@ -403,7 +434,7 @@ export default function ClientAvatar({ url, getSpeech, getExpression, expression
       <directionalLight position={[-1.5, 1.8, 2]} intensity={1.5} color="#fff4e2" />
       <directionalLight position={[2, 1, -1]} intensity={0.4} color="#f5b51b" />
       <Suspense fallback={null}>
-        <Avatar url={url} getSpeech={getSpeech} getExpression={getExpression} expression={expression} onHeadScreen={onHeadScreen} />
+        <Avatar url={url} getSpeech={getSpeech} getExpression={getExpression} expression={expression} listening={listening} onHeadScreen={onHeadScreen} />
       </Suspense>
     </Canvas>
   )

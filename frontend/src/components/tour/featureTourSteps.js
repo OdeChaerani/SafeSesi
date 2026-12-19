@@ -412,7 +412,7 @@ const TOURS = [
       {
         target: 'evaluasi-header',
         title: 'Ringkasan Sesi',
-        description: 'Info klien, target perubahan, dan lama sesi. Unduh PDF menyimpan hasil evaluasi. Mahasiswa juga bisa menekan Latih lagi untuk mengulang skenario.',
+        description: 'Info klien, target perubahan, dan lama sesi. Unduh PDF menyimpan hasil evaluasi, versi 1 halaman atau lengkap. Mahasiswa juga bisa menekan Latih lagi untuk mengulang skenario.',
       },
       {
         target: 'evaluasi-penilaian',
@@ -449,6 +449,22 @@ const TOURS = [
         target: 'miti-content',
         title: 'Aturan dan Rumus',
         description: 'Arti tiap kode perilaku, rumus %CR dan R:Q, dan batas durasi sesi, untuk membantu membaca evaluasi.',
+      },
+    ],
+  },
+  {
+    match: (path) => path === '/bantuan',
+    label: 'Pusat Bantuan',
+    steps: [
+      {
+        target: 'bantuan-topik',
+        title: 'Pertanyaan per Topik',
+        description: 'Klik pertanyaan untuk membuka jawabannya.',
+      },
+      {
+        target: 'bantuan-kontak',
+        title: 'Lapor Kendala',
+        description: 'Kirim email ke admin dengan format laporan yang sudah disiapkan.',
       },
     ],
   },
