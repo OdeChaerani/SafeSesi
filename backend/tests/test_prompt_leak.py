@@ -142,7 +142,7 @@ class TestSystemPromptsScenarioFree(BaseTestCase):
 
 class TestPacingRule(BaseTestCase):
     def test_version_and_pacing_rule(self):
-        self.assertEqual(PROMPT_B_VERSION, "1.6.0")
+        self.assertEqual(PROMPT_B_VERSION, "1.7.0")
         for text in (SYSTEM_INSTRUCTION_B, SYSTEM_INSTRUCTION_B_PER_SENTENCE):
             self.assertIn("paling banyak SATU informasi pribadi baru per giliran", text)
             self.assertIn("jangan membawanya sendiri, sekalipun tingkat keterbukaan sudah tinggi", text)
