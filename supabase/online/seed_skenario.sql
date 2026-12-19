@@ -72,7 +72,7 @@ BEGIN
             (v_nadia_id, 'H1', 'Kekhawatiran terhadap penilaian teman', 'Nadia takut dianggap tidak serius atau tidak dapat diandalkan jika meminta pengurangan tanggung jawab atau menolak tugas tambahan.', 1, 'medium'::public.disclosure_level),
             (v_nadia_id, 'H2', 'Pengalaman komentar kurang kompak', 'Pada kepanitiaan sebelumnya, seorang teman pernah menyebut Nadia kurang kompak ketika ia tidak dapat membantu karena tugas kuliah.', 2, 'medium'::public.disclosure_level),
             (v_nadia_id, 'H3', 'Pengalaman meminta bantuan desain', 'Pada acara sebelumnya, Nadia pernah meminta bantuan desain dan teman bersedia membantu. Pada kepanitiaan saat ini, ia belum meminta bantuan.', 3, 'medium'::public.disclosure_level),
-            (v_nadia_id, 'H4', 'Pengalaman bersama orang tua soal tanggung jawab', 'Nadia pernah merasa bersalah setelah orang tua mempertanyakan tanggung jawab yang tidak ia tuntaskan.', 4, 'high'::public.disclosure_level);
+            (v_nadia_id, 'H4', 'Orang tua mempertanyakan tanggung jawab yang tidak dituntaskan', 'Nadia pernah merasa bersalah setelah orang tua mempertanyakan tanggung jawab yang tidak ia tuntaskan.', 4, 'high'::public.disclosure_level);
 
         INSERT INTO public.scenario_initial_states (
             scenario_id, emotion_type, emotion_cause, disclosure_level, disclosure_trigger,
@@ -137,7 +137,7 @@ BEGIN
 
         INSERT INTO public.scenario_hidden_facts (scenario_id, code, short_title, fact, sort_order, min_disclosure_level)
         VALUES
-            (v_hendra_id, 'H1', 'Pengalaman mencoba berhenti', 'Pak Hendra pernah mencoba berhenti dua sampai tiga hari. Ia menjadi uring-uringan dan memarahi karyawan bengkelnya, lalu kembali merokok.', 1, 'medium'::public.disclosure_level),
+            (v_hendra_id, 'H1', 'Pengalaman mencoba berhenti merokok', 'Pak Hendra pernah mencoba berhenti dua sampai tiga hari. Ia menjadi uring-uringan dan memarahi karyawan bengkelnya, lalu kembali merokok.', 1, 'medium'::public.disclosure_level),
             (v_hendra_id, 'H2', 'Kekhawatiran saat tidak merokok', 'Ia takut tidak kuat menahan gelisah dan mudah marah jika berhenti, baik di bengkel maupun di rumah. Ia juga tidak mau memakai obat atau permen bantu karena tidak ingin bergantung pada hal lain.', 2, 'medium'::public.disclosure_level),
             (v_hendra_id, 'H3', 'Kekhawatiran terhadap napas dan kesehatan', 'Belakangan ia mudah sesak napas ketika mendorong motor atau naik tangga. Ia khawatir itu tanda kesehatannya memburuk, tetapi gengsi mengakuinya pada istrinya.', 3, 'high'::public.disclosure_level);
 
@@ -206,7 +206,7 @@ BEGIN
         VALUES
             (v_rina_id, 'H1', 'Pengalaman berjalan bersama anak', 'Bu Rina menikmati jalan santai bersama anaknya pada akhir pekan karena bisa mengobrol tanpa terasa seperti kewajiban olahraga, serta ingin menjadi contoh aktif bagi anaknya.', 1, 'medium'::public.disclosure_level),
             (v_rina_id, 'H2', 'Dukungan keluarga dan jadwal pasangan', 'Waktu pagi dan sore terasa padat karena urusan anak, namun suaminya pernah menawarkan menemani atau bergantian menjaga anak bila jadwal kerjanya memungkinkan.', 2, 'medium'::public.disclosure_level),
-            (v_rina_id, 'H3', 'Rasa kecewa karena pola mulai lalu berhenti', 'Bu Rina merasa gagal ketika kebiasaan jalan pagi sebelumnya terhenti saat pekerjaan menumpuk, sehingga ragu membuat janji target rutin baru.', 3, 'high'::public.disclosure_level);
+            (v_rina_id, 'H3', 'Rasa kecewa karena kebiasaan jalan pagi terhenti', 'Bu Rina merasa gagal ketika kebiasaan jalan pagi sebelumnya terhenti saat pekerjaan menumpuk, sehingga ragu membuat janji target rutin baru.', 3, 'high'::public.disclosure_level);
 
         INSERT INTO public.scenario_initial_states (
             scenario_id, emotion_type, emotion_cause, disclosure_level, disclosure_trigger,
@@ -274,7 +274,7 @@ BEGIN
             (v_sari_id, 'H1', 'Pertimbangan biaya dan waktu', 'Sari sudah menghitung kasar biaya kuliah kelas karyawan dan merasa tabungannya belum cukup. Ia juga khawatir penghasilannya berkurang jika jam kerjanya dikurangi untuk kuliah.', 1, 'medium'::public.disclosure_level),
             (v_sari_id, 'H2', 'Dukungan kakak', 'Kakaknya sudah lulus dan pernah menawarkan diri mencarikan informasi kelas karyawan. Sari belum menanggapi tawaran itu.', 2, 'medium'::public.disclosure_level),
             (v_sari_id, 'H3', 'Pernah membuka laman pendaftaran', 'Sari pernah membuka laman pendaftaran sebuah kampus, tetapi menutupnya sebelum selesai karena bingung harus mulai dari mana.', 3, 'medium'::public.disclosure_level),
-            (v_sari_id, 'H4', 'Rasa malu dan takut gagal lagi', 'Sari malu karena dulu berhenti di tengah jalan. Ia takut gagal lagi dan dibandingkan dengan teman-temannya yang sudah lulus.', 4, 'high'::public.disclosure_level);
+            (v_sari_id, 'H4', 'Malu pernah berhenti kuliah dan takut gagal lagi', 'Sari malu karena dulu berhenti di tengah jalan. Ia takut gagal lagi dan dibandingkan dengan teman-temannya yang sudah lulus.', 4, 'high'::public.disclosure_level);
 
         INSERT INTO public.scenario_initial_states (
             scenario_id, emotion_type, emotion_cause, disclosure_level, disclosure_trigger,
