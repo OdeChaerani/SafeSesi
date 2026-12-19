@@ -72,7 +72,7 @@ function ScenarioPicker({ classId, selected, onSelect, preselect }) {
     .filter((s) => !needle || `${s.title} ${s.client_name ?? ''}`.toLowerCase().includes(needle))
 
   return (
-    <fieldset className="flex flex-col gap-2 min-w-0">
+    <fieldset data-tour="dosen-latihan-skenario" className="flex flex-col gap-2 min-w-0">
       <legend className="text-xs font-semibold text-ink mb-1">Skenario</legend>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex gap-0.5 rounded-xl bg-slate-100 p-1">
@@ -151,14 +151,14 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
 
   return (
     <Modal labelledBy="assignment-title" onClose={onClose} className="w-[min(44rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)]">
-      <form onSubmit={submit} noValidate>
+      <form data-tour="dosen-latihan-dialog" onSubmit={submit} noValidate>
         <div className="flex items-center gap-3 bg-brand-line text-ink py-3 pl-5 pr-3">
           <span className="material-symbols-outlined !text-[26px] text-accent" aria-hidden="true">{assignment ? 'event' : 'assignment_add'}</span>
           <div className="min-w-0">
             <h2 id="assignment-title" className="text-base font-bold font-display">{assignment ? 'Ubah pengaturan latihan' : 'Tambah latihan'}</h2>
             <p className="text-[11px] text-slate-700">{assignment ? 'Berlaku untuk seluruh mahasiswa di kelas ini.' : 'Pilih skenario, lalu atur tenggat dan percobaannya.'}</p>
           </div>
-          <CloseButton label="Batal" onClick={onClose} disabled={saving} className="ml-auto" />
+          <CloseButton label="Batal" data-tour="dosen-latihan-tutup" onClick={onClose} disabled={saving} className="ml-auto" />
         </div>
         <div className="flex flex-col gap-3 p-4 sm:p-5">
         {assignment ? (
@@ -169,6 +169,7 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
         {selected?.visibility === 'catalog' && (
           <p className="text-xs text-amber-800">Skenario ini ada di katalog, jadi mahasiswa juga bisa berlatih mandiri dengannya di luar tugas kelas.</p>
         )}
+        <div data-tour="dosen-latihan-atur" className="flex flex-col gap-3">
         <div className="flex flex-col gap-2 rounded-2xl bg-brand-faint p-3">
         <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
           Tenggat (WIB), boleh kosong
@@ -186,6 +187,7 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
           </span>
           <Input id="sesi-percobaan" size="md" type="number" inputMode="numeric" min={1} max={MAX_SESSIONS_LIMIT} step={1} className="w-28"
             value={sessions} onChange={(e) => setSessions(e.target.value)} aria-describedby="sesi-percobaan-help" aria-invalid={wholeNumber(sessions, MAX_SESSIONS_LIMIT) === null} />
+        </div>
         </div>
         {error && <p role="alert" className="text-xs font-semibold text-rose-700">{error}</p>}
         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

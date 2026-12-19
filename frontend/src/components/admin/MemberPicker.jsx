@@ -173,8 +173,8 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
       <div className="p-3 flex flex-col gap-2">
         <SearchInput value={searchText} onChange={setSearchText} placeholder={isStudent ? 'Cari nama, email, atau NPM' : 'Cari nama, email, atau NIP'} label={`Cari ${noun}`} />
         {isStudent && (
-          <details className="rounded-xl border border-slate-200 bg-slate-50/60">
-            <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-brand">Tempel daftar NPM sebagai gantinya</summary>
+          <details data-tour="admin-npm-kotak" className="rounded-xl border border-slate-200 bg-slate-50/60">
+            <summary data-tour="admin-npm-buka" className="cursor-pointer px-3 py-2 text-xs font-semibold text-brand">Tempel daftar NPM sebagai gantinya</summary>
             <NpmImport classId={classId} onAdded={(n) => onAdded(n, noun)} onError={onError} />
           </details>
         )}

@@ -16,7 +16,7 @@ const ROLES = [
 ]
 const COUNT_TABS = [
   { id: 'one', label: 'Satu akun', icon: 'person' },
-  { id: 'many', label: 'Banyak akun', icon: 'group_add' },
+  { id: 'many', label: 'Banyak akun', icon: 'group_add', tour: 'admin-user-tab-many' },
 ]
 const EMPTY = { name: '', email: '', role: 'student', npm: '', isExternal: false, institution: '', nip: '' }
 
@@ -108,10 +108,11 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
       wide={isMany}
       guard={guard}
       busy={isLoading}
+      closeTour="admin-user-tutup"
       onClose={onClose}
     >
       {({ requestClose, dismiss }) => (<>
-        <div className="px-5 pt-3">
+        <div data-tour="admin-user-tabs" className="px-5 pt-3">
           <Tabs
             items={COUNT_TABS}
             value={isMany ? 'many' : 'one'}
@@ -123,7 +124,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
         </div>
 
         <div className={isMany ? 'hidden' : 'contents'}>
-        <form id="user-form" onSubmit={(e) => handleSubmit(e, dismiss)} className="relative flex-1 min-h-0 overflow-y-auto px-5 py-3 flex flex-col gap-2.5">
+        <form data-tour="admin-user-satu" id="user-form" onSubmit={(e) => handleSubmit(e, dismiss)} className="relative flex-1 min-h-0 overflow-y-auto px-5 py-3 flex flex-col gap-2.5">
           {error && !FIELDS_WITH_INPUT.includes(errorField) && (
             <div role="alert" className="ss-fade-in p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>

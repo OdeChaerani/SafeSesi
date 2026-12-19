@@ -313,7 +313,7 @@ export default function AdminUsersPage({ user }) {
               <option value="kedaluwarsa">Kedaluwarsa</option>
               <option value="dihapus">Dihapus</option>
             </Select>
-            <Button ref={addButtonRef} icon="add" onClick={openPanel} className="!h-11">
+            <Button ref={addButtonRef} data-tour="admin-pengguna-tambah" icon="add" onClick={openPanel} className="!h-11">
               Tambah
             </Button>
         </div>
