@@ -20,7 +20,7 @@ from repositories.turns import get_next_turn_no, get_session_turns, save_turn
 from schemas.client_state import ClientState, StateDetail
 from schemas.session import ExpressionSegment, TurnResponse
 from services.llm.gemini_client import track_usage
-from services.simulation.continuation import PreviousSession
+from services.simulation.continuation import CONTINUATION_GRACE_TURNS, PreviousSession
 from services.simulation.expression import (
     expression_for_emotion,
     resolve_expression,
@@ -360,6 +360,7 @@ async def _process_turn_locked(
                     emotion_type=latest_state.get("emotion_type"),
                     emotion_cause=latest_state.get("emotion_cause"),
                     first_turn=not current_turns,
+                    grace=sum(t.get("speaker") == "counselor" for t in current_turns) < CONTINUATION_GRACE_TURNS,
                 )
             else:
                 transcript_history = current_turns
@@ -454,6 +455,10 @@ async def _process_turn_locked(
                     "Peran A",
                     settings.LLM_TURN_TIMEOUT_S,
                 )
+
+        # Aturan kode, sebelum B menjawab: di awal sesi lanjutan klien belum boleh pergi.
+        if previous_session and previous_session.grace:
+            new_state = new_state.model_copy(update={"client_leaving": False, "leaving_reason": None})
 
         # 6. Peran B (Client Responder). Raut tiap kalimat diselesaikan dengan aturan kode yang sama
         # dengan hasil akhir (label tak valid -> pemetaan emosi; Discord aktif -> bukan senang).

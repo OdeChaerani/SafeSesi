@@ -152,12 +152,14 @@ class TestOrchestratorContinuation(unittest.IsolatedAsyncioTestCase):
         async def fake_turns(conn: Any, session_id: int) -> list[dict[str, Any]]:
             return own_turns if session_id == self.session_id else msgs("INDUK", 4)
 
+        self.leaving = False
+
         async def fake_decision(**kwargs: Any) -> StateDecision:
             self.decision_kwargs = kwargs
             return StateDecision(
                 disclosure_reason="x", disclosure_level="medium", discord_reason="x", discord_present=False,
                 ambivalence_reason="x", ambivalence_lean="both", emotion_short="Cemas",
-                leaving_reason="x", client_leaving=False,
+                leaving_reason="x", client_leaving=self.leaving,
             )
 
         async def fake_b(**kwargs: Any) -> ClientReply:
@@ -227,6 +229,30 @@ class TestOrchestratorContinuation(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.b_kwargs["previous_session"])
         self.assertIsNone(self.decision_kwargs["previous_session"])
         self.assertEqual({c.args[1] for c in self.get_turns.await_args_list}, {self.session_id})
+
+
+class TestContinuationGrace(unittest.IsolatedAsyncioTestCase):
+    """Tiga giliran konselor pertama di sesi lanjutan: klien tidak boleh pergi."""
+
+    _setup = TestOrchestratorContinuation._setup
+    _turn = TestOrchestratorContinuation._turn
+
+    async def _leaving_after(self, parent_id: int | None, counselor_turns: int) -> bool:
+        self._setup(parent_id, own_turns=msgs("BERJALAN", counselor_turns * 2))
+        self.leaving = True
+        await self._turn()
+        return self.b_kwargs["new_state"].client_leaving
+
+    async def test_third_turn_of_continuation_keeps_client(self):
+        self.assertFalse(await self._leaving_after(PARENT_ID, 2))
+        self.assertIn("jangan pamit", marker_for_b(self.b_kwargs["previous_session"]))
+
+    async def test_fourth_turn_of_continuation_may_leave(self):
+        self.assertTrue(await self._leaving_after(PARENT_ID, 3))
+        self.assertNotIn("jangan pamit", marker_for_b(self.b_kwargs["previous_session"]))
+
+    async def test_first_session_is_unchanged(self):
+        self.assertTrue(await self._leaving_after(None, 0))
 
 
 class TestShortDecisionReasons(unittest.TestCase):
