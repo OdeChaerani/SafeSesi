@@ -61,9 +61,9 @@ class TestResolveExpression(BaseTestCase):
         self.assertEqual(resolve_expression("happy", "Lega", discord_present=True), "tense")
         self.assertEqual(resolve_expression("senang", None, discord_present=True), "tense")
 
-    def test_other_labels_kept_during_discord(self):
+    def test_all_labels_become_tense_during_discord(self):
         for label in ("neutral", "sad", "anxious", "tense"):
-            self.assertEqual(resolve_expression(label, None, discord_present=True), label)
+            self.assertEqual(resolve_expression(label, None, discord_present=True), "tense")
 
 
 class TestResolveExpressionSegments(BaseTestCase):
