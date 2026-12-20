@@ -4,6 +4,7 @@ import TopBar from '../layout/TopBar'
 export default function SimulationHeader({
   scenarioTitle = 'Menghadapi kewalahan oleh kesibukan',
   category = 'Latihan Kelas',
+  sessionLabel,
   elapsedSeconds,
   onExitSession,
   isEnding = false,
@@ -42,6 +43,7 @@ export default function SimulationHeader({
             <span className="hidden md:inline bg-brand-soft text-brand text-[10px] font-semibold px-2.5 py-0.5 rounded-full tracking-wide uppercase shrink-0">
               {category}
             </span>
+            {sessionLabel && <span className="hidden md:inline text-[11px] text-white/80 font-semibold shrink-0">{sessionLabel}</span>}
           </div>
         </>
       }

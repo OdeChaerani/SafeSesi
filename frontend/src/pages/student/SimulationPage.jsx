@@ -17,6 +17,8 @@ import TopBar from '../../components/layout/TopBar'
 import CloseButton from '../../components/ui/CloseButton'
 import { SHORT_SESSION_S, LIMITED_SESSION_S } from '../../utils/evaluationShared'
 import { formatClock } from '../../utils/format'
+import { listSessions } from '../../services/sessions'
+import { numberSessions } from '../../utils/sessionNumbers'
 import { Bone, HeroSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 // Isi konfirmasi mengakhiri sesi; dampak evaluasi mengikuti aturan durasi Rubrik 2.1 (lihat miti_evaluator.agents_to_run).
 function endMessage({ seconds, hasTurns, suggested }) {
@@ -158,6 +160,14 @@ function SimulationRoom({ session, user, onEnded, practice }) {
     changeTarget: scenario.change_target,
   }
   const counselorName = user?.name || 'Konselor'
+
+  // "Percobaan 2 · Sesi 3" dan nama kelas di header, dinomori seperti di briefing. Gagal dimuat: header tanpa keduanya.
+  const loadPlace = useCallback(async () => {
+    if (practice) return null
+    const data = await listSessions({ limit: 100, scenarioId: scenario.id, type: session.class_id ? 'class' : 'independent' })
+    return numberSessions(data.items.filter((item) => item.class_id === session.class_id)).find((item) => item.id === session.id)
+  }, [practice, scenario.id, session.class_id, session.id])
+  const place = useRequest(loadPlace).data
 
   const navigate = useNavigate()
   // Garis waktu sesi = jam dinding sejak sesi dibuat, menurut server. Jam perangkat tidak dipakai (performance.now
@@ -526,7 +536,8 @@ function SimulationRoom({ session, user, onEnded, practice }) {
       {/* 1. Header Bar: Navbar Putih dengan Timer di samping tombol Akhiri Sesi */}
       <SimulationHeader
         scenarioTitle={scenario.title}
-        category={practice ? 'Latihan Pengantar' : session.class_id ? 'Latihan Kelas' : 'Latihan Mandiri'}
+        category={practice ? 'Latihan Pengantar' : session.class_id ? place?.class_name || 'Latihan Kelas' : 'Latihan Mandiri'}
+        sessionLabel={place && `Percobaan ${place.attempt} · Sesi ${place.number}`}
         elapsedSeconds={elapsedSeconds}
         onExitSession={handleConfirmExit}
         isEnding={isEnding}

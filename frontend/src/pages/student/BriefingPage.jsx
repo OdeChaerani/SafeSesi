@@ -129,9 +129,11 @@ function Briefing({ scenarioId, classId, resumeId }) {
   const mode = !resumeId && wantContinue && continuable.length > 0 ? 'continue' : 'new'
   const startBlocked = exhausted && mode === 'new'
   const resumable = history.data?.find((item) => item.id === resumeId && item.status === 'in_progress')
-  const parentId =
-    mode === 'continue' ? (continuable.some((item) => item.id === chosenParent) ? chosenParent : continuable[0].id) : null
-  const parent = continuable.find((item) => item.id === parentId)
+  const picked = continuable.find((item) => item.id === chosenParent) ?? continuable[0]
+  const parent = mode === 'continue' ? picked : undefined
+  const parentId = parent?.id ?? null
+  // Nomor sesi yang akan dibuat, agar tidak terbaca seolah sesi terpilih belum dijalani.
+  const startLabel = parent ? `Mulai sesi ${parent.number + 1}` : 'Mulai sesi'
   // Pilihan "lanjutkan" dari katalog belum bisa dipastikan selama riwayat dimuat.
   const isWaitingHistory = chosenMode === 'continue' && history.data === undefined && !history.error
 
@@ -206,6 +208,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
               history={history}
               continuable={continuable}
               mode={mode}
+              startLabel={startLabel}
               onModeChange={setChosenMode}
               parentId={parentId}
               onParentChange={setChosenParent}
@@ -233,7 +236,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
             onClick={resumeId ? () => askResume(resumeId) : askStart}
             className="w-full min-h-12 !shadow-lg"
           >
-            {resumeId ? 'Buka lagi sesi' : isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
+            {resumeId ? 'Buka lagi sesi' : isStarting ? 'Menyiapkan sesi...' : parent ? `Lanjutkan ke sesi ${parent.number + 1}` : startLabel}
           </Button>
         </div>
       )}
@@ -241,7 +244,7 @@ function Briefing({ scenarioId, classId, resumeId }) {
       {pending && (
         <DeviceCheckModal
           isClass={Boolean(classId)}
-          confirmLabel={pending.type === 'resume' ? 'Buka lagi sesi' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
+          confirmLabel={pending.type === 'resume' ? 'Buka lagi sesi' : startLabel}
           isStarting={isStarting}
           onConfirm={confirm}
           onClose={() => setPending(null)}

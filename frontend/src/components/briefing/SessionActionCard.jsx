@@ -132,6 +132,7 @@ export default function SessionActionCard({
   history,
   continuable,
   mode,
+  startLabel,
   onModeChange,
   parentId,
   onParentChange,
@@ -200,7 +201,7 @@ export default function SessionActionCard({
 
       <div data-tour="briefing-mulai" className="hidden lg:block mt-auto">
         <Button size="sm" iconRight="play_arrow" loading={isStarting} disabled={startBlocked} onClick={onStart} className="w-full min-h-11">
-          {isStarting ? 'Menyiapkan sesi...' : mode === 'continue' ? 'Lanjutkan sesi' : 'Mulai sesi'}
+          {isStarting ? 'Menyiapkan sesi...' : startLabel}
         </Button>
       </div>
     </Panel>
