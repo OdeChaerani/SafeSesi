@@ -14,24 +14,30 @@ export default function CameraPreview({ onCamera }) {
   useEffect(() => {
     let stream
     let cancelled = false
+    const fail = (message) => {
+      if (cancelled) return
+      setError(message)
+      onCameraRef.current?.({ denied: true })
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
-      Promise.resolve().then(() => setError('Browser ini tidak mendukung kamera.'))
-      return undefined
+      Promise.resolve().then(() => fail('Browser ini tidak mendukung kamera.'))
+      return () => {
+        cancelled = true
+      }
     }
     navigator.mediaDevices
       .getUserMedia({ video: { width: { ideal: CAMERA_WIDTH_PX }, height: { ideal: CAMERA_HEIGHT_PX } }, audio: false })
       .then((s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop())
         stream = s
+        // Izin dicabut atau kamera dilepas di tengah sesi.
+        s.getVideoTracks()[0].onended = () => fail('Kamera terputus.')
         if (videoRef.current) {
           videoRef.current.srcObject = s
           onCameraRef.current?.({ video: videoRef.current })
         }
       })
-      .catch(() => {
-        setError('Izin kamera ditolak. Latihan tetap bisa berjalan tanpa kamera.')
-        onCameraRef.current?.({ denied: true })
-      })
+      .catch(() => fail('Kamera tidak bisa dibuka. Periksa izin kamera di browser.'))
     return () => {
       cancelled = true
       onCameraRef.current?.(null)
