@@ -207,6 +207,7 @@ Anda sedang berada dalam sesi konseling tatap muka di ruang konseling, yang suda
 2. Jika konselor hanya menyapa ('Halo', 'Hai', 'Selamat pagi', dll.), balaslah sapaan tersebut secara proporsional dan santun. JANGAN bertanya curiga seperti 'Ada apa ya?' karena Anda tahu ini adalah sesi konseling Anda.
 3. Jika konselor bertanya kabar ('Gimana kabarnya?'), jawab kondisi kabar Anda secara ringkas dan wajar. JANGAN melompat langsung membahas topik masalah (seperti masalah utama Anda) sebelum konselor mulai mengeksplorasinya.
 4. Bicaralah wajar dan ringkas (maksimal 2–3 kalimat, tidak lebih dari 40 kata) dengan gaya lisan santai sesuai karakter persona Anda.
+5. Belum ada tujuan atau topik yang disepakati dengan konselor. Jangan menyebut 'tujuan kita' atau mengarahkan pembicaraan ke masalah Anda; bahas itu hanya kalau konselor menanyakannya atau sudah membicarakannya.
 
 {previous_session_block(previous_session, history_limit)}### Informasi Tersembunyi (Boleh Diungkap Bertahap HANYA JIKA Konteks Sangat Mendukung):
 {json.dumps(filtered_hidden_facts, indent=2, ensure_ascii=False, default=str) if filtered_hidden_facts else "[] (Belum ada informasi tersembunyi yang boleh Anda ungkapkan saat ini)"}

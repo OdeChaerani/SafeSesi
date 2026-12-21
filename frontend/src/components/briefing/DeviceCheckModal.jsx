@@ -10,7 +10,8 @@ const getStream = (constraints) =>
 
 /**
  * Cek perangkat sebelum masuk sesi: pratinjau wajah dan uji mikrofon. Tidak ada yang direkam atau disimpan.
- * Tombol mulai tetap aktif tanpa izin, walau di produksi klien hanya bisa dijawab lewat mikrofon. Perangkat dilepas saat modal ditutup.
+ * Latihan kelas mewajibkan kamera: tombol mulai terkunci sampai pratinjau tampil. Selain itu tombol tetap aktif tanpa izin.
+ * Perangkat dilepas saat modal ditutup.
  */
 export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, onConfirm, onClose }) {
   const [camera, setCamera] = useState('waiting') // waiting | ready | blocked
@@ -120,7 +121,7 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
           />
           {camera !== 'ready' && (
             <p role="status" className="absolute px-4 text-center text-xs text-slate-200">
-              {camera === 'waiting' ? 'Menunggu izin kamera...' : 'Kamera tidak bisa dipakai. Sesi tetap bisa dimulai.'}
+              {camera === 'waiting' ? 'Menunggu izin kamera...' : isClass ? 'Kamera wajib untuk latihan kelas. Izinkan kamera di browser, lalu buka lagi cek ini.' : 'Kamera tidak bisa dipakai. Sesi tetap bisa dimulai.'}
             </p>
           )}
         </div>
@@ -152,7 +153,7 @@ export default function DeviceCheckModal({ confirmLabel, isClass, isStarting, on
         </ul>
         <p className="text-center text-[11px] text-slate-600">Pengecekan ini tidak direkam atau disimpan.</p>
 
-        <Button iconRight="play_arrow" className="w-full min-h-10" loading={isStarting} onClick={onConfirm}>
+        <Button iconRight="play_arrow" className="w-full min-h-10" loading={isStarting} disabled={isClass && camera !== 'ready'} onClick={onConfirm}>
           {isStarting ? 'Menyiapkan...' : confirmLabel}
         </Button>
       </div>
