@@ -53,7 +53,7 @@ const HELP = {
           ['Mikrofon tidak terdeteksi atau suara saya tidak masuk?', 'Izinkan mikrofon lewat ikon gembok di bilah alamat browser, pastikan perangkat mikrofon yang benar terpilih dan tidak sedang dipakai aplikasi lain, lalu muat ulang halaman.'],
           ['Suara klien virtual tidak terdengar atau balasannya lambat?', 'Periksa volume dan perangkat keluaran suara. Balasan bergantung pada koneksi internet, jadi gunakan jaringan yang stabil.'],
           ['Avatar lama dimuat atau patah-patah?', 'Pemuatan pertama butuh waktu karena model 3D diunduh. Tutup tab atau aplikasi berat lain, lalu muat ulang halaman.'],
-          ['Apakah kamera wajib dan untuk apa?', 'Kamera hanya membaca ekspresi wajah untuk bahan evaluasi. Pratinjaunya bisa dibuka dari ruang simulasi.'],
+          ['Apakah kamera wajib dan untuk apa?', 'Wajib untuk latihan kelas, tidak wajib untuk latihan mandiri. Kamera hanya membaca ekspresi wajah untuk bahan evaluasi. Pratinjaunya bisa dibuka dari ruang simulasi.'],
         ],
       },
       {

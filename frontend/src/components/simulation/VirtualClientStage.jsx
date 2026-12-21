@@ -17,7 +17,7 @@ import tableImage from '../../assets/table.png' // lapisan transparan seukuran l
 // Three.js cukup besar; dimuat terpisah hanya di halaman simulasi.
 const ClientAvatar = lazy(() => import('./ClientAvatar'))
 
-// Pengamatan wajah bersifat tambahan: latihan tetap berjalan bila kamera ditolak atau model gagal dimuat.
+// Latihan mandiri tetap berjalan tanpa kamera (latihan kelas tidak); model wajah yang gagal dimuat tidak menghentikan keduanya.
 const FACE_STATUS_TEXT = {
   idle: 'Pengamatan ekspresi wajah belum aktif.',
   loading: 'Menyiapkan pengamatan ekspresi wajah...',
@@ -35,7 +35,7 @@ export default function VirtualClientStage({
   getElapsedMs = () => 0,
   voice,
   expression = 'neutral',
-  cameraLocked = false, // latihan kelas: kamera selalu menyala, tanpa tombol mematikan
+  cameraLocked = false, // latihan kelas: kamera wajib menyala; tanpa kamera, giliran tidak bisa dikirim
   practice = false, // ruang latihan pengantar: kamera hanya pratinjau, tanpa pengamatan wajah
 }) {
   const [openPanel, setOpenPanel] = useState(null) // 'bio' | 'cam' | null: satu dropdown kiri saja
@@ -49,6 +49,9 @@ export default function VirtualClientStage({
   const [camera, setCamera] = useState(null)
   const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera: practice ? null : camera })
 
+  const cameraMissing = cameraLocked && !camera?.video
+  const inputLocked = isProcessing || cameraMissing
+
   const [inputText, setInputText] = useState('')
   const [isReviewingVoice, setIsReviewingVoice] = useState(false)
   const voiceInputRef = useRef(null)
@@ -61,7 +64,7 @@ export default function VirtualClientStage({
   const getLevel = useCallback(() => voiceInputRef.current?.getLevel() ?? 0, [])
   const recording = Boolean(voiceStatus?.recording)
   const listening = Boolean(voiceStatus?.listening) // masih menangkap suara (belum diselesaikan)
-  const canSend = !isProcessing && Boolean(inputText.trim())
+  const canSend = !inputLocked && Boolean(inputText.trim())
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!canSend) return
@@ -84,7 +87,7 @@ export default function VirtualClientStage({
       }}
       onStatus={setVoiceStatus}
       onReviewChange={handleReviewChange}
-      disabled={isProcessing}
+      disabled={inputLocked}
       sendOnStop={!ALLOW_TYPING}
       large={!ALLOW_TYPING}
     />
@@ -169,7 +172,7 @@ export default function VirtualClientStage({
               )
             }
             keepMounted // kamera tetap menyala saat dropdown ditutup (untuk pengamatan ekspresi)
-            indicator={<span className={`w-1.5 h-1.5 rounded-full ${isCamActive ? 'bg-emerald-500' : 'bg-slate-300'}`} />}
+            indicator={<span className={`w-1.5 h-1.5 rounded-full ${isCamActive ? 'bg-emerald-500' : 'bg-slate-300'} ${camera?.denied ? '!bg-rose-500' : ''}`} />}
           >
           {/* Pratinjau saja, tidak direkam. */}
           <div className="w-full h-32 rounded-xl bg-slate-100 flex items-center justify-center relative overflow-hidden">
@@ -239,6 +242,19 @@ export default function VirtualClientStage({
       )}
       <div className="flex-1" />
 
+      {cameraMissing && (
+        <div role="alert" className="relative z-30 mb-2 flex flex-col items-center gap-2 rounded-2xl border border-amber-200 bg-white px-4 py-3 text-center text-xs text-ink shadow-xl">
+          <p className="font-semibold">
+            {camera?.denied ? 'Kamera wajib untuk latihan kelas. Izinkan atau pasang kamera, lalu muat ulang halaman.' : 'Menunggu kamera...'}
+          </p>
+          {camera?.denied && (
+            <button type="button" onClick={() => window.location.reload()} className="min-h-10 rounded-full bg-accent px-4 font-bold text-brand cursor-pointer">
+              Muat ulang
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Input konselor: suara (satu rekaman = satu giliran). Kotak ketik hanya di development. */}
       <div className="relative w-full max-w-xl z-20 pb-3 px-4">
         <form
@@ -260,7 +276,7 @@ export default function VirtualClientStage({
                 // Kotak dikosongkan = rekaman dibuang; ketikan berikutnya menjadi giliran ketikan.
                 if (!e.target.value && isReviewingVoice) voiceInputRef.current?.dismiss()
               }}
-              disabled={isProcessing}
+              disabled={inputLocked}
               aria-label="Respons konselor"
               placeholder={voiceStatus?.message ?? 'Ketik respons atau tekan mikrofon…'}
               className="flex-1 min-w-0 h-11 bg-slate-50 border border-slate-200 rounded-full px-4 text-xs md:text-sm text-ink placeholder-slate-400 focus:outline-none focus:border-accent focus:bg-white transition"

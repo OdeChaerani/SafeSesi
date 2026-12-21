@@ -25,7 +25,7 @@ const ADMIN_NAV_ITEMS = [
 ]
 
 const GUIDE_ITEM = { id: 'panduan-miti', label: 'Panduan MITI', icon: 'auto_stories', path: '/panduan-miti' }
-const HELP_ITEM = { id: 'bantuan', label: 'Bantuan', icon: 'help', path: '/bantuan' }
+const HELP_ITEM = { id: 'bantuan', label: 'Bantuan', icon: 'support_agent', path: '/bantuan' }
 
 function NavButton({ item, isActive, isOpen, onClick, tour, badge = 0 }) {
   return (

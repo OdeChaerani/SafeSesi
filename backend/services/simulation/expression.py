@@ -41,14 +41,14 @@ _KEYWORDS: tuple[tuple[Expression, tuple[str, ...]], ...] = (
 
 def resolve_expression(label: str | None, emotion: str | None, discord_present: bool = False) -> Expression:
     """Label Peran B setelah aturan kode; cadangan pemetaan emosi bila label kosong/tidak valid."""
+    # Saat Discord aktif semua kalimat bernada tegang, agar suara tidak melunak di tengah balasan (mis. saat pamit).
+    if discord_present:
+        return "tense"
     text = (label or "").strip().lower()
     text = _ALIASES.get(text, text)
     if text not in EXPRESSIONS:
         logger.info("Ekspresi Peran B tidak valid (%r); memakai pemetaan emosi Client State.", label)
         return expression_for_emotion(emotion, discord_present)
-    # Saat Discord aktif klien tidak tampak senang.
-    if discord_present and text == "happy":
-        return "tense"
     return text
 
 
@@ -96,7 +96,7 @@ def resolve_expression_segments(
 
     - Mode single (sentences kosong): 1 segmen penuh memakai `resolve_expression(reply_obj.expression, ...)`.
     - Mode per_sentence: tiap kalimat dicocokkan berurutan terhadap `final_reply`; label tak valid jatuh ke
-      `expression_for_emotion`; saat `discord_present=True`, `"happy"` diganti `"tense"`.
+      `expression_for_emotion`; saat `discord_present=True` semua kalimat `"tense"`.
     - Bila gabungan kalimat tidak cocok atau struktur rusak, jatuh aman ke 1 segmen penuh.
     """
     if not final_reply:
