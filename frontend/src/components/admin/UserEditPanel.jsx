@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTakenAccounts } from '../../hooks/useTakenAccounts'
 import { deleteUserPhoto, updateUser, uploadUserPhoto } from '../../services/admin'
 import { getRoleLabel } from '../../services/auth'
+import { formatNip } from '../../utils/format'
 import Button from '../ui/Button'
 import FormField from '../ui/FormField'
 import PhotoField from './PhotoField'
@@ -28,7 +29,7 @@ export default function UserEditPanel({ user, onClose, onSaved }) {
   const isLecturer = user.role === 'lecturer'
 
   const set = (key) => (value) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
+    setForm((prev) => ({ ...prev, [key]: key === 'nip' ? value.replace(/\s/g, '') : value }))
     setError({ field: null, message: '' })
   }
 
@@ -75,7 +76,7 @@ export default function UserEditPanel({ user, onClose, onSaved }) {
 
   const fieldError = (field) => (error.field === field ? error.message : (taken.find((t) => t.field === field)?.detail ?? ''))
   const input = (key, label, props = {}) => (
-    <FormField id={`edit-${key}`} label={label} value={form[key]} onChange={set(key)} disabled={saving} error={fieldError(key)} {...props} />
+    <FormField id={`edit-${key}`} label={label} value={key === 'nip' ? formatNip(form[key]) : form[key]} onChange={set(key)} disabled={saving} error={fieldError(key)} {...props} />
   )
 
   return (
@@ -86,7 +87,7 @@ export default function UserEditPanel({ user, onClose, onSaved }) {
       busy={saving}
       onClose={onClose}
     >
-      {({ requestClose, dismiss }) => (<>
+      {({ dismiss }) => (<>
         <form id="edit-user-form" onSubmit={(e) => submit(e, dismiss)} noValidate className="relative flex-1 min-h-0 overflow-y-auto px-5 py-3 flex flex-col gap-2.5">
           <PhotoField user={user} name={form.name} value={photo} onChange={setPhoto} disabled={saving} />
           {input('name', 'Nama Lengkap', { required: true, inputRef: nameRef })}
@@ -97,8 +98,7 @@ export default function UserEditPanel({ user, onClose, onSaved }) {
           {error.message && !error.field && <p role="alert" className="text-xs font-semibold text-rose-700">{error.message}</p>}
         </form>
         <footer className="flex justify-end gap-2 px-5 py-3 border-t border-slate-200">
-          <Button variant="outline" onClick={requestClose} disabled={saving} className="min-h-10">Batal</Button>
-          <Button type="submit" form="edit-user-form" icon="check" loading={saving} disabled={!dirty || taken.length > 0} className="min-h-10">Simpan</Button>
+          <Button type="submit" form="edit-user-form" icon="check" loading={saving} disabled={!dirty || taken.length > 0} className="w-full min-h-10">Simpan</Button>
         </footer>
       </>)}
     </SidePanel>

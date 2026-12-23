@@ -3,7 +3,7 @@ import { createUsersBulk, uploadUserPhoto } from '../../services/admin'
 import { useTakenAccounts } from '../../hooks/useTakenAccounts'
 import { getRoleLabel } from '../../services/auth'
 import { BULK_LIMIT, linksToCsv, matchPhotos, parseBulkUsers, toPayload } from '../../utils/bulkUsers'
-import { formatDateTime } from '../../utils/format'
+import { formatDateTime, formatNip } from '../../utils/format'
 import { squarePhoto } from '../../utils/photo'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
@@ -11,6 +11,7 @@ import Button from '../ui/Button'
 import Table from '../ui/Table'
 import Textarea from '../ui/Textarea'
 import { xlsxToText } from '../../utils/xlsx'
+import Tooltip from '../ui/Tooltip'
 
 const EXAMPLE_HEADERS = ['Nama', 'Email', 'Peran', 'NPM atau NIP', 'Asal institusi']
 const EXAMPLE_ROWS = [
@@ -239,17 +240,17 @@ export default function BulkUserForm({ onClose, onDone, onGuard }) {
                       <td className="px-4 py-2 text-slate-700">{r.line}</td>
                       <td className="px-4 py-2">
                         {r.problems.length === 0 && (
-                          <label title="Pilih foto" className="relative inline-block cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-brand">
+                          <Tooltip text="Pilih foto" decorative focusable={false}><label className="relative inline-block cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-brand">
                             <input type="file" accept="image/*" onChange={pickOne(r)} disabled={busy} className="sr-only" aria-label={`Pilih foto ${r.name}`} />
                             <Avatar name={r.name} src={photos[r.email.toLowerCase()]?.url} className="w-9 h-9 text-xs" />
                             <span aria-hidden="true" className="material-symbols-outlined absolute -bottom-1 -right-1 !text-[12px] w-4.5 h-4.5 p-[3px] rounded-full bg-brand text-white ring-2 ring-white">edit</span>
-                          </label>
+                          </label></Tooltip>
                         )}
                       </td>
                       <td className="px-4 py-2 font-semibold text-ink">{r.name}</td>
                       <td className="px-4 py-2 text-slate-700 break-all">{r.email}</td>
                       <td className="px-4 py-2 text-slate-700">{r.role ? getRoleLabel(r.role) : r.roleWord}</td>
-                      <td className="px-4 py-2 text-slate-700">{r.npm || r.nip || r.asal_institusi || '-'}</td>
+                      <td className="px-4 py-2 text-slate-700 whitespace-nowrap">{r.npm || formatNip(r.nip) || r.asal_institusi || '-'}</td>
                       <td className="px-4 py-2">
                         {r.problems.length === 0 ? <Badge variant="success" icon="check">Siap</Badge> : <span className="text-rose-700">{r.problems.join(' ')}</span>}
                       </td>
@@ -266,11 +267,10 @@ export default function BulkUserForm({ onClose, onDone, onGuard }) {
 
       <footer className="flex justify-end gap-2 px-5 py-3 border-t border-slate-200">
         {result ? (
-          <Button onClick={onClose} className="min-h-10">Selesai</Button>
+          <Button onClick={onClose} className="w-full min-h-10">Selesai</Button>
         ) : (
           <>
-            <Button variant="outline" onClick={onClose} disabled={busy} className="min-h-10">Batal</Button>
-            <Button icon="group_add" loading={busy || checking} disabled={busy || checking || valid.length === 0 || tooMany} onClick={submit} className="min-h-10">
+            <Button icon="group_add" loading={busy || checking} disabled={busy || checking || valid.length === 0 || tooMany} onClick={submit} className="w-full min-h-10">
               {checking ? 'Memeriksa...' : `Buat ${valid.length || ''} akun`}
             </Button>
           </>
