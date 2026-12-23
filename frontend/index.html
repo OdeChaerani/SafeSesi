@@ -23,6 +23,19 @@
       } catch (e) {}
     </script>
 
+    <script>
+      try {
+        const sizes = [12, 13, 14, 16, 18, 20, 22, 24]
+        let size = Number(localStorage.getItem('safesesi-font-size'))
+        if (!(Number.isInteger(size) && size >= 12 && size <= 24)) {
+          const previous = Number(localStorage.getItem('safesesi-text-size'))
+          const target = [80, 90, 100, 110, 120, 130, 140, 150].includes(previous) ? 16 * previous / 100 : 16
+          size = sizes.reduce((best, candidate) => Math.abs(candidate - target) < Math.abs(best - target) ? candidate : best)
+        }
+        document.documentElement.style.setProperty('--ss-text-scale', size / 16)
+      } catch (e) {}
+    </script>
+
     <!-- Google Material Symbols Outlined -->
     <link
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
@@ -154,6 +167,29 @@
           },
         },
       };
+      // Skala hanya tipografi; jarak, ikon, dan ukuran kontrol tetap stabil.
+      const fontSizes = tailwind.config.theme.extend.fontSize
+      Object.assign(fontSizes, {
+        xs: ['0.75rem', { lineHeight: '1rem' }],
+        sm: ['0.875rem', { lineHeight: '1.25rem' }],
+        base: ['1rem', { lineHeight: '1.5rem' }],
+        lg: ['1.125rem', { lineHeight: '1.75rem' }],
+        xl: ['1.25rem', { lineHeight: '1.75rem' }],
+        '2xl': ['1.5rem', { lineHeight: '2rem' }],
+        '3xl': ['1.875rem', { lineHeight: '2.25rem' }],
+        '4xl': ['2.25rem', { lineHeight: '2.5rem' }],
+        '5xl': ['3rem', { lineHeight: '1' }],
+        '6xl': ['3.75rem', { lineHeight: '1' }],
+        '7xl': ['4.5rem', { lineHeight: '1' }],
+        '8xl': ['6rem', { lineHeight: '1' }],
+        '9xl': ['8rem', { lineHeight: '1' }],
+      })
+      for (const [name, [size, options]] of Object.entries(fontSizes)) {
+        fontSizes[name] = [`calc(${size} * var(--ss-text-scale, 1))`, {
+          ...options,
+          lineHeight: options.lineHeight === '1' ? '1' : `calc(${options.lineHeight} * var(--ss-text-scale, 1))`,
+        }]
+      }
     </script>
   </head>
   <body class="bg-surface font-body text-body text-on-surface antialiased">

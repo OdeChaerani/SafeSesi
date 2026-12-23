@@ -18,8 +18,7 @@ export default function Navbar({
             type="button"
             onClick={onToggleSidebar}
             className="w-9 h-9 rounded-full bg-white/10 text-white hover:bg-white/20 md:hidden flex items-center justify-center transition cursor-pointer"
-            title={isSidebarOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
-            aria-label={isSidebarOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
+            aria-label={isSidebarOpen ? 'Tutup menu' : 'Buka menu'}
             aria-expanded={isSidebarOpen}
           >
             <span className="material-symbols-outlined text-[20px]">{isSidebarOpen ? 'menu_open' : 'menu'}</span>
