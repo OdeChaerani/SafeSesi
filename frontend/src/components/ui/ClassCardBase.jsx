@@ -4,13 +4,14 @@ import { formatDateTime } from '../../utils/format'
 // Sampul pastel bertema dengan lingkaran hiasan, dipilih tetap menurut id kelas.
 const COVERS = ['bg-brand-line', 'bg-cream', 'bg-pink-soft']
 
-function Cover({ id }) {
+function Cover({ id, year }) {
   return (
     <div
-      aria-hidden="true"
-      className={`h-24 rounded-t-2xl ${COVERS[id % COVERS.length]}`}
+      className={`flex h-20 items-end rounded-t-2xl p-3 ${COVERS[id % COVERS.length]}`}
       style={{ backgroundImage: 'radial-gradient(circle at 82% 35%, rgba(255,255,255,.45) 0 34px, transparent 35px), radial-gradient(circle at 94% 90%, rgba(255,255,255,.35) 0 22px, transparent 23px)' }}
-    />
+    >
+      <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-brand">{year}</span>
+    </div>
   )
 }
 
@@ -38,21 +39,22 @@ export default function ClassCardBase({ klass, to, index = 0, subtitle, progress
     <li className="ss-fade-up" style={{ animationDelay: `${index * 50}ms` }}>
       <Link
         to={to}
-        className="block h-full ss-lift bg-white rounded-2xl shadow-xs border border-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+        className="flex h-full flex-col ss-lift bg-white rounded-2xl shadow-xs border border-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
       >
-        <Cover id={klass.id} />
-        <div className="p-4 flex flex-col gap-1.5">
-          <span className="w-fit bg-brand-soft text-brand text-[11px] px-2 py-0.5 rounded-full font-semibold">{klass.academic_year}</span>
+        <Cover id={klass.id} year={klass.academic_year} />
+        <div className="flex flex-1 flex-col gap-1.5 p-4">
           <h2 className="text-sm md:text-base text-ink leading-snug font-bold">{klass.name}</h2>
           <p className="text-xs text-slate-600">{subtitle}</p>
           <Progress {...progress} />
-          {klass.next_due_at && (
-            <p className="flex items-center gap-1 text-[11px] text-slate-600 mt-1">
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">event</span>
-              Tenggat terdekat: {formatDateTime(klass.next_due_at)}
-            </p>
-          )}
-          {children}
+          <div className="mt-auto flex flex-col items-start gap-2 pt-2">
+            {klass.next_due_at && (
+              <p className="flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-xs text-ink">
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">event</span>
+                Tenggat terdekat: {formatDateTime(klass.next_due_at)}
+              </p>
+            )}
+            {children}
+          </div>
         </div>
       </Link>
     </li>

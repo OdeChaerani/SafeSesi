@@ -29,7 +29,7 @@
         let size = Number(localStorage.getItem('safesesi-font-size'))
         if (!(Number.isInteger(size) && size >= 12 && size <= 24)) {
           const previous = Number(localStorage.getItem('safesesi-text-size'))
-          const target = [80, 90, 100, 110, 120, 130, 140, 150].includes(previous) ? 16 * previous / 100 : 16
+          const target = [80, 90, 100, 110, 120, 130, 140, 150].includes(previous) ? 16 * previous / 100 : 18
           size = sizes.reduce((best, candidate) => Math.abs(candidate - target) < Math.abs(best - target) ? candidate : best)
         }
         document.documentElement.style.setProperty('--ss-text-scale', size / 16)

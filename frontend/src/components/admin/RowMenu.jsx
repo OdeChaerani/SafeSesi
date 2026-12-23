@@ -6,7 +6,7 @@ import Spinner from '../ui/Spinner'
 
 /**
  * Menu aksi satu baris. Posisi fixed agar tidak terpotong wadah tabel yang bisa digulir.
- * items: [{ label, icon, onSelect, danger? }]
+ * items: [{ label, icon, onSelect, danger?, disabled?, hint? }]; disabled tampil redup tapi tetap bisa dipilih, onSelect menjelaskan alasannya
  */
 export default function RowMenu({ label, items, busy = false }) {
   const [position, setPosition] = useState(null)
@@ -72,7 +72,7 @@ export default function RowMenu({ label, items, busy = false }) {
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         aria-busy={busy}
-        className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer aria-disabled:cursor-wait transition"
+        className="w-10 h-10 rounded-full inline-flex items-center justify-center text-slate-700 hover:bg-slate-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-brand outline-none cursor-pointer aria-disabled:cursor-wait transition"
       >
         {busy ? (
           <Spinner />
@@ -96,12 +96,14 @@ export default function RowMenu({ label, items, busy = false }) {
               type="button"
               role="menuitem"
               tabIndex={-1}
+              aria-disabled={item.disabled || undefined}
+              title={item.disabled ? item.hint : undefined}
               onClick={() => {
                 buttonRef.current.focus()
                 close()
                 item.onSelect()
               }}
-              className={`${menuItemClass} ${item.danger ? menuTone.danger : menuTone.default}`}
+              className={`${menuItemClass} ${item.danger ? menuTone.danger : menuTone.default} aria-disabled:opacity-50 aria-disabled:cursor-not-allowed`}
             >
               <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{item.icon}</span>
               {item.label}

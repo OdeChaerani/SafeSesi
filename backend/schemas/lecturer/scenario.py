@@ -106,6 +106,7 @@ class OwnScenarioRow(BaseModel):
     client_role: str | None = None
     initial_summary: str | None = None
     class_count: int = 0  # kelas aktif yang memakai skenario ini
+    open_activity: bool = False  # masih ada latihan kelas yang tenggatnya belum lewat
     updated_at: datetime | None = None
 
 

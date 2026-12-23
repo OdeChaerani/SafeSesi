@@ -20,7 +20,7 @@ export default function StatCards({ stats, className = 'grid grid-cols-2 lg:grid
           <Panel
             key={stat.id}
             round="2xl"
-            className="ss-fade-up overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5"
+            className="ss-fade-up ss-lift overflow-hidden flex flex-col"
             style={{ animationDelay: `${index * 60}ms` }}
           >
             <div className={`h-12 px-4 flex items-end ${band}`}>

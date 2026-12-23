@@ -1,12 +1,12 @@
 import { formatDateTime, formatDuration } from '../../utils/format'
 import { EVALUATION_LABELS } from '../../utils/lecturer'
-import { StatusBadge } from '../history/SessionRow'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 import Panel from '../ui/Panel'
+import ToneBadge from '../ui/ToneBadge'
 
-const REVIEW_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_10rem_5.5rem] md:gap-3'
+const REVIEW_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_10rem_8rem] md:gap-3'
 
 export function EvaluationBadge({ status }) {
   const label = EVALUATION_LABELS[status]
@@ -27,7 +27,7 @@ export function ReviewStatus({ session }) {
 
 export function ReviewLink({ sessionId, label }) {
   return (
-    <Button to={`/evaluasi/${sessionId}`} variant="outline" size="sm" icon="arrow_forward" className="min-h-8 whitespace-nowrap" aria-label={`Tinjau sesi ${label}`}>
+    <Button to={`/evaluasi/${sessionId}`} variant="outline" size="sm" className="min-h-8 whitespace-nowrap justify-center md:w-full" aria-label={`Tinjau sesi ${label}`}>
       Tinjau
     </Button>
   )
@@ -38,16 +38,18 @@ export default function ReviewList({ items }) {
   return (
     <Panel round="2xl">
       {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
-      <div aria-hidden="true" className={`hidden md:grid ${REVIEW_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
-        <span>Mahasiswa</span>
-        <span>Waktu</span>
+      <div aria-hidden="true" className={`hidden md:grid ${REVIEW_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand text-center`}>
+        <span className="text-left">Mahasiswa</span>
+        <span className="text-left">Waktu</span>
         <span>Kelas</span>
         <span>Status</span>
+        <span>Aksi</span>
       </div>
       <ul className="flex flex-col gap-1 p-1">
         {items.map((s, index) => (
           <li
             key={s.id}
+            data-tour={index === Math.min(3, items.length - 1) ? 'dosen-tinjauan-baris' : undefined} // batas bawah sorotan tur: empat baris teratas
             style={{ animationDelay: `${index * 40}ms` }}
             className={`ss-fade-up flex flex-col items-start gap-2 md:grid md:items-center ${REVIEW_COLUMNS} rounded-2xl px-4 py-3 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_20px_-8px_rgba(30,26,52,0.25)]`}
           >
@@ -65,9 +67,9 @@ export default function ReviewList({ items }) {
                 <span className="block text-slate-600">Durasi {formatDuration(s.duration_seconds)}</span>
               )}
             </p>
-            <p className="text-xs text-ink break-words">{s.class_name || '-'}</p>
-            <StatusBadge status="completed" evaluationStatus={s.evaluation_status} />
-            <div className="md:justify-self-end">
+            <p className="text-xs text-ink break-words md:text-center">{s.class_name || '-'}</p>
+            <ToneBadge equal tone={s.reviewed_by_me ? 'green' : 'amber'} label={s.reviewed_by_me ? 'Sudah dinilai' : 'Perlu tinjauan'} />
+            <div>
               <ReviewLink sessionId={s.id} label={`${s.student_name}, ${s.scenario_title}`} />
             </div>
           </li>

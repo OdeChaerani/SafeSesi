@@ -4,6 +4,8 @@ import { request } from './api'
 export const getLecturerSummary = () => request('/lecturer/summary')
 export const listLecturerClasses = () => request('/lecturer/classes')
 export const getLecturerClass = (id) => request(`/lecturer/classes/${id}`)
+/** Nilai tiap mahasiswa per latihan (rata-rata dan nilai tiap dosen) untuk satu kelas. */
+export const getClassRecap = (id) => request(`/lecturer/classes/${id}/recap`)
 /** `query` = query string hasil URLSearchParams. */
 export const listReviewSessions = (query) => request(`/lecturer/sessions?${query}`)
 

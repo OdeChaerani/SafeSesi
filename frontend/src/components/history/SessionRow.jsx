@@ -1,39 +1,27 @@
 import { formatDateTime, formatDuration } from '../../utils/format'
 import Button from '../ui/Button'
+import { TableSkeleton } from '../ui/Skeleton'
+import ToneBadge from '../ui/ToneBadge'
 
-export const SESSION_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_10rem_5rem] md:gap-3'
-
-const BADGES = {
-  amber: ['bg-amber-50 text-amber-800 border-amber-200/80', 'bg-accent'],
-  purple: ['bg-purple-50 text-purple-900 border-purple-200/80', 'bg-brand'],
-  red: ['bg-red-50 text-red-700 border-red-200/80', 'bg-red-600'],
-}
+export const SESSION_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_10rem_8rem] md:gap-3'
 
 // Lencana sesi selesai menurut status evaluasinya.
 const EVALUATION = {
   none: { tone: 'purple', label: 'Selesai' },
-  running: { tone: 'purple', label: 'Sedang dievaluasi' },
-  completed: { tone: 'amber', label: 'Sudah Dievaluasi' },
+  running: { tone: 'sky', label: 'Sedang dievaluasi' },
+  completed: { tone: 'green', label: 'Sudah Dievaluasi' },
   failed: { tone: 'red', label: 'Evaluasi gagal' },
 }
 const UNFINISHED = { tone: 'red', label: 'Belum selesai' }
 
-const EMPTY = { tone: 'red', label: 'Tanpa percakapan' } // berakhir otomatis sebelum ada giliran: tidak bisa dievaluasi
+const EMPTY = { tone: 'slate', label: 'Tanpa percakapan' } // berakhir otomatis sebelum ada giliran: tidak bisa dievaluasi
 
-export function StatusBadge({ status, evaluationStatus, empty = false }) {
-  if (status === 'completed' && empty) return <ToneBadge {...EMPTY} />
-  return <ToneBadge {...(status === 'completed' ? EVALUATION[evaluationStatus] : UNFINISHED)} />
+// equal: lebar seragam dan rata tengah, untuk kolom Status di tabel.
+export function StatusBadge({ status, evaluationStatus, empty = false, equal = false }) {
+  if (status === 'completed' && empty) return <ToneBadge {...EMPTY} equal={equal} />
+  return <ToneBadge {...(status === 'completed' ? EVALUATION[evaluationStatus] : UNFINISHED)} equal={equal} />
 }
 
-function ToneBadge({ tone, label }) {
-  const [badge, dot] = BADGES[tone]
-  return (
-    <span className={`border text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 w-fit ${badge}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      {label}
-    </span>
-  )
-}
 
 // Sesi yang perlu perhatian di dalam satu grup riwayat.
 const PENDING = [
@@ -42,7 +30,7 @@ const PENDING = [
   ['red', 'belum selesai', (item) => item.status !== 'completed'],
 ]
 
-export const SCENARIO_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_6rem] md:gap-3'
+export const SCENARIO_COLUMNS = 'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_8rem] md:gap-3'
 const ICON_TONES = ['bg-brand-line', 'bg-cream', 'bg-pink-soft']
 
 /**
@@ -70,15 +58,18 @@ export function ScenarioRow({ sessions, exact, onOpen, delay = 0, index = 0 }) {
         </div>
       </div>
       <p className="text-xs text-ink">
-        {formatDateTime(latest.started_at)}
-        <span className="block text-slate-600">{[exact && `${attempts} percobaan`, `${sessions.length} sesi`].filter(Boolean).join(' · ')}</span>
+        {exact && <span className="block">{attempts} percobaan</span>}
+        <span className="block">{sessions.length} sesi</span>
       </p>
-      <p className="text-xs text-ink break-words">{kind}</p>
-      <div className="flex flex-wrap gap-1.5">
+      <p className="text-xs text-ink">
+        {formatDateTime(latest.started_at).split(', ').map((part) => <span key={part} className="block">{part}</span>)}
+      </p>
+      <ToneBadge equal tone={latest.kind === 'class' ? 'class' : 'solo'} label={kind} />
+      <div className="flex flex-col items-start gap-1.5 md:items-center">
         {pending.length === 0 ? (
-          <StatusBadge status={latest.status} evaluationStatus={latest.evaluation_status} empty={latest.has_turns === false} />
+          <StatusBadge equal status={latest.status} evaluationStatus={latest.evaluation_status} empty={latest.has_turns === false} />
         ) : (
-          pending.map(([tone, label, count]) => <ToneBadge key={label} tone={tone} label={`${count} ${label}`} />)
+          pending.map(([tone, label, count]) => <ToneBadge equal key={label} tone={tone} label={`${count} ${label}`} />)
         )}
       </div>
       <Button
@@ -86,7 +77,7 @@ export function ScenarioRow({ sessions, exact, onOpen, delay = 0, index = 0 }) {
         size="sm"
         aria-label={`Detail ${latest.scenario_title}, ${kind}`}
         onClick={() => onOpen(latest.id)}
-        className="min-h-8 md:justify-self-end"
+        className="min-h-8 justify-center md:w-full"
       >
         Detail
       </Button>
@@ -119,14 +110,14 @@ export function SessionRow({ item, onOpen, delay = 0 }) {
         {formatDateTime(item.started_at)}
         {duration && <span className="block text-slate-600">{duration}</span>}
       </p>
-      <p className="text-xs text-ink break-words">{item.kind === 'class' ? item.class_name || 'Latihan kelas' : 'Mandiri'}</p>
-      <StatusBadge status={item.status} evaluationStatus={item.evaluation_status} empty={item.has_turns === false} />
+      <ToneBadge equal tone={item.kind === 'class' ? 'class' : 'solo'} label={item.kind === 'class' ? item.class_name || 'Latihan kelas' : 'Mandiri'} />
+      <StatusBadge equal status={item.status} evaluationStatus={item.evaluation_status} empty={item.has_turns === false} />
       <Button
         variant="outline"
         size="sm"
         aria-label={`Detail ${item.scenario_title}, ${formatDateTime(item.started_at)}`}
         onClick={() => onOpen(item.id)}
-        className="min-h-8 md:justify-self-end"
+        className="min-h-8 justify-center md:w-full"
       >
         Detail
       </Button>
@@ -134,19 +125,17 @@ export function SessionRow({ item, onOpen, delay = 0 }) {
   )
 }
 
-export function SessionListSkeleton({ rows = 3 }) {
+const SCENARIO_GRID = 'minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1.2fr) 8rem'
+const SESSION_GRID = 'minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) 10rem 8rem'
+
+/** Kerangka tabel riwayat. variant 'scenario' = Riwayat (satu baris per skenario), 'session' = Riwayat terbaru di Beranda. */
+export function SessionListSkeleton({ rows = 6, variant = 'scenario' }) {
   return (
-    <div role="status" className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+    <div role="status">
       <span className="sr-only">Memuat riwayat</span>
-      {Array.from({ length: rows }, (_, key) => (
-        <div key={key} className="h-16 px-4 flex items-center gap-3">
-          <span className="ss-skeleton w-8 h-8 rounded-full" />
-          <span className="flex-1 space-y-2">
-            <span className="ss-skeleton block h-3 w-1/2 rounded" />
-            <span className="ss-skeleton block h-2.5 w-1/3 rounded" />
-          </span>
-        </div>
-      ))}
+      {variant === 'session'
+        ? <TableSkeleton rows={rows} columns={SESSION_GRID} cells={['identity', 'lines', 'tag', 'tag', 'button']} />
+        : <TableSkeleton rows={rows} columns={SCENARIO_GRID} cells={['identity', 'lines', 'lines', 'tag', 'tag', 'button']} />}
     </div>
   )
 }

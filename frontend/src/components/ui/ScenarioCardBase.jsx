@@ -6,7 +6,7 @@ import Avatar from './Avatar'
  * Kartu satu skenario, dipakai mahasiswa dan dosen. Hanya ringkasan publik: judul, ringkasan awal,
  * identitas dasar klien. `badge`, `children`, dan `action` diisi sesuai peran. Berupa <li>.
  */
-export default function ScenarioCardBase({ scenario, titleId, index, badge, late = false, dueIcon, dueNote, children, action, menu }) {
+export default function ScenarioCardBase({ scenario, titleId, index, kicker, badge, late = false, dueIcon, dueNote, children, action, menu }) {
   const details = [scenario.client_age && `${scenario.client_age} tahun`, scenario.client_role].filter(Boolean).join(' · ')
 
   return (
@@ -30,6 +30,7 @@ export default function ScenarioCardBase({ scenario, titleId, index, badge, late
         <div className={menu && !scenario.client_name ? 'pr-10' : undefined}>{badge}</div>
 
         <div>
+          {kicker && <p className="text-[11px] font-semibold text-brand">{kicker}</p>}
           <h2 id={titleId} className="text-base font-bold font-display text-ink leading-snug break-words">
             {scenario.title}
           </h2>
@@ -38,17 +39,22 @@ export default function ScenarioCardBase({ scenario, titleId, index, badge, late
           )}
         </div>
 
-        {scenario.due_at && (
-          <p className={`flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-[11px] ${late ? 'bg-rose-50 text-rose-700 font-semibold' : 'bg-cream text-ink'}`}>
-            <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">{dueIcon ?? (late ? 'event_busy' : 'event')}</span>
-            Tenggat: {formatDateTime(scenario.due_at)}
-            {dueNote ? ` · ${dueNote}` : ''}
-          </p>
-        )}
+        {/* Tenggat, ringkasan, dan tombol menempel di dasar kartu agar kotak ringkasan sejajar antarkartu walau tinggi tenggatnya beda. */}
+        <div className="mt-auto flex flex-col gap-3">
+          {scenario.due_at && (
+            <p className={`flex min-h-[calc(3em+0.5rem)] w-fit items-center gap-1.5 rounded-2xl px-3 py-1 text-[11px] ${late ? 'bg-rose-50 text-rose-700 font-semibold' : 'bg-cream text-ink'}`}>
+              <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">{dueIcon ?? (late ? 'event_busy' : 'event')}</span>
+              <span className="flex flex-col">
+                <span>Tenggat: {formatDateTime(scenario.due_at)}</span>
+                {dueNote && <span>{dueNote}</span>}
+              </span>
+            </p>
+          )}
 
-        {children}
+          {children}
 
-        {action && <div className="mt-auto flex flex-col gap-2 pt-1">{action}</div>}
+          {action && <div className="flex flex-col gap-2 pt-1">{action}</div>}
+        </div>
       </div>
     </li>
   )

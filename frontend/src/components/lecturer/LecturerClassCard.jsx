@@ -16,7 +16,10 @@ export default function LecturerClassCard({ klass, index }) {
       }}
     >
       {klass.pending_review_count > 0 && (
-        <p className="text-[11px] font-semibold text-amber-800">{klass.pending_review_count} sesi perlu tinjauan</p>
+        <p className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">rate_review</span>
+          {klass.pending_review_count} sesi perlu tinjauan
+        </p>
       )}
     </ClassCardBase>
   )

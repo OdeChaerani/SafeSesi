@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 import asyncpg
 
 from core.errors import FieldError
 from repositories.classes import get_class
-from repositories.lecturer.overview import get_class_progress, get_managed_class
+from repositories.lecturer.overview import get_class_progress, get_class_recap_rows, get_managed_class
 from repositories.lecturer.assignments import (
     add_assignment,
     delete_assignment,
@@ -42,6 +43,57 @@ async def managed_class(conn: asyncpg.Connection, class_id: int, lecturer_id: in
 async def class_detail(conn: asyncpg.Connection, class_id: int, lecturer_id: int) -> dict[str, Any]:
     class_info = await managed_class(conn, class_id, lecturer_id)
     return {"class_info": class_info, **await get_class_progress(conn, class_id, lecturer_id)}
+
+
+def mean(values: list[float]) -> float | None:
+    """Rata-rata satu desimal, pembulatan ke atas pada .x5 (bukan ke genap). Kosong bila tidak ada nilai."""
+    if not values:
+        return None
+    return float((sum(Decimal(str(v)) for v in values) / len(values)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
+async def class_recap(conn: asyncpg.Connection, class_id: int, lecturer_id: int) -> dict[str, Any]:
+    """Nilai tiap mahasiswa per latihan (rata-rata dan nilai tiap dosen) untuk tampilan dan unduhan rekap.
+
+    Latihan berurutan menurut penugasan ke kelas. Latihan yang belum dinilai tidak dihitung sebagai 0.
+    """
+    class_info = await managed_class(conn, class_id, lecturer_id)
+    progress = await get_class_progress(conn, class_id, lecturer_id)
+    counts, scores = await get_class_recap_rows(conn, class_id)
+    session_count = {(r["student_id"], r["scenario_id"]): r["session_count"] for r in counts}
+    given: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    reviewers: dict[int, str] = {}
+    members = {s["user_id"] for s in progress["students"]}
+    scenario_ids = {sc["id"] for sc in progress["scenarios"]}
+    for r in scores:
+        if r["student_id"] not in members or r["scenario_id"] not in scenario_ids:
+            continue
+        given.setdefault((r["student_id"], r["scenario_id"]), []).append({"reviewer_id": r["reviewer_id"], "score": r["score"]})
+        reviewers[r["reviewer_id"]] = r["reviewer_name"]
+    students = []
+    for s in progress["students"]:
+        cells = []
+        for cell in s["progress"]:
+            key = (s["user_id"], cell["scenario_id"])
+            cell_scores = given.get(key, [])
+            cells.append({
+                **cell,
+                "session_count": session_count.get(key, 0),
+                "average": mean([c["score"] for c in cell_scores]),
+                "scores": cell_scores,
+            })
+        students.append({
+            **{k: s[k] for k in ("user_id", "name", "npm", "photo_v")},
+            "average": mean([c["average"] for c in cells if c["average"] is not None]),
+            "cells": cells,
+        })
+    return {
+        "class_name": class_info["name"],
+        "academic_year": class_info["academic_year"],
+        "scenarios": [{"id": sc["id"], "title": sc["title"]} for sc in progress["scenarios"]],
+        "reviewers": [{"id": rid, "name": name} for rid, name in sorted(reviewers.items(), key=lambda kv: (kv[1], kv[0]))],
+        "students": students,
+    }
 
 
 def _require_future(due_at: datetime | None) -> None:

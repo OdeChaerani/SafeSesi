@@ -9,9 +9,9 @@ export const EVALUATION_LABELS = {
 }
 
 export const PROGRESS_LABELS = {
-  not_started: { text: 'Belum dimulai', className: 'bg-slate-100 text-slate-700' },
-  in_progress: { text: 'Sedang berjalan', className: 'bg-amber-100 text-amber-900' },
-  completed: { text: 'Selesai', className: 'bg-emerald-100 text-emerald-900' },
+  not_started: { text: 'Belum dimulai', tone: 'slate' },
+  in_progress: { text: 'Sedang berjalan', tone: 'sky' },
+  completed: { text: 'Selesai', tone: 'green' },
 }
 
 /** %CR dan R:Q hanya ada bila evaluasi selesai dan penyebutnya tidak nol. */

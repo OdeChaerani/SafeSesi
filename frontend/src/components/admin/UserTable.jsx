@@ -1,20 +1,19 @@
 import { getRoleLabel } from '../../services/auth'
 import { formatNip } from '../../utils/format'
 import UserAvatar from '../ui/UserAvatar'
-import Badge from '../ui/Badge'
+import ToneBadge from '../ui/ToneBadge'
 import Table from '../ui/Table'
 import RowMenu from './RowMenu'
 
 const STATUS = {
-  aktif: { label: 'Aktif', variant: 'success', icon: 'check_circle' },
-  menunggu: { label: 'Menunggu', variant: 'warning', icon: 'schedule' },
-  kedaluwarsa: { label: 'Kedaluwarsa', variant: 'danger', icon: 'error' },
-  dihapus: { label: 'Dihapus', variant: 'neutral', icon: 'delete' },
+  aktif: { label: 'Aktif', tone: 'green' },
+  menunggu: { label: 'Menunggu', tone: 'amber' },
+  kedaluwarsa: { label: 'Kedaluwarsa', tone: 'red' },
+  dihapus: { label: 'Dihapus', tone: 'slate' },
 }
 
-const ROLE_ICONS = { student: 'school', lecturer: 'psychology', admin: 'admin_panel_settings' }
-
-const COLUMNS = ['Pengguna', 'Role', 'NPM / NIP', 'Status', 'Kelas']
+const CENTER = (text) => <span className="block text-center">{text}</span>
+const COLUMNS = ['Pengguna', CENTER('Role'), 'NPM / NIP', CENTER('Status'), 'Kelas']
 const SKELETON_ROWS = 12
 
 function Truncated({ children, className = '' }) {
@@ -99,17 +98,13 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
                       </div>
                     </td>
                     <td className="px-3">
-                      <Badge variant="neutral" icon={ROLE_ICONS[user.role]} className="!text-slate-700">
-                        {getRoleLabel(user.role)}
-                      </Badge>
+                      <div className="flex justify-center"><ToneBadge equal tone="slate" label={getRoleLabel(user.role)} /></div>
                     </td>
                     <td className="px-3 text-slate-800">
                       <Identity user={user} />
                     </td>
                     <td className="px-3">
-                      <Badge variant={status.variant} icon={status.icon}>
-                        {status.label}
-                      </Badge>
+                      <div className="flex justify-center"><ToneBadge equal tone={status.tone} label={status.label} /></div>
                     </td>
                     <td className="px-3 text-slate-800">
                       {classes ? <Truncated>{classes}</Truncated> : <span className="text-slate-500">-</span>}
