@@ -15,6 +15,7 @@ import LecturerClassDetailPage from '../pages/lecturer/LecturerClassDetailPage'
 import LecturerClassesPage from '../pages/lecturer/LecturerClassesPage'
 import LecturerScenarioFormPage from '../pages/lecturer/LecturerScenarioFormPage'
 import LecturerScenariosPage from '../pages/lecturer/LecturerScenariosPage'
+import LecturerStudentPage from '../pages/lecturer/LecturerStudentPage'
 import LecturerPage from '../pages/lecturer/LecturerPage'
 import StudentClassDetailPage from '../pages/student/StudentClassDetailPage'
 import StudentClassesPage from '../pages/student/StudentClassesPage'
@@ -168,6 +169,7 @@ export default function AppRoutes() {
           <Route path="/dosen/kelas" element={only(['lecturer'], <LecturerClassesPage />)} />
           <Route path="/dosen/kelas/:classId" element={only(['lecturer'], <LecturerClassDetailPage />)} />
           <Route path="/dosen/kelas/:classId/latihan/:scenarioId" element={only(['lecturer'], <LecturerActivityPage />)} />
+          <Route path="/dosen/kelas/:classId/mahasiswa/:studentId" element={only(['lecturer'], <LecturerStudentPage />)} />
 
           {/* Administrator */}
           <Route path="/admin/pengguna" element={only(['admin'], <AdminUsersPage user={user} />)} />
