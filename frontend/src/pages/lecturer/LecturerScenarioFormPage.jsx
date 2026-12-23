@@ -100,7 +100,7 @@ function Field({ field, value, onChange, group, quiet }) {
                 onChange={(e) => save(items.map((v, j) => (j === i ? e.target.value : v)))}
               />
               {items.length > 2 && (
-                <button type="button" aria-label={`Hapus ${label}, poin ${i + 1}`} onClick={() => save(items.filter((_, j) => j !== i))} className="absolute right-1.5 top-1.5 w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-ink cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                <button type="button" aria-label={`Hapus ${label}, poin ${i + 1}`} onClick={() => save(items.filter((_, j) => j !== i))} className="absolute right-1.5 top-1.5 w-7 h-7 flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-ink cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand">
                   <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">close</span>
                 </button>
               )}

@@ -8,10 +8,12 @@ import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 import CloseButton from '../ui/CloseButton'
 import FieldLabel from '../ui/FieldLabel'
-import Input from '../ui/Input'
+import NumberStepper from '../ui/NumberStepper'
 import SearchInput from '../ui/SearchInput'
+import Select from '../ui/Select'
+import { EmptyState } from '../ui/SectionState'
+import DateTimeField from '../ui/DateTimeField'
 import Modal from '../ui/Modal'
-import {  } from '../ui/SectionState'
 import { RowsSkeleton, SkeletonShell } from '../ui/Skeleton'
 // Sama dengan batas di backend (schemas/lecturer_assignment.py) dan basis data.
 const MAX_SESSIONS_LIMIT = 5
@@ -19,6 +21,7 @@ const MAX_SESSIONS_LIMIT = 5
 const wholeNumber = (text, max) => (/^\d{1,2}$/.test(text.trim()) && Number(text) >= 1 && Number(text) <= max ? Number(text) : null)
 
 const SOURCES = [
+  { id: 'semua', label: 'Semua skenario', hint: '', match: () => true },
   { id: 'milik', label: 'Buatan sendiri', hint: 'Skenario yang dibuat dosen sendiri.', match: (s) => s.owned },
   { id: 'katalog', label: 'Katalog umum', hint: 'Skenario umum di luar buatan sendiri. Mahasiswa juga bisa memakainya untuk latihan mandiri.', match: (s) => !s.owned },
 ]
@@ -50,7 +53,7 @@ function ScenarioProfile({ scenario }) {
 function ScenarioPicker({ classId, selected, onSelect, preselect }) {
   const load = useCallback(() => listAssignableScenarios(classId), [classId])
   const { data, error, reload } = useRequest(load)
-  const [source, setSource] = useState('milik')
+  const [source, setSource] = useState('semua')
   const [search, setSearch] = useState('')
 
   useEffect(() => {
@@ -75,21 +78,14 @@ function ScenarioPicker({ classId, selected, onSelect, preselect }) {
     <fieldset data-tour="dosen-latihan-skenario" className="flex flex-col gap-2 min-w-0">
       <legend className="text-xs font-semibold text-ink mb-1">Skenario</legend>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-0.5 rounded-xl bg-slate-100 p-1">
-          {SOURCES.map((src) => (
-            <button key={src.id} type="button" aria-pressed={source === src.id} onClick={() => setSource(src.id)}
-              className={`min-h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand ${source === src.id ? 'bg-white text-ink shadow-xs' : 'text-slate-600 hover:text-ink'}`}>
-              {src.label} ({data.filter(src.match).length})
-            </button>
-          ))}
-        </div>
         <SearchInput className="flex-1 min-w-40" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari skenario" />
-        {source === 'milik' && (
-          <Button to={`/dosen/skenario/baru?kelas=${classId}`} variant="outline" size="sm" icon="add" className="min-h-10">Buat skenario baru</Button>
-        )}
+        <Select className="!w-auto !h-11" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Sumber skenario">
+          {SOURCES.map((src) => <option key={src.id} value={src.id}>{src.label} ({data.filter(src.match).length})</option>)}
+        </Select>
+        <Button to={`/dosen/skenario/baru?kelas=${classId}`} size="sm" icon="add" className="!h-11">Buat skenario baru</Button>
       </div>
-      <p className="text-[11px] text-slate-600">{SOURCES.find((src) => src.id === source).hint}</p>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[45vh] overflow-y-auto p-0.5">
+      {shown.length > 0 && SOURCES.find((src) => src.id === source).hint && <p className="text-[11px] text-slate-600">{SOURCES.find((src) => src.id === source).hint}</p>}
+      {shown.length > 0 && <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[min(45vh,calc(100vh-38rem))] min-h-44 overflow-y-auto p-0.5">
         {shown.map((sc) => {
           const checked = selected?.id === sc.id
           return (
@@ -108,11 +104,11 @@ function ScenarioPicker({ classId, selected, onSelect, preselect }) {
             </li>
           )
         })}
-      </ul>
+      </ul>}
       {shown.length === 0 && (
-        <p className="rounded-xl bg-brand-faint p-4 text-center text-xs text-slate-600">
-          {needle ? 'Tidak ada skenario yang cocok.' : 'Belum ada skenario di sini.'}
-        </p>
+        <EmptyState plain icon={needle ? 'search_off' : 'library_books'} title={needle ? 'Tidak ada skenario yang cocok' : 'Belum ada skenario'}>
+          {needle ? 'Coba kata kunci lain.' : SOURCES.find((src) => src.id === source).hint}
+        </EmptyState>
       )}
     </fieldset>
   )
@@ -135,7 +131,7 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
     if (!assignment && !selected) return setError('Pilih skenario terlebih dahulu.')
     if (lock && !due) return setError('Isi tenggat bila latihan dikunci setelah tenggat.')
     const requiredSessions = wholeNumber(sessions, MAX_SESSIONS_LIMIT)
-    if (requiredSessions === null) return setError(`Jumlah sesi per percobaan harus bilangan bulat 1 sampai ${MAX_SESSIONS_LIMIT}.`)
+    if (requiredSessions === null) return setError(`Jumlah sesi harus bilangan bulat 1 sampai ${MAX_SESSIONS_LIMIT}.`)
     setSaving(true)
     setError('')
     const body = { due_at: fromDueInput(due, assignment?.due_at), lock_after_due: lock, required_sessions: requiredSessions }
@@ -156,7 +152,7 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
           <span className="material-symbols-outlined !text-[26px] text-accent" aria-hidden="true">{assignment ? 'event' : 'assignment_add'}</span>
           <div className="min-w-0">
             <h2 id="assignment-title" className="text-base font-bold font-display">{assignment ? 'Ubah pengaturan latihan' : 'Tambah latihan'}</h2>
-            <p className="text-[11px] text-slate-700">{assignment ? 'Berlaku untuk seluruh mahasiswa di kelas ini.' : 'Pilih skenario, lalu atur tenggat dan percobaannya.'}</p>
+            <p className="text-[11px] text-slate-700">{assignment ? 'Berlaku untuk seluruh mahasiswa di kelas ini.' : 'Pilih skenario, lalu atur tenggat dan jumlah sesinya.'}</p>
           </div>
           <CloseButton label="Batal" data-tour="dosen-latihan-tutup" onClick={onClose} disabled={saving} className="ml-auto" />
         </div>
@@ -169,30 +165,30 @@ export default function AssignmentDialog({ classId, assignment, preselect, onClo
         {selected?.visibility === 'catalog' && (
           <p className="text-xs text-amber-800">Skenario ini ada di katalog, jadi mahasiswa juga bisa berlatih mandiri dengannya di luar tugas kelas.</p>
         )}
-        <div data-tour="dosen-latihan-atur" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2 rounded-2xl bg-brand-faint p-3">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
-          Tenggat (WIB), boleh kosong
-          <Input size="md" className="w-full" type="datetime-local" value={due} onChange={(e) => { setDue(e.target.value); if (!e.target.value) setLock(false) }} />
-        </label>
+        <div data-tour="dosen-latihan-atur" className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-200 pt-4">
+        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1 text-xs font-semibold text-ink">
+          <span id="assign-due-label">Tenggat (WIB), boleh kosong</span>
+          <DateTimeField aria-labelledby="assign-due-label" value={due} onChange={(v) => { setDue(v); if (!v) setLock(false) }} />
+        </div>
         <label className="flex items-start gap-2 text-xs font-semibold text-ink">
           <input type="checkbox" className="accent-brand w-4 h-4 shrink-0" checked={lock} disabled={!due} onChange={(e) => setLock(e.target.checked)} />
           Kunci setelah tenggat: mahasiswa tidak bisa memulai sesi baru
         </label>
         </div>
-        <div className="flex flex-col gap-1 rounded-2xl bg-brand-faint p-3">
-          <label htmlFor="sesi-percobaan"><FieldLabel label="Sesi per percobaan" required /></label>
+        <div className="flex flex-col gap-1 border-t border-slate-200 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+          <label htmlFor="sesi-percobaan"><FieldLabel label="Jumlah sesi" required /></label>
           <span id="sesi-percobaan-help" className="text-[11px] leading-snug text-slate-600">
-            Jumlah sesi dalam satu percobaan, sesi pertama ditambah sesi lanjutan (maks. {MAX_SESSIONS_LIMIT}). Mahasiswa tidak bisa melanjutkan melebihi jumlah ini. Latihan kelas satu percobaan; tambahan untuk mahasiswa tertentu lewat Atur khusus.
+            Jumlah sesi yang dikerjakan mahasiswa dalam satu latihan (1–{MAX_SESSIONS_LIMIT}).
           </span>
-          <Input id="sesi-percobaan" size="md" type="number" inputMode="numeric" min={1} max={MAX_SESSIONS_LIMIT} step={1} className="w-28"
-            value={sessions} onChange={(e) => setSessions(e.target.value)} aria-describedby="sesi-percobaan-help" aria-invalid={wholeNumber(sessions, MAX_SESSIONS_LIMIT) === null} />
+          <NumberStepper id="sesi-percobaan" min={1} max={MAX_SESSIONS_LIMIT}
+            value={sessions} onChange={setSessions} aria-describedby="sesi-percobaan-help" aria-invalid={wholeNumber(sessions, MAX_SESSIONS_LIMIT) === null} />
         </div>
         </div>
         {error && <p role="alert" className="text-xs font-semibold text-rose-700">{error}</p>}
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-          {selected && <p className="mr-auto min-w-0 text-xs text-slate-600 break-words">Dipilih: <b className="text-ink">{selected.title}</b></p>}
-          <Button type="submit" icon="check" loading={saving} className="min-h-10">{assignment ? 'Simpan' : 'Tambahkan'}</Button>
+        <div className="flex flex-col gap-2 pt-1">
+          {selected && <p className="min-w-0 text-xs text-slate-600 break-words">Dipilih: <b className="text-ink">{selected.title}</b></p>}
+          <Button type="submit" icon="check" loading={saving} className="w-full min-h-11">{assignment ? 'Simpan' : 'Tambahkan'}</Button>
         </div>
         </div>
       </form>

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Table from '../../components/ui/Table'
 import { Link, useNavigate } from 'react-router-dom'
 import ClassFormModal from '../../components/admin/ClassFormModal'
-import Badge from '../../components/ui/Badge'
+import ToneBadge from '../../components/ui/ToneBadge'
 import Button from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/SectionState'
 import { useToasts } from '../../hooks/useToasts'
@@ -13,7 +13,6 @@ import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import PageHeader from '../../components/ui/PageHeader'
 import Panel from '../../components/ui/Panel'
-import {  } from '../../components/ui/SectionState'
 import { RowsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
 export default function AdminClassesPage() {
   const navigate = useNavigate()
@@ -91,7 +90,7 @@ export default function AdminClassesPage() {
           ) : (
             <Paged items={shown} noun="kelas" resetKey={`${needle}|${status}`}>{(visible) => (
             <div className="overflow-auto">
-              <Table caption="Daftar kelas" headers={['Kelas', 'Tahun akademik', 'Dosen', 'Mahasiswa', 'Status']} actions className="min-w-[560px]">
+              <Table caption="Daftar kelas" headers={['Kelas', 'Tahun akademik', 'Dosen', 'Mahasiswa', <span key="status" className="block text-center">Status</span>]} actions className="min-w-[560px]">
                 {visible.map((c) => (
                   <tr key={c.id} onClick={() => navigate(`/admin/kelas/${c.id}`)} className="cursor-pointer hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold text-ink">
@@ -103,7 +102,7 @@ export default function AdminClassesPage() {
                     <td className="px-4 py-3 text-slate-700">{c.lecturer_count}</td>
                     <td className="px-4 py-3 text-slate-700">{c.student_count}</td>
                     <td className="px-4 py-3">
-                      <Badge variant={c.active ? 'success' : 'warning'}>{c.active ? 'Aktif' : 'Nonaktif'}</Badge>
+                      <div className="flex justify-center"><ToneBadge equal tone={c.active ? 'green' : 'slate'} label={c.active ? 'Aktif' : 'Nonaktif'} /></div>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Button variant="outline" size="sm" to={`/admin/kelas/${c.id}`} onClick={(e) => e.stopPropagation()} aria-label={`Detail kelas ${c.name}`} className="min-h-8">

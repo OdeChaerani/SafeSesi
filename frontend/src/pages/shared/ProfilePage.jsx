@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button'
 import Collapse from '../../components/ui/Collapse'
 import Panel from '../../components/ui/Panel'
 import PageHeader from '../../components/ui/PageHeader'
+import { Bone, SkeletonShell } from '../../components/ui/Skeleton'
 import ThemeToggle from '../../components/layout/ThemeToggle'
 import TextSizeOptions from '../../components/ui/TextSizeOptions'
 import { formatDate, formatNip } from '../../utils/format'
@@ -37,27 +38,74 @@ function identityRows(me) {
   return me.role === 'lecturer' ? [['NIP', me.nip]] : []
 }
 
+// Kerangka meniru tata letak asli: kartu akun (pita + baris data + catatan), Tampilan, Keamanan, lalu Kelas.
+function SkeletonSection({ titleWidth = 'w-24', children }) {
+  return (
+    <Panel round="2xl" className="overflow-hidden p-4 sm:p-5">
+      <div className="-mx-4 -mt-4 mb-4 flex items-center gap-2.5 bg-brand-line px-4 py-3 sm:-mx-5 sm:-mt-5 sm:px-5">
+        <Bone className="h-8 w-8 shrink-0 rounded-lg" />
+        <Bone className={`h-4 rounded ${titleWidth}`} />
+      </div>
+      {children}
+    </Panel>
+  )
+}
+
+function SkeletonToggleRow({ lines = 1 }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-1 flex-col gap-2">
+        {lines > 1 && <Bone className="h-3.5 w-24 rounded" />}
+        <Bone className="h-3 w-48 max-w-full rounded" />
+      </div>
+      <Bone className="h-10 w-20 shrink-0 rounded-full" />
+    </div>
+  )
+}
+
 function Skeleton() {
   return (
-    <div role="status" className="flex flex-col gap-3">
-      <span className="sr-only">Memuat profil</span>
-      <Panel round="2xl" className="flex items-center gap-3 p-4 sm:p-5">
-        <span className="ss-skeleton w-12 h-12 shrink-0 rounded-full" />
-        <span className="flex-1 space-y-2">
-          <span className="ss-skeleton block h-4 w-48 max-w-full rounded" />
-          <span className="ss-skeleton block h-3 w-64 max-w-full rounded" />
-        </span>
+    <SkeletonShell label="Memuat profil">
+      <Panel round="2xl" className="overflow-hidden p-4 sm:p-5">
+        <div className="-mx-4 -mt-4 flex items-center gap-4 bg-brand-line p-4 sm:-mx-5 sm:-mt-5 sm:p-5">
+          <Bone className="h-16 w-16 shrink-0 rounded-full sm:h-20 sm:w-20" />
+          <div className="flex flex-col gap-2.5">
+            <Bone className="h-5 w-44 max-w-full rounded" />
+            <div className="flex gap-2">
+              <Bone className="h-6 w-20 rounded-full" />
+              <Bone className="h-6 w-16 rounded-full" />
+            </div>
+          </div>
+        </div>
+        <div className="pt-4">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="flex flex-col gap-1 border-t border-slate-200 py-2.5 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:gap-6">
+              <Bone className="h-3.5 w-28 rounded sm:w-44" />
+              <Bone className={`h-3.5 rounded ${i % 2 ? 'w-1/3' : 'w-1/2'}`} />
+            </div>
+          ))}
+        </div>
+        <Bone className="mt-4 h-14 rounded-xl" />
       </Panel>
-      <div className="flex flex-col gap-3">
-        {[0, 1].map((card) => (
-          <Panel key={card} round="2xl" className="p-4 sm:p-5 space-y-3">
-            <span className="ss-skeleton block h-4 w-24 rounded" />
-            <span className="ss-skeleton block h-3 w-3/4 rounded" />
-            <span className="ss-skeleton block h-3 w-1/2 rounded" />
-          </Panel>
+      <SkeletonSection titleWidth="w-20">
+        <SkeletonToggleRow />
+      </SkeletonSection>
+      <SkeletonSection titleWidth="w-24">
+        <SkeletonToggleRow lines={2} />
+      </SkeletonSection>
+      <SkeletonSection titleWidth="w-48">
+        {[0, 1].map((i) => (
+          <div key={i} className="flex items-start gap-3 border-b border-slate-200 py-3 first:pt-0 last:border-b-0 last:pb-0">
+            <Bone className="h-9 w-9 shrink-0 rounded-xl" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Bone className="h-3.5 w-2/3 rounded" />
+              <Bone className="h-3 w-1/3 rounded" />
+              <Bone className="h-3 w-1/2 rounded" />
+            </div>
+          </div>
         ))}
-      </div>
-    </div>
+      </SkeletonSection>
+    </SkeletonShell>
   )
 }
 

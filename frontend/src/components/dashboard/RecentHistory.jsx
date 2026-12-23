@@ -12,7 +12,7 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen }) {
     content = error ? (
       <ErrorState message={`Riwayat belum bisa dimuat. ${error.message}`} onRetry={reload} compact />
     ) : (
-      <SessionListSkeleton />
+      <SessionListSkeleton variant="session" rows={4} />
     )
   } else if (data.items.length === 0) {
     content = (
@@ -28,11 +28,12 @@ export default function RecentHistory({ sessions, onStartFirst, onOpen }) {
     content = (
       <div className="bg-white border border-slate-200 rounded-2xl">
         {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
-        <div aria-hidden="true" className={`hidden md:grid ${SESSION_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
-          <span>Latihan</span>
-          <span>Waktu</span>
+        <div aria-hidden="true" className={`hidden md:grid ${SESSION_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand text-center`}>
+          <span className="text-left">Latihan</span>
+          <span className="text-left">Waktu</span>
           <span>Jenis</span>
           <span>Status</span>
+          <span>Aksi</span>
         </div>
         <ul className="flex flex-col gap-1 p-1">
           {data.items.map((item, index) => (

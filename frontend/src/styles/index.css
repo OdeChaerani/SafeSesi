@@ -209,6 +209,7 @@ body {
 .dark .ss-app .bg-brand-soft,
 .dark .ss-app .hover\:bg-brand-soft:hover,
 .dark .ss-app .group:hover .group-hover\:bg-brand-soft { background-color: #302a55; }
+@media (min-width: 640px) { .dark .ss-app .sm\:bg-brand-soft { background-color: #302a55; } }
 .dark .ss-app .bg-brand-line,
 .dark .ss-app .hover\:bg-brand-line:hover { background-color: #3d3570; }
 .dark .ss-app .bg-brand { background-color: #584b96; }
@@ -226,7 +227,11 @@ body {
 .dark .ss-app .hover\:bg-red-100:hover { background-color: #43222f; }
 .dark .ss-app .bg-emerald-50,
 .dark .ss-app .bg-emerald-100 { background-color: #17372d; }
-.dark .ss-app .bg-purple-50 { background-color: #302a55; }
+.dark .ss-app .bg-purple-50,
+.dark .ss-app .bg-purple-100 { background-color: #302a55; }
+.dark .ss-app .bg-red-100 { background-color: #43222f; }
+.dark .ss-app .bg-sky-100 { background-color: #17304a; }
+.dark .ss-app .text-sky-900 { color: #8fd0ff; }
 .dark .ss-app .text-ink,
 .dark .ss-app .text-slate-800,
 .dark .ss-app .hover\:text-ink:hover { color: #ece9f7; }
@@ -249,7 +254,8 @@ body {
 .dark .ss-app .text-rose-700,
 .dark .ss-app .text-rose-800,
 .dark .ss-app .text-red-600,
-.dark .ss-app .text-red-700 { color: #ff9fb2; }
+.dark .ss-app .text-red-700,
+.dark .ss-app .text-red-800 { color: #ff9fb2; }
 .dark .ss-app .text-emerald-600,
 .dark .ss-app .text-emerald-700,
 .dark .ss-app .text-emerald-800,

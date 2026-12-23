@@ -85,11 +85,13 @@ export default function HistoryPage() {
     content = (
       <Panel round="2xl">
         {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
-        <div aria-hidden="true" className={`hidden md:grid ${SCENARIO_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand`}>
-          <span>Latihan</span>
-          <span>Terakhir</span>
+        <div aria-hidden="true" className={`hidden md:grid ${SCENARIO_COLUMNS} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand text-center`}>
+          <span className="text-left">Latihan</span>
+          <span className="text-left">Jumlah sesi</span>
+          <span className="text-left">Terakhir</span>
           <span>Jenis</span>
           <span>Status</span>
+          <span>Aksi</span>
         </div>
         <ul key={`${kind}-${currentPage}`} className="flex flex-col gap-1 p-1">
           {visible.map((group, index) => (
@@ -103,6 +105,19 @@ export default function HistoryPage() {
             />
           ))}
         </ul>
+        <nav aria-label="Halaman riwayat" className="px-3 py-2 border-t border-slate-100 text-slate-600">
+          <Pagination
+            page={currentPage}
+            pageSize={pageSize}
+            total={matches.length}
+            noun="latihan"
+            onPage={setPage}
+            onPageSize={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
+          />
+        </nav>
       </Panel>
     )
   }
@@ -148,22 +163,6 @@ export default function HistoryPage() {
       )}
 
       <div data-tour="riwayat-daftar">{content}</div>
-
-      {matches.length > 0 && (
-        <nav aria-label="Halaman riwayat" className="text-onpage-muted">
-          <Pagination
-            page={currentPage}
-            pageSize={pageSize}
-            total={matches.length}
-            noun="latihan"
-            onPage={setPage}
-            onPageSize={(size) => {
-              setPageSize(size)
-              setPage(1)
-            }}
-          />
-        </nav>
-      )}
     </div>
   )
 }
