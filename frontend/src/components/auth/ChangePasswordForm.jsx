@@ -88,7 +88,7 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef, 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3 py-1" noValidate>
+    <form onSubmit={handleSubmit} className="flex w-full min-w-0 flex-col gap-3" noValidate>
       {error && !error.field && (
         <p role="alert" className="ss-fade-in p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
           {error.message}
@@ -99,7 +99,7 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef, 
         const fieldError = error?.field === field.key ? error.message : ''
         const isVisible = Boolean(visible[field.key])
         return (
-          <div key={field.key}>
+          <div key={field.key} className="w-full min-w-0">
             <label htmlFor={field.id} className="block text-xs font-semibold text-ink mb-1">
               {field.label}
             </label>
@@ -109,7 +109,7 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef, 
               visible={isVisible}
               onToggle={() => setVisible((prev) => ({ ...prev, [field.key]: !prev[field.key] }))}
               toggleLabel={field.label.toLowerCase()}
-              wrapperClassName={fieldError ? 'ss-shake' : ''}
+              wrapperClassName={`w-full ${fieldError ? 'ss-shake' : ''}`}
               autoComplete={field.autoComplete}
               value={values[field.key]}
               onChange={(e) => {
@@ -126,7 +126,6 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef, 
                 {fieldError}
               </p>
             )}
-            {index === 0 && currentExtra}
           </div>
         )
       })}
@@ -152,6 +151,7 @@ export default function ChangePasswordForm({ onSuccess, onBusyChange, inputRef, 
       <Button type="submit" loading={isLoading} className="min-h-10">
         {isLoading ? 'Menyimpan...' : 'Simpan kata sandi'}
       </Button>
+      {currentExtra}
     </form>
   )
 }

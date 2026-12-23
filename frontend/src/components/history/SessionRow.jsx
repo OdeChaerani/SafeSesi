@@ -84,11 +84,11 @@ export function ScenarioRow({ sessions, exact, onOpen, delay = 0, index = 0 }) {
       <Button
         variant="outline"
         size="sm"
-        aria-label={`Buka ${latest.scenario_title}, ${kind}`}
+        aria-label={`Detail ${latest.scenario_title}, ${kind}`}
         onClick={() => onOpen(latest.id)}
         className="min-h-8 md:justify-self-end"
       >
-        Buka
+        Detail
       </Button>
     </li>
   )

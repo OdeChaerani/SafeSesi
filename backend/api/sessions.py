@@ -9,10 +9,10 @@ from fastapi.responses import StreamingResponse
 from api.deps import ensure_can_view_session, get_current_user, get_db, require_role, FieldErrorRoute
 from core.config import get_settings
 from repositories.sessions import get_session_by_id
-from schemas.session import CreateSessionRequest, CreateTurnRequest, EndSessionResponse, SessionResponse, TurnResponse
+from schemas.session import CreateSessionRequest, DeletedResponse, CreateTurnRequest, EndSessionResponse, SessionResponse, TurnResponse
 from schemas.student import SessionHistoryResponse, TranscriptResponse
 from services.evaluation.service import auto_evaluate_class_session
-from services.sessions import start as session_start, turn_stream, turns as session_turns, views as session_views
+from services.sessions import delete as session_delete, start as session_start, turn_stream, turns as session_turns, views as session_views
 from services.simulation.idle import ensure_session_live
 
 router = APIRouter(prefix="/sessions", tags=["sessions"], route_class=FieldErrorRoute)
@@ -51,6 +51,28 @@ async def list_my_sessions(
     return await session_views.list_sessions(
         conn, user["id"], kind=kind, scenario_id=scenario_id, status=session_status, limit=limit
     )
+
+
+@router.delete("", response_model=DeletedResponse)
+async def delete_client_history(
+    scenario_id: int = Query(description="Klien (skenario) yang seluruh riwayat latihan mandirinya dihapus"),
+    user: dict[str, Any] = Student,
+    conn: asyncpg.Connection = Db,
+) -> Any:
+    """Menghapus semua sesi latihan mandiri dengan satu klien. Sesi kelas tidak ikut."""
+    return {"deleted": await session_delete.delete_client_history(conn, scenario_id, user)}
+
+
+@router.delete("/{session_id}", response_model=DeletedResponse)
+async def delete_one_session(session_id: int, user: dict[str, Any] = Student, conn: asyncpg.Connection = Db) -> Any:
+    """Menghapus satu sesi latihan mandiri (ditandai terhapus; dibuang permanen oleh purge setelah 30 hari)."""
+    return {"deleted": await session_delete.delete_session(conn, session_id, user)}
+
+
+@router.delete("/{session_id}/attempt", response_model=DeletedResponse)
+async def delete_session_attempt(session_id: int, user: dict[str, Any] = Student, conn: asyncpg.Connection = Db) -> Any:
+    """Menghapus satu percobaan: sesi yang memuat session_id beserta seluruh sesi awal dan lanjutannya."""
+    return {"deleted": await session_delete.delete_attempt(conn, session_id, user)}
 
 
 @router.get("/{session_id}/transcript", response_model=TranscriptResponse)

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { addClassMembers, listUsers, lookupNpm } from '../../services/admin'
+import { formatNip } from '../../utils/format'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 import Pagination from '../ui/Pagination'
 import SearchInput from '../ui/SearchInput'
 import Table from '../ui/Table'
 import Textarea from '../ui/Textarea'
+import Tooltip from '../ui/Tooltip'
 
 function NpmImport({ classId, onAdded, onError }) {
   const [text, setText] = useState('')
@@ -207,10 +209,10 @@ export default function MemberPicker({ classId, role, memberIds, onAdded, onErro
                     <input type="checkbox" disabled={Boolean(reason)} checked={selected.has(u.id)} onChange={() => toggle(u)} aria-label={`Pilih ${u.name}`} />
                   </td>
                   <td className="px-3 py-2 font-semibold text-ink">{u.name}</td>
-                  <td className="px-3 py-2 text-slate-700">{(isStudent ? u.npm : u.nip) || '-'}</td>
+                  <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{(isStudent ? u.npm : formatNip(u.nip)) || '-'}</td>
                   <td className="px-3 py-2 text-slate-700">{u.email}</td>
                   <td className="px-3 py-2">
-                    {reason ? <Badge variant="neutral" title={reason}>{reason.split(',')[0]}</Badge> : <span className="text-slate-500">{u.asal_institusi || ''}</span>}
+                    {reason ? <Tooltip text={reason} align="right"><Badge variant="neutral">{reason.split(',')[0]}</Badge></Tooltip> : <span className="text-slate-500">{u.asal_institusi || ''}</span>}
                   </td>
                 </tr>
               )

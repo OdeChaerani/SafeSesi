@@ -13,6 +13,7 @@ import { transcriptNotes } from '../../utils/evaluationView'
 import { TurnLabels } from '../../utils/evaluationShared'
 import { Term, Reason } from './Bits'
 import { usePrinting } from '../../context/printContext'
+import Tooltip from '../ui/Tooltip'
 
 // Hanya isi percakapan dan kode MITI. Kondisi klien dan informasi tersembunyi tidak pernah dikirim ke mahasiswa.
 export function TranscriptTab({ sessionId, evaluation, turns, clientName, focusTurn, onOpenTurn }) {
@@ -105,10 +106,12 @@ export function TranscriptTab({ sessionId, evaluation, turns, clientName, focusT
                       </li>
                     )}
                     {voice?.map((v) => (
-                      <li key={v.key} title={v.full} className="inline-flex items-center gap-1 text-[11px] font-semibold rounded-md px-2 py-0.5 bg-white/15 text-white">
-                        <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">{v.icon}</span>
-                        <span className="sr-only">{v.label}: </span>
-                        {v.text}
+                      <li key={v.key}>
+                        <Tooltip text={v.full} focusable={false} decorative className="inline-flex items-center gap-1 text-[11px] font-semibold rounded-md px-2 py-0.5 bg-white/15 text-white">
+                          <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">{v.icon}</span>
+                          <span className="sr-only">{v.label}: </span>
+                          {v.text}
+                        </Tooltip>
                       </li>
                     ))}
                   </ul>

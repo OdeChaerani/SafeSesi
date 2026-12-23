@@ -1,4 +1,5 @@
 import { getRoleLabel } from '../../services/auth'
+import { formatNip } from '../../utils/format'
 import UserAvatar from '../ui/UserAvatar'
 import Badge from '../ui/Badge'
 import Table from '../ui/Table'
@@ -25,7 +26,7 @@ function Truncated({ children, className = '' }) {
 }
 
 function Identity({ user }) {
-  if (user.role === 'lecturer') return <Truncated>{user.nip || '-'}</Truncated>
+  if (user.role === 'lecturer') return <Truncated>{formatNip(user.nip) || '-'}</Truncated>
   if (user.role !== 'student') return <span className="text-slate-500">-</span>
   return (
     <>
@@ -52,8 +53,8 @@ export default function UserTable({ rows, resultKey, highlightId, busyIds, actio
           actions
           sticky
           cell="px-4 !h-11"
-          cols={['w-[30%]', 'w-[17%]', 'w-[18%]', 'w-[14%]', 'w-[15%]', 'w-16']}
-          className="min-w-[820px] table-fixed"
+          cols={['w-[28%]', 'w-[13%]', 'w-[24%]', 'w-[12%]', 'w-[15%]', 'w-16']}
+          className="min-w-[920px] table-fixed"
           aria-busy={!rows}
         >
           {!rows ? (

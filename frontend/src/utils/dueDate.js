@@ -5,6 +5,17 @@ export const isPastDue = (item, now = Date.now()) => Boolean(item.due_at) && new
 /** Tenggat lewat dan dosen memilih mengunci: latihan tidak bisa dimulai lagi (backend yang menegakkan). */
 export const isLocked = (item, now = Date.now()) => Boolean(item.lock_after_due) && isPastDue(item, now)
 
+/** Semua percobaan dan sesi yang ditetapkan dosen sudah terpakai (latihan kelas); backend juga menolak memulai lagi. */
+export const isFinished = (item) =>
+  item.max_attempts != null &&
+  !item.active_session_id &&
+  item.attempts_used >= item.max_attempts &&
+  item.completed_attempts >= item.max_attempts * (item.required_sessions ?? 1)
+
+/** Tenggat lewat dan sesi yang ditetapkan dosen untuk satu percobaan belum semuanya selesai (bukan sekadar batas percobaan). */
+export const isOverdue = (item, now = Date.now()) =>
+  isPastDue(item, now) && !(item.completed_attempts >= (item.required_sessions ?? 1))
+
 /** Tenggat lewat dan belum pernah diselesaikan. */
 export const isLate = (item, now = Date.now()) => isPastDue(item, now) && !(item.completed_attempts > 0)
 

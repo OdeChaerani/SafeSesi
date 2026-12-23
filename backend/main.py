@@ -16,6 +16,7 @@ from api import api_router
 from core.config import get_settings
 from core.errors import SafeSesiError
 from services.llm.gemini_client import validate_llm_configs
+from services.maintenance import purge_loop
 from services.simulation.timing import close_timing_file_log, configure_timing_file_log
 from services.simulation.turn_lock import configure_turn_lock, drain_background_tasks
 
@@ -82,8 +83,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         app.state.db_pool = None
 
     configure_turn_lock(app.state.db_pool, timeout_s=settings.TURN_LOCK_TIMEOUT_S)
+    purge_task = asyncio.create_task(purge_loop(pool)) if pool is not None else None
 
     yield
+
+    if purge_task is not None:
+        purge_task.cancel()
 
     # Tunggu Peran C background agar catatan topik akhir tidak hilang saat shutdown
     await drain_background_tasks(timeout_s=settings.NOTES_TIMEOUT_S + 5)

@@ -8,6 +8,7 @@ import Collapse from '../ui/Collapse'
 import FormField from '../ui/FormField'
 import SidePanel from './SidePanel'
 import { useTakenAccounts } from '../../hooks/useTakenAccounts'
+import { formatNip } from '../../utils/format'
 
 const FIELDS_WITH_INPUT = ['name', 'email', 'npm', 'asal_institusi', 'nip']
 const ROLES = [
@@ -47,7 +48,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
   const guard = bulkGuard ?? (isDirty ? { title: 'Tutup formulir?', message: 'Isian belum disimpan dan akan hilang.' } : null)
 
   const edit = (key) => (value) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
+    setForm((prev) => ({ ...prev, [key]: key === 'nip' ? value.replace(/\s/g, '') : value }))
     setError('')
     setErrorField(null)
   }
@@ -221,7 +222,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
               <FormField
                 id="user-nip"
                 label="NIP"
-                value={nip}
+                value={formatNip(nip)}
                 onChange={edit('nip')}
                 required={role === 'lecturer'}
                 inputMode="numeric"
@@ -234,10 +235,7 @@ export default function UserFormPanel({ onClose, onCreated, onBulkDone }) {
         </form>
 
         <footer className="flex justify-end gap-2 px-5 py-3 border-t border-slate-200">
-          <Button variant="outline" onClick={requestClose} disabled={isLoading} className="min-h-10">
-            Batal
-          </Button>
-          <Button type="submit" form="user-form" icon="person_add" loading={isLoading} disabled={taken.length > 0} className="min-h-10">
+          <Button type="submit" form="user-form" icon="person_add" loading={isLoading} disabled={taken.length > 0} className="w-full min-h-10">
             {isLoading ? 'Membuat akun...' : 'Buat akun'}
           </Button>
         </footer>
