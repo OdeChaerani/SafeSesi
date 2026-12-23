@@ -63,7 +63,7 @@ function FilterSelect({ label, value, onChange, options }) {
  * sessions = hasil numberSessions (bisa kosong bila riwayat gagal dimuat).
  * exact = false: riwayat terpotong atau tidak ada, jadi nomor disembunyikan dan sesi dikenali dari tanggalnya.
  */
-export default function AttemptSwitcher({ session, sessions, exact }) {
+export default function AttemptSwitcher({ session, sessions, exact, action = null }) {
   const printing = usePrinting()
   const [duration, setDuration] = useState('all')
   const [evaluation, setEvaluation] = useState('all')
@@ -87,10 +87,12 @@ export default function AttemptSwitcher({ session, sessions, exact }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="text-[10px] font-bold uppercase tracking-wide text-slate-600">Sesi</h2>
+        <div data-noprint className="ml-auto flex items-center gap-1">
         {filtering && (
           <button
             type="button"
             aria-expanded={open}
+            data-tour="evaluasi-filter"
             onClick={() => setOpen((v) => !v)}
             className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
           >
@@ -98,6 +100,8 @@ export default function AttemptSwitcher({ session, sessions, exact }) {
             Filter{duration !== 'all' || evaluation !== 'all' ? ` (${(duration !== 'all') + (evaluation !== 'all')})` : ''}
           </button>
         )}
+        {action}
+        </div>
       </div>
       {filtering && open && (
         <div className="grid grid-cols-2 gap-3">
