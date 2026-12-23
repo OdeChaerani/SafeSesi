@@ -1,4 +1,6 @@
 # Environment & Credentials
+# Kredensial akun uji lokal: jangan pernah di-commit.
+/akun_uji_safesesi_rahasia/
 .env
 *.env
 backend/.env
