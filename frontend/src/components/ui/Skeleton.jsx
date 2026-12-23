@@ -125,6 +125,58 @@ export function RowsSkeleton({ rows = 8, panel = true }) {
   )
 }
 
+// Isi satu sel kerangka menurut jenisnya: identity = avatar + dua baris, lines = dua baris, tag = pil selebar tag asli,
+// value = angka pendek di tengah, button = tombol kecil selebar kolomnya.
+const SKELETON_CELLS = {
+  identity: () => (
+    <div className="flex min-w-0 items-center gap-3">
+      <Bone className="w-11 h-11 shrink-0 rounded-full" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <Bone className="h-3.5 w-2/3 rounded" />
+        <Bone className="h-3 w-1/3 rounded" />
+      </div>
+    </div>
+  ),
+  lines: () => (
+    <div className="flex flex-col gap-2">
+      <Bone className="h-3 w-4/5 rounded" />
+      <Bone className="h-3 w-1/2 rounded" />
+    </div>
+  ),
+  tag: () => <Bone className="mx-auto h-6 w-36 max-w-full rounded-full" />,
+  value: () => <Bone className="mx-auto h-4 w-10 rounded" />,
+  button: () => <Bone className="h-8 w-full rounded-full" />,
+}
+
+/**
+ * Tabel baris-daftar (gaya Riwayat, Progres mahasiswa, tab Mahasiswa): judul kolom, baris dengan sel sesuai `cells`,
+ * dan paginasi. columns = grid-template-columns yang sama dengan tabel aslinya, supaya lebar kolom tidak melompat.
+ */
+export function TableSkeleton({ columns, cells, rows = 6 }) {
+  const grid = 'md:grid md:[grid-template-columns:var(--cols)] md:items-center md:gap-3'
+  return (
+    <div aria-hidden="true" style={{ '--cols': columns }} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className={`hidden ${grid} h-11 bg-brand-soft px-5`}>
+        {cells.map((type, i) => <Bone key={i} className={`h-3 w-16 rounded ${i === 0 ? '' : 'mx-auto'}`} />)}
+      </div>
+      <div className="flex flex-col gap-1 p-1">
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} className={`flex items-center rounded-2xl px-4 py-3 ${grid}`}>
+            {cells.map((type, i) => (
+              <div key={i} className={i === 0 ? 'min-w-0 flex-1' : 'hidden md:block'}>{SKELETON_CELLS[type]()}</div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
+        <Bone className="h-9 w-20 rounded-full" />
+        <Bone className="h-9 w-24 rounded-full" />
+        <Bone className="h-9 w-28 rounded-full" />
+      </div>
+    </div>
+  )
+}
+
 /** Formulir panjang: kartu-kartu berisi kolom berlabel. */
 export function FormSkeleton({ sections = 3 }) {
   return (

@@ -5,8 +5,9 @@ import { fromDueInput, toDueInput } from '../../utils/dueInput'
 import { formatDateTime } from '../../utils/format'
 import Button from '../ui/Button'
 import CloseButton from '../ui/CloseButton'
+import DateTimeField from '../ui/DateTimeField'
 import FieldLabel from '../ui/FieldLabel'
-import Input from '../ui/Input'
+import NumberStepper from '../ui/NumberStepper'
 import Modal from '../ui/Modal'
 import Textarea from '../ui/Textarea'
 
@@ -92,13 +93,13 @@ export default function OverrideDialog({ classId, scenario, student, existing, o
           <div className="flex flex-col gap-1">
             <label htmlFor="override-due"><FieldLabel label="Tenggat khusus (WIB)" /></label>
             <span id="override-due-help" className="text-[11px] leading-snug text-slate-600">Kosong = ikut kelas</span>
-            <Input id="override-due" size="md" className="w-full" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} aria-describedby="override-due-help" />
+            <DateTimeField id="override-due" value={due} onChange={setDue} aria-describedby="override-due-help" />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="override-attempts"><FieldLabel label="Batas percobaan khusus" /></label>
             <span id="override-attempts-help" className="text-[11px] leading-snug text-slate-600">Total percobaan mahasiswa ini, 1–{MAX_ATTEMPTS_LIMIT} (bukan tambahan). Kosong = ikut kelas</span>
-            <Input id="override-attempts" size="md" type="number" inputMode="numeric" min={1} max={MAX_ATTEMPTS_LIMIT} step={1} className="w-28"
-              value={attempts} onChange={(e) => setAttempts(e.target.value)} aria-describedby="override-attempts-help"
+            <NumberStepper id="override-attempts" min={1} max={MAX_ATTEMPTS_LIMIT} allowEmpty
+              value={attempts} onChange={setAttempts} aria-describedby="override-attempts-help"
               aria-invalid={attempts.trim() !== '' && wholeNumber(attempts) === null} />
           </div>
           <div className="flex flex-col gap-1">

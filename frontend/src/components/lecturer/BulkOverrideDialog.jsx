@@ -3,8 +3,9 @@ import { saveOverrides } from '../../services/lecturer'
 import { fromDueInput } from '../../utils/dueInput'
 import Button from '../ui/Button'
 import CloseButton from '../ui/CloseButton'
+import DateTimeField from '../ui/DateTimeField'
 import FieldLabel from '../ui/FieldLabel'
-import Input from '../ui/Input'
+import NumberStepper from '../ui/NumberStepper'
 import Modal from '../ui/Modal'
 import SearchInput from '../ui/SearchInput'
 import Textarea from '../ui/Textarea'
@@ -77,36 +78,18 @@ export default function BulkOverrideDialog({ classId, scenario, students, overri
   }
 
   return (
-    <Modal labelledBy="bulk-override-title" onClose={onClose} className="w-[min(34rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)]">
+    <Modal labelledBy="bulk-override-title" onClose={onClose} className="w-[min(48rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)]">
       <form onSubmit={submit} noValidate>
         <div className="flex items-center gap-3 bg-brand-line text-ink py-3 pl-5 pr-3">
           <span className="material-symbols-outlined !text-[26px] text-accent" aria-hidden="true">groups</span>
           <div className="min-w-0">
             <h2 id="bulk-override-title" className="text-base font-bold font-display">Atur khusus</h2>
-            <p className="text-[11px] text-slate-700 break-words">{scenario.title}</p>
+            <p className="text-[11px] text-slate-700 break-words">Beri tenggat atau batas percobaan yang berbeda dari kelas untuk mahasiswa tertentu.</p>
           </div>
           <CloseButton label="Batal" onClick={onClose} disabled={saving} className="ml-auto" />
         </div>
         <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="bulk-attempts"><FieldLabel label="Batas percobaan khusus" /></label>
-            <span id="bulk-attempts-help" className="text-[11px] leading-snug text-slate-600">
-              Total percobaan tiap mahasiswa terpilih, 1–{MAX_ATTEMPTS_LIMIT} (bukan tambahan). Kosong = ikut kelas ({scenario.max_attempts} percobaan)
-            </span>
-            <Input id="bulk-attempts" size="md" type="number" inputMode="numeric" min={1} max={MAX_ATTEMPTS_LIMIT} step={1} className="w-28"
-              value={attempts} onChange={(e) => setAttempts(e.target.value)} aria-describedby="bulk-attempts-help" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="bulk-due"><FieldLabel label="Tenggat khusus (WIB)" /></label>
-            <span id="bulk-due-help" className="text-[11px] leading-snug text-slate-600">Kosong = ikut kelas</span>
-            <Input id="bulk-due" size="md" className="w-full" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} aria-describedby="bulk-due-help" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="bulk-reason"><FieldLabel label="Alasan" /></label>
-            <span id="bulk-reason-help" className="text-[11px] leading-snug text-slate-600">Hanya terlihat oleh dosen</span>
-            <Textarea id="bulk-reason" rows={2} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)} aria-describedby="bulk-reason-help" />
-          </div>
-
+         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1"><FieldLabel label="Mahasiswa" required /></legend>
             <SearchInput value={query} onChange={setQuery} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
@@ -114,7 +97,7 @@ export default function BulkOverrideDialog({ classId, scenario, students, overri
               <input type="checkbox" className="accent-brand w-4 h-4 shrink-0" checked={allShownSelected} disabled={shown.length === 0} onChange={toggleShown} />
               Pilih semua{query.trim() ? ' yang tampil' : ''}
             </label>
-            <ul className="flex max-h-56 flex-col overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+            <ul className="flex max-h-72 flex-col overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
               {shown.length === 0 && <li className="p-3 text-xs text-slate-600">Tidak ada mahasiswa yang cocok.</li>}
               {shown.map((s) => (
                 <li key={s.studentId}>
@@ -133,6 +116,27 @@ export default function BulkOverrideDialog({ classId, scenario, students, overri
               {selected.size} mahasiswa dipilih{overwritten > 0 && `, ${overwritten} di antaranya akan ditimpa pengaturan khusus yang baru`}.
             </p>
           </fieldset>
+          <div className="flex flex-col gap-3 border-t border-slate-200 pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="bulk-attempts"><FieldLabel label="Batas percobaan khusus" /></label>
+            <span id="bulk-attempts-help" className="text-[11px] leading-snug text-slate-600">
+              Total percobaan per mahasiswa (1–{MAX_ATTEMPTS_LIMIT}), bukan tambahan. Kosong = ikut kelas.
+            </span>
+            <NumberStepper id="bulk-attempts" min={1} max={MAX_ATTEMPTS_LIMIT} allowEmpty
+              value={attempts} onChange={setAttempts} aria-describedby="bulk-attempts-help" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="bulk-due"><FieldLabel label="Tenggat khusus (WIB)" /></label>
+            <span id="bulk-due-help" className="text-[11px] leading-snug text-slate-600">Kosong = ikut kelas</span>
+            <DateTimeField id="bulk-due" value={due} onChange={setDue} aria-describedby="bulk-due-help" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="bulk-reason"><FieldLabel label="Alasan" /></label>
+            <span id="bulk-reason-help" className="text-[11px] leading-snug text-slate-600">Hanya terlihat oleh dosen</span>
+            <Textarea id="bulk-reason" rows={2} maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)} aria-describedby="bulk-reason-help" />
+          </div>
+          </div>
+         </div>
 
           {error && <p role="alert" className="text-xs font-semibold text-rose-700">{error}</p>}
           <Button type="submit" icon="check" loading={saving} className="w-full min-h-11">

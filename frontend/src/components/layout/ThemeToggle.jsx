@@ -7,7 +7,7 @@ export default function ThemeToggle({ inline = false }) {
   const { theme, setTheme } = useThemePreference()
 
   return (
-    <div role="group" aria-label="Tema tampilan" className={`flex gap-1 p-1 ${inline ? 'rounded-2xl bg-brand-faint' : 'rounded-full bg-white/10'}`}>
+    <div role="group" aria-label="Tema tampilan" data-tour={inline ? undefined : 'topbar-tema'} className={`flex gap-1 p-1 ${inline ? 'rounded-2xl bg-brand-faint' : 'rounded-full bg-white/10'}`}>
       {OPTIONS.map(([value, icon, label]) => (
         <button
           key={value}

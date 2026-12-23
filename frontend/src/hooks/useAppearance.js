@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react'
 
 export const MIN_FONT_SIZE = 12
 export const MAX_FONT_SIZE = 24
-export const DEFAULT_FONT_SIZE = 16
+export const DEFAULT_FONT_SIZE = 18
+// Ukuran rancangan: skala teks 1 = 16. Mengubah ini menggeser seluruh tampilan, jadi jangan disamakan dengan bawaan.
+const BASE_FONT_SIZE = 16
 const CHANGE_EVENT = 'safesesi-appearance-change'
 
 function subscribe(listener) {
@@ -21,8 +23,8 @@ function save(key, value) {
 
 const readTheme = () => document.documentElement.classList.contains('dark') ? 'dark' : 'light'
 const readFontSize = () => {
-  const scale = Number(document.documentElement.style?.getPropertyValue('--ss-text-scale')) || 1
-  return Math.round(scale * DEFAULT_FONT_SIZE)
+  const scale = Number(document.documentElement.style?.getPropertyValue('--ss-text-scale')) || DEFAULT_FONT_SIZE / BASE_FONT_SIZE
+  return Math.round(scale * BASE_FONT_SIZE)
 }
 
 export function useThemePreference() {
@@ -39,7 +41,7 @@ export function useFontSizePreference() {
   const fontSize = useSyncExternalStore(subscribe, readFontSize, () => DEFAULT_FONT_SIZE)
   const setFontSize = (value) => {
     if (!Number.isInteger(value) || value < MIN_FONT_SIZE || value > MAX_FONT_SIZE) return
-    document.documentElement.style.setProperty('--ss-text-scale', value / DEFAULT_FONT_SIZE)
+    document.documentElement.style.setProperty('--ss-text-scale', value / BASE_FONT_SIZE)
     save('safesesi-font-size', String(value))
   }
   return { fontSize, setFontSize }

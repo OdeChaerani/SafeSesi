@@ -65,7 +65,7 @@ function EvidenceDialog({ view, turns, labels, evaluation, clientName, onStep, o
   const codes = evaluation?.codes_by_turn?.find((t) => t.turn_no === counselor?.turn_no)?.codes ?? []
   const head = transcriptNotes(evaluation).volleyHead[counselor?.turn_no]
   const label = labelFor(labels, turnNo)
-  const step = `w-9 h-9 inline-flex items-center justify-center rounded-lg text-brand cursor-pointer hover:bg-slate-100 disabled:opacity-30 disabled:cursor-default disabled:hover:bg-transparent ${focusRing}`
+  const step = `w-9 h-9 inline-flex items-center justify-center rounded-full text-brand cursor-pointer hover:bg-slate-100 disabled:opacity-30 disabled:cursor-default disabled:hover:bg-transparent ${focusRing}`
 
   return (
     <dialog

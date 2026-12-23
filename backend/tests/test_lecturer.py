@@ -11,8 +11,9 @@ from pydantic import ValidationError
 
 from api.deps import require_role
 from api.lecturer import class_detail
+from services.lecturer.classes import class_recap, mean
 from api.reviews import get_reviews, put_review, remove_review
-from repositories.lecturer.overview import get_class_progress, list_review_sessions
+from repositories.lecturer.overview import get_class_progress, get_class_recap_rows, list_review_sessions
 from repositories.lecturer.reviews import delete_review, find_other_graded_session, upsert_review
 from schemas.lecturer.overview import ReviewRequest
 from tests.base import BaseTestCase
@@ -205,3 +206,69 @@ class TestClassDetailAccess(BaseTestCase):
         self.assertEqual(self.call(False, False), 404)
         self.assertEqual(self.call(True, False), 403)
         self.assertEqual(self.call(True, True), 200)
+
+
+class TestClassRecap(BaseTestCase):
+    """Rekap nilai kelas: rata-rata dan nilai tiap dosen per mahasiswa dan latihan."""
+
+    PROGRESS = {
+        "scenarios": [{"id": 1, "title": "A"}, {"id": 2, "title": "B"}],
+        "students": [
+            {"user_id": STUDENT, "name": "M", "npm": "1", "photo_v": None,
+             "progress": [{"scenario_id": 1, "status": "completed"}, {"scenario_id": 2, "status": "in_progress"}]},
+            {"user_id": 11, "name": "N", "npm": "2", "photo_v": None,
+             "progress": [{"scenario_id": 1, "status": "not_started"}, {"scenario_id": 2, "status": "not_started"}]},
+        ],
+    }
+
+    def recap(self, scores, counts=()):
+        with patch("services.lecturer.classes.get_class", AsyncMock(return_value={"id": 3})), \
+             patch("services.lecturer.classes.get_managed_class", AsyncMock(return_value={"id": 3, "name": "K", "academic_year": "2026/2027"})), \
+             patch("services.lecturer.classes.get_class_progress", AsyncMock(return_value=self.PROGRESS)), \
+             patch("services.lecturer.classes.get_class_recap_rows", AsyncMock(return_value=(list(counts), list(scores)))):
+            return self.run_async(class_recap(self.create_mock_connection(), 3, LECTURER))
+
+    @staticmethod
+    def score(student, scenario, reviewer, value):
+        return {"student_id": student, "scenario_id": scenario, "reviewer_id": reviewer, "reviewer_name": f"Dosen {reviewer}", "score": value}
+
+    def test_average_per_cell_and_per_student_ignores_ungraded_scenarios(self):
+        res = self.recap([self.score(STUDENT, 1, LECTURER, 80), self.score(STUDENT, 1, COLLEAGUE, 91)],
+                         counts=[{"student_id": STUDENT, "scenario_id": 1, "session_count": 2}])
+        first, second = res["students"]
+        self.assertEqual([c["average"] for c in first["cells"]], [85.5, None])  # latihan 2 belum dinilai: bukan 0
+        self.assertEqual(first["average"], 85.5)
+        self.assertEqual([c["session_count"] for c in first["cells"]], [2, 0])
+        self.assertEqual([c["status"] for c in first["cells"]], ["completed", "in_progress"])
+        self.assertEqual({s["reviewer_id"] for s in first["cells"][0]["scores"]}, {LECTURER, COLLEAGUE})
+        self.assertIsNone(second["average"])
+        self.assertEqual([r["id"] for r in res["reviewers"]], [LECTURER, COLLEAGUE])
+        self.assertEqual((res["class_name"], [s["id"] for s in res["scenarios"]]), ("K", [1, 2]))
+
+    def test_scores_of_students_who_left_or_removed_scenarios_are_ignored(self):
+        res = self.recap([self.score(99, 1, LECTURER, 50), self.score(STUDENT, 7, LECTURER, 60)])
+        self.assertEqual(res["reviewers"], [])
+        self.assertIsNone(res["students"][0]["average"])
+
+    def test_mean_rounds_half_up_to_one_decimal(self):
+        self.assertEqual(mean([1] + [2] * 19), 2.0)  # 1,95 -> 2,0 (bukan 1,9)
+        self.assertEqual(mean([80, 91]), 85.5)
+        self.assertIsNone(mean([]))
+
+    def test_recap_queries_are_scoped_to_visible_sessions_of_the_class(self):
+        conn = self.create_mock_connection()
+        conn.fetch.side_effect = [[], []]
+        self.run_async(get_class_recap_rows(conn, 3))
+        for call in conn.fetch.call_args_list:
+            sql = call.args[0]
+            self.assertIn("se.class_id = $1", sql)
+            self.assertIn("se.deleted_at IS NULL", sql)
+            self.assertEqual(call.args[1:], (3,))
+
+    def test_student_filter_is_a_parameter(self):
+        conn = self.create_mock_connection()
+        conn.fetch.return_value = []
+        self.run_async(list_review_sessions(conn, LECTURER, class_id=3, student_id=10))
+        sql, args = conn.fetch.call_args.args[0], conn.fetch.call_args.args[1:]
+        self.assertIn("se.student_id = $3", sql)
+        self.assertEqual(args, (LECTURER, 3, 10, 20, 0))

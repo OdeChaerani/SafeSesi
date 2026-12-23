@@ -1,7 +1,9 @@
 import Paged from '../../components/ui/Paged'
 import UserAvatar from '../../components/ui/UserAvatar'
 import { useCallback, useState } from 'react'
-import Table from '../../components/ui/Table'
+import RecapDialog from '../../components/lecturer/RecapDialog'
+import ScoreCell from '../../components/lecturer/ScoreCell'
+import Select from '../../components/ui/Select'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import AssignmentDialog from '../../components/lecturer/AssignmentDialog'
@@ -10,10 +12,12 @@ import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import InfoCard from '../../components/ui/InfoCard'
 import ScenarioCardBase from '../../components/ui/ScenarioCardBase'
+import RowMenu from '../../components/admin/RowMenu'
 import { useConfirm } from '../../hooks/useConfirm'
 import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
-import { getLecturerClass, removeAssignment } from '../../services/lecturer'
+import { getClassRecap, getLecturerClass, removeAssignment } from '../../services/lecturer'
+import { formatScore } from '../../utils/format'
 import { completedStudents } from '../../utils/lecturer'
 import { sortByDue } from '../../utils/dueDate'
 import DueSortSelect from '../../components/ui/DueSortSelect'
@@ -21,7 +25,7 @@ import SearchInput from '../../components/ui/SearchInput'
 import HeroBand from '../../components/ui/HeroBand'
 import Tabs from '../../components/ui/Tabs'
 import Panel from '../../components/ui/Panel'
-import { Bone, CardGridSkeleton, HeroSkeleton, InfoCardsSkeleton, SkeletonShell, ToolbarSkeleton } from '../../components/ui/Skeleton'
+import { Bone, CardGridSkeleton, HeroSkeleton, InfoCardsSkeleton, SkeletonShell, TableSkeleton, ToolbarSkeleton } from '../../components/ui/Skeleton'
 const TABS = [
   { id: 'latihan', label: 'Latihan' },
   { id: 'mahasiswa', label: 'Mahasiswa' },
@@ -53,7 +57,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
       addToast('error', err.message)
     }
   }
-  const addButton = <Button data-tour="dosen-latihan-tambah" icon="add" size="sm" className="min-h-9" onClick={() => setDialog({})}>Tambah latihan</Button>
+  const addButton = <Button data-tour="dosen-latihan-tambah" icon="add" size="sm" className="!h-11" onClick={() => setDialog({})}>Tambah latihan</Button>
   const modal = dialog && (
     <AssignmentDialog
       classId={classId}
@@ -93,6 +97,7 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
           scenario={sc}
           titleId={`latihan-${sc.id}`}
           index={index}
+          kicker={`Latihan ${scenarios.findIndex((s) => s.id === sc.id) + 1}`}
           badge={
             sc.pending_review_count > 0 ? (
               <Badge variant="warning" icon="rate_review">{sc.pending_review_count} perlu tinjauan</Badge>
@@ -101,20 +106,19 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
             )
           }
           dueNote={sc.lock_after_due ? 'Dikunci setelah tenggat' : ''}
+          menu={
+            <RowMenu
+              label={`Aksi latihan ${sc.title}`}
+              items={[
+                { label: 'Atur latihan', icon: 'event', onSelect: () => setDialog({ assignment: sc }) },
+                { label: 'Hapus', icon: 'delete', danger: true, onSelect: () => remove(sc) },
+              ]}
+            />
+          }
           action={
-            <div className="flex flex-col gap-2">
-              <Button to={`/dosen/kelas/${classId}/latihan/${sc.id}`} size="sm" iconRight="chevron_right" className="w-full min-h-9" aria-describedby={`latihan-${sc.id}`}>
-                Lihat mahasiswa
-              </Button>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" icon="event" className="flex-1 min-h-9" aria-describedby={`latihan-${sc.id}`} onClick={() => setDialog({ assignment: sc })}>
-                  Atur latihan
-                </Button>
-                <Button variant="ghost" size="sm" icon="delete" className="min-h-9" aria-describedby={`latihan-${sc.id}`} onClick={() => remove(sc)}>
-                  Hapus
-                </Button>
-              </div>
-            </div>
+            <Button to={`/dosen/kelas/${classId}/latihan/${sc.id}`} size="sm" iconRight="chevron_right" className="w-full min-h-9" aria-describedby={`latihan-${sc.id}`}>
+              Lihat progres
+            </Button>
           }
         >
           {!sc.due_at && (
@@ -141,40 +145,110 @@ function ExercisesTab({ classId, scenarios, students, onChanged }) {
   )
 }
 
-function StudentsTab({ scenarios, students }) {
+// Pengelompokan mahasiswa menurut nilainya, untuk filter tab Mahasiswa.
+const NOT_GRADED = (s) => s.cells.some((c) => c.session_count > 0 && c.average == null)
+const FILTERS = [
+  { value: '', label: 'Semua mahasiswa', match: () => true },
+  { value: 'perlu', label: 'Perlu dinilai', match: NOT_GRADED },
+  { value: 'sudah', label: 'Sudah dinilai semua', match: (s) => s.cells.some((c) => c.average != null) && !NOT_GRADED(s) },
+  { value: 'belum', label: 'Belum mengerjakan', match: (s) => s.cells.every((c) => c.session_count === 0) },
+]
+
+function StudentsTab({ classId }) {
   const [search, setSearch] = useState('')
-  const needle = search.trim().toLowerCase()
-  const shown = students.filter((s) => !needle || `${s.name} ${s.npm ?? ''}`.toLowerCase().includes(needle))
-  if (students.length === 0) {
+  const [filter, setFilter] = useState('')
+  const [detail, setDetail] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const load = useCallback(() => getClassRecap(classId), [classId])
+  const { data: recap, error, reload } = useRequest(load)
+  if (recap === undefined) {
+    return error ? <ErrorState message={`Nilai mahasiswa belum bisa dimuat. ${error.message}`} onRetry={reload} /> : <SkeletonShell label="Memuat mahasiswa"><ToolbarSkeleton select /><TableSkeleton columns="minmax(12rem,2.4fr) repeat(3,minmax(6rem,1fr)) 6.5rem 6.5rem" cells={['identity', 'value', 'value', 'value', 'value', 'button']} /></SkeletonShell>
+  }
+  if (recap.students.length === 0) {
     return <EmptyState icon="group" title="Belum ada mahasiswa">Admin belum memasukkan mahasiswa ke kelas ini.</EmptyState>
   }
+  const needle = search.trim().toLowerCase()
+  const matchFilter = FILTERS.find((f) => f.value === filter).match
+  const shown = recap.students.filter((s) => matchFilter(s) && (!needle || `${s.name} ${s.npm ?? ''}`.toLowerCase().includes(needle)))
+  const several = recap.reviewers.length > 1
+  const showDetail = detail && several
+  const count = recap.scenarios.length
+  // Lebar kolom nilai menyesuaikan jumlah latihan; bila sempit, tabel digeser ke samping.
+  const columns = `minmax(12rem,2.4fr) repeat(${count}, minmax(${showDetail ? 8 : 6}rem,1fr)) 6.5rem 6.5rem`
+  const minWidth = `${12 + count * (showDetail ? 8 : 6) + 13 + 2}rem`
+  const grid = 'md:[grid-template-columns:var(--cols)] md:gap-3'
   return (
-    <Panel round="2xl" >
-      <div className="p-3 border-b border-slate-100">
-        <SearchInput value={search} onChange={setSearch} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
+    <div className="flex flex-col gap-3">
+      <div data-tour="dosen-mahasiswa-cari" role="search" className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <SearchInput className="flex-1" value={search} onChange={setSearch} placeholder="Cari nama atau NPM" label="Cari mahasiswa" />
+        <Select className="!h-11 !rounded-full" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter mahasiswa">
+          {FILTERS.map((f) => <option key={f.value} value={f.value}>{`${f.label} (${recap.students.filter(f.match).length})`}</option>)}
+        </Select>
+        {several && (
+          <Select className="!h-11 !rounded-full" value={detail ? 'detail' : 'rata'} onChange={(e) => setDetail(e.target.value === 'detail')} aria-label="Tampilan nilai">
+            <option value="rata">Rata-rata saja</option>
+            <option value="detail">Rata-rata + nilai tiap dosen</option>
+          </Select>
+        )}
+        <Button data-tour="dosen-mahasiswa-unduh" icon="download" className="!h-11" onClick={() => setExporting(true)}>Unduh rekap</Button>
       </div>
-      <Paged items={shown} noun="mahasiswa" resetKey={needle}>{(visible) => (
-      <div className="overflow-auto">
-        <Table caption="Daftar mahasiswa dan progres keseluruhan" headers={['Nama', 'NPM', 'Latihan selesai']} className="min-w-[480px]">
-          {visible.map((s) => (
-            <tr key={s.user_id}>
-              <th scope="row" className="px-4 py-3 font-semibold text-ink">
-                <span className="flex items-center gap-2.5">
-                  <UserAvatar user={{ id: s.user_id, name: s.name, photo_v: s.photo_v }} className="w-8 h-8 text-xs" />
-                  {s.name}
+      <Panel round="2xl" data-tour="dosen-mahasiswa-tabel">
+        <div className="overflow-x-auto">
+          <div style={{ '--cols': columns, '--min': minWidth }} className="md:min-w-[var(--min)]">
+            {/* Judul kolom hanya hiasan visual; tiap baris sudah terbaca utuh oleh pembaca layar. */}
+            <div aria-hidden="true" className={`hidden md:grid ${grid} px-5 py-3 rounded-t-2xl border-b border-slate-200 bg-brand-soft text-xs font-semibold text-brand text-center`}>
+              <span className="text-left">Mahasiswa</span>
+              {recap.scenarios.map((sc, i) => (
+                <span key={sc.id} title={sc.title} className="flex min-w-0 flex-col">
+                  <span>Latihan {i + 1}</span>
+                  <span className="truncate text-[11px] font-normal text-brand/70">{sc.title}</span>
                 </span>
-              </th>
-              <td className="px-4 py-3 text-slate-700">{s.npm || '-'}</td>
-              <td className="px-4 py-3 text-slate-700">
-                {s.progress.filter((p) => p.status === 'completed').length} dari {scenarios.length}
-              </td>
-            </tr>
-          ))}
-        </Table>
-        {shown.length === 0 && <p className="p-4 text-xs text-slate-600">Tidak ada mahasiswa yang cocok.</p>}
-      </div>
-      )}</Paged>
-    </Panel>
+              ))}
+              <span>Rata-rata</span>
+              <span>Aksi</span>
+            </div>
+            <p aria-live="polite" className="sr-only">{shown.length} mahasiswa ditampilkan</p>
+            {shown.length === 0 ? (
+              <p className="p-6 text-sm text-slate-600">Tidak ada mahasiswa yang cocok dengan pencarian atau filter.</p>
+            ) : (
+              <Paged items={shown} noun="mahasiswa" resetKey={`${needle}|${filter}`}>{(visible) => (
+                <ul className="flex flex-col gap-1 p-1">
+                  {visible.map((s, index) => (
+                    <li
+                      key={s.user_id}
+                      style={{ animationDelay: `${index * 40}ms`, '--cols': columns }}
+                      className={`ss-fade-up flex flex-col items-start gap-2 md:grid ${grid} md:items-center rounded-2xl px-4 py-3 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_20px_-8px_rgba(30,26,52,0.25)]`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <UserAvatar user={{ id: s.user_id, name: s.name, photo_v: s.photo_v }} className="w-11 h-11 text-sm" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-ink break-words">{s.name}</p>
+                          <p className="text-xs text-slate-600">{s.npm || '-'}</p>
+                        </div>
+                      </div>
+                      {s.cells.map((cell, i) => (
+                        <div key={cell.scenario_id} className="flex items-baseline gap-1.5 md:justify-center min-w-0">
+                          <span className="text-[11px] text-slate-600 md:hidden">Latihan {i + 1}:</span>
+                          <ScoreCell cell={cell} detail={showDetail} reviewers={recap.reviewers} />
+                        </div>
+                      ))}
+                      <p className="text-sm font-bold text-ink md:text-center">
+                        <span className="text-[11px] font-normal text-slate-600 md:hidden">Rata-rata: </span>
+                        {s.average != null ? formatScore(s.average) : <span className="text-xs font-normal text-slate-600">-</span>}
+                      </p>
+                      <Button to={`/dosen/kelas/${classId}/mahasiswa/${s.user_id}`} variant="outline" size="sm" className="min-h-8 justify-center md:w-full" aria-label={`Detail nilai ${s.name}`}>
+                        Detail
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}</Paged>
+            )}
+          </div>
+        </div>
+      </Panel>
+      {exporting && <RecapDialog classId={classId} onClose={() => setExporting(false)} />}
+    </div>
   )
 }
 
@@ -215,20 +289,21 @@ export default function LecturerClassDetailPage() {
           <InfoCard icon="task_alt" label="Pengerjaan selesai">{info.completed_pairs} <span className="text-xs font-semibold text-slate-500">/ {info.total_pairs}</span></InfoCard>
           <InfoCard icon="rate_review" tone="pink" label="Perlu tinjauan">{info.pending_review_count}</InfoCard>
         </div>
-        <div data-tour="dosen-detail-tabs" className="w-fit">
+        <div data-tour="dosen-detail-tabs">
           <Tabs
             items={TABS}
             value={tab}
             onChange={(id) => setParams(id === 'latihan' ? {} : { tab: id }, { replace: true })}
             label="Isi kelas"
-            className="bg-white rounded-full border border-slate-200 w-fit"
+            stretch
+            className="bg-white rounded-full border border-slate-200"
           />
         </div>
         <div data-tour="dosen-detail-isi" className="flex flex-col gap-3">
         {tab === 'latihan' ? (
           <ExercisesTab classId={info.id} scenarios={data.scenarios} students={data.students} onChanged={reload} />
         ) : (
-          <StudentsTab scenarios={data.scenarios} students={data.students} />
+          <StudentsTab classId={info.id} />
         )}
         </div>
       </>

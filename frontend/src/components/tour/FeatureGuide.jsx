@@ -22,9 +22,23 @@ function isVisibleElement(el) {
   return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0
 }
 
+// target boleh berupa daftar: yang disorot adalah gabungan kotak elemen-elemennya yang tampil.
+function targetElements(step) {
+  return [].concat(step.target).map((name) => document.querySelector(`[data-tour="${name}"]`)).filter(isVisibleElement)
+}
+
+function unionRect(els) {
+  const rects = els.map((el) => el.getBoundingClientRect())
+  const top = Math.min(...rects.map((r) => r.top))
+  const left = Math.min(...rects.map((r) => r.left))
+  const bottom = Math.max(...rects.map((r) => r.bottom))
+  const right = Math.max(...rects.map((r) => r.right))
+  return { top, left, bottom, right, width: right - left, height: bottom - top }
+}
+
 function measureSteps(tour) {
   if (!tour) return []
-  return tour.steps.filter((step) => isVisibleElement(document.querySelector(`[data-tour="${step.target}"]`)))
+  return tour.steps.filter((step) => targetElements(step).length > 0)
 }
 
 function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
@@ -71,16 +85,16 @@ function FeatureGuideInner({ tour, userId, userRole, pathname, params }) {
       setRect(null)
       return
     }
-    const el = document.querySelector(`[data-tour="${step.target}"]`)
-    if (!isVisibleElement(el)) {
+    const els = targetElements(step)
+    if (els.length === 0) {
       setRect(null)
       return
     }
-    const box = el.getBoundingClientRect()
+    const box = unionRect(els)
     if (shouldScroll && (box.top < TOP_SAFE + 12 || box.bottom > window.innerHeight - 24)) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      els[0].scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
-    setRect(el.getBoundingClientRect())
+    setRect(box)
   }, [])
 
   // Ikuti perubahan ukuran layar dan scroll selama tur aktif.

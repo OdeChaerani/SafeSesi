@@ -21,7 +21,7 @@ LIST_SQL = f"""
     SELECT sc.id, sc.title, sc.visibility::text AS visibility, sc.updated_at,
            p.name AS client_name, p.age AS client_age, p.gender AS client_gender, p.avatar_file AS client_avatar_file,
            COALESCE(NULLIF(p.occupation, ''), NULLIF(p.education, ''), 'Klien Virtual') AS client_role,
-           c.initial_summary, {_CLASS_COUNT} AS class_count
+           c.initial_summary, {_CLASS_COUNT} AS class_count, {_OPEN_ACTIVITY} AS open_activity
     FROM scenarios sc
     LEFT JOIN scenario_personas p ON p.scenario_id = sc.id
     LEFT JOIN scenario_cases c ON c.scenario_id = sc.id

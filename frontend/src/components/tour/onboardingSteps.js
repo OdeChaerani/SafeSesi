@@ -12,6 +12,35 @@ const BRIEFING = /^\/latihan-mandiri\/[^/]+\/briefing$/
 
 export const PRACTICE_PATH = '/latihan-pengantar'
 
+const NAV_STEPS = [
+  {
+    id: 'menu-utama',
+    target: 'sidebar',
+    title: 'Menu Utama',
+    description: 'Klik menu di sini untuk berpindah halaman. Tombol garis tiga memperlebar atau memperkecil menu.',
+    done: { type: 'manual' },
+    nextLabel: 'Lanjut',
+  },
+  {
+    id: 'ukuran-teks',
+    target: ['topbar-teks', 'topbar-teks-panel'], // panel baru ada setelah ikon diklik: sorotan melebar mengikutinya
+    title: 'Ukuran Teks',
+    task: 'Klik ikon Tt, lalu coba perbesar atau perkecil teksnya.',
+    description: 'Atur ukuran teks supaya nyaman dibaca.',
+    done: { type: 'click', target: 'topbar-teks-panel' },
+    confirm: true,
+  },
+  {
+    id: 'tema',
+    target: 'topbar-tema',
+    title: 'Terang atau Gelap',
+    task: 'Klik matahari atau bulan untuk mengganti tampilan.',
+    description: 'Pilih tampilan yang paling nyaman untuk matamu. Pilihan ini juga tersimpan, dan nama akunmu di sebelahnya membuka Profil atau tombol keluar.',
+    done: { type: 'click', target: 'topbar-tema' },
+    confirm: true,
+  },
+]
+
 export const ONBOARDING_STEPS = [
   {
     id: 'selamat-datang',
@@ -21,6 +50,7 @@ export const ONBOARDING_STEPS = [
     done: { type: 'manual' },
     startLabel: 'Mulai pengenalan',
   },
+  ...NAV_STEPS,
   {
     id: 'menu-latihan-mandiri',
     target: 'nav-latihan-mandiri',
@@ -235,6 +265,7 @@ export const ONBOARDING_STEPS = [
 ]
 
 const CLASS_DETAIL = /^\/dosen\/kelas\/[^/]+$/
+const ACTIVITY = /^\/dosen\/kelas\/[^/]+\/latihan\/[^/]+$/
 // needs = syarat agar langkah bisa dikerjakan; bila tidak terpenuhi, mundur ke langkah reopenAt.
 const IN_CLASS = { path: CLASS_DETAIL, reopenAt: 'dosen-buka-kelas' }
 const IN_DIALOG = { target: 'dosen-latihan-dialog', reopenAt: 'dosen-tambah-latihan' }
@@ -248,6 +279,7 @@ export const LECTURER_ONBOARDING_STEPS = [
     done: { type: 'manual' },
     startLabel: 'Mulai pengenalan',
   },
+  ...NAV_STEPS,
   {
     id: 'dosen-statistik',
     target: 'dosen-statistik',
@@ -270,7 +302,7 @@ export const LECTURER_ONBOARDING_STEPS = [
   },
   {
     id: 'dosen-tinjauan',
-    target: 'dosen-tinjauan',
+    target: ['dosen-tinjauan', 'dosen-tinjauan-baris'], // judul sampai baris keempat, agar sorotan tidak terlalu panjang
     at: (path) => path === '/dosen',
     goTo: '/dosen',
     title: 'Perlu Tinjauan',
@@ -308,7 +340,7 @@ export const LECTURER_ONBOARDING_STEPS = [
     goTo: '/dosen/kelas',
     needs: IN_CLASS,
     title: 'Isi Kelas',
-    description: 'Tab Latihan berisi skenario yang ditugaskan. Tab Mahasiswa menampilkan anggota kelas dan jumlah latihan yang sudah mereka selesaikan.',
+    description: 'Tab Latihan berisi skenario yang ditugaskan. Tab Mahasiswa menampilkan nilai tiap mahasiswa untuk setiap latihan beserta rata-ratanya, dan bisa diunduh sebagai Excel, CSV, atau PDF.',
     done: { type: 'manual' },
     nextLabel: 'Lanjut',
   },
@@ -332,7 +364,7 @@ export const LECTURER_ONBOARDING_STEPS = [
     needs: IN_DIALOG,
     closeDialogOnBack: true,
     title: 'Pilih Skenario',
-    description: 'Ambil dari Buatan sendiri atau Katalog umum. Skenario katalog juga bisa dipakai mahasiswa untuk latihan mandiri.',
+    description: 'Pilih skenario dari daftar. Saring menurut Semua skenario, Buatan sendiri, atau Katalog umum, atau buat skenario baru. Skenario katalog juga bisa dipakai mahasiswa untuk latihan mandiri.',
     done: { type: 'manual' },
     nextLabel: 'Lanjut',
   },
@@ -343,7 +375,7 @@ export const LECTURER_ONBOARDING_STEPS = [
     goTo: '/dosen/kelas',
     needs: IN_DIALOG,
     title: 'Tenggat dan Sesi',
-    description: 'Tenggat (WIB) boleh kosong. Bila dikunci, mahasiswa tidak bisa memulai sesi baru setelah tenggat. Sesi per percobaan (1 sampai 5) menentukan berapa sesi berurutan yang dikerjakan.',
+    description: 'Tenggat (WIB) boleh kosong. Bila dikunci, mahasiswa tidak bisa memulai sesi baru setelah tenggat. Jumlah sesi (1 sampai 5) menentukan berapa sesi berurutan yang dikerjakan.',
     done: { type: 'manual' },
     nextLabel: 'Lanjut',
   },
@@ -365,12 +397,103 @@ export const LECTURER_ONBOARDING_STEPS = [
     at: (path) => CLASS_DETAIL.test(path),
     goTo: '/dosen/kelas',
     needs: IN_CLASS,
+    backTo: -1, // dari halaman progres kembali ke kelas yang tadi dibuka
     title: 'Pantau dan Nilai',
     description:
       'Pada tiap latihan:\n' +
-      '• Lihat mahasiswa: status pengerjaan, lalu Tinjau untuk memberi nilai 0 sampai 100.\n' +
-      '• Atur khusus (di halaman itu): tenggat atau percobaan tambahan untuk mahasiswa tertentu.\n' +
-      '• Atur latihan: ubah tenggat dan sesi untuk seluruh kelas.',
+      '• Lihat progres: status pengerjaan tiap mahasiswa dan tempat memberi nilai.\n' +
+      '• Menu titik tiga: Atur latihan untuk mengubah tenggat dan sesi seluruh kelas, Hapus untuk mengeluarkan latihan dari kelas.',
+    task: 'Klik Lihat progres pada salah satu latihan.',
+    done: { type: 'route', path: ACTIVITY },
+    skipTo: 'menu-skenario', // kelas tanpa latihan tidak punya tombol itu
+  },
+  {
+    id: 'dosen-progres',
+    target: 'dosen-aktivitas-header',
+    at: (path) => ACTIVITY.test(path),
+    goTo: '/dosen/kelas',
+    title: 'Ringkasan Latihan',
+    description: 'Judul skenario, kelas, tenggat, aturan sesi, dan berapa mahasiswa yang sudah selesai serta sudah dinilai.',
+    done: { type: 'manual' },
+    nextLabel: 'Lanjut',
+  },
+  {
+    id: 'dosen-progres-daftar',
+    target: 'dosen-aktivitas-daftar',
+    at: (path) => ACTIVITY.test(path),
+    goTo: '/dosen/kelas',
+    title: 'Progres Mahasiswa',
+    description: 'Cari atau saring mahasiswa menurut status. Tombol Tinjau di tiap baris membuka sesi terakhirnya untuk memberi nilai 0 sampai 100 dan catatan.',
+    done: { type: 'manual' },
+    nextLabel: 'Lanjut',
+  },
+  {
+    id: 'dosen-progres-unduh',
+    target: 'dosen-aktivitas-unduh',
+    at: (path) => ACTIVITY.test(path),
+    goTo: '/dosen/kelas',
+    title: 'Unduh Rekap',
+    description: 'Simpan nilai semua mahasiswa untuk latihan ini sebagai Excel, CSV, atau PDF. Pilih formatnya dulu, lalu tekan tombol unduh.',
+    done: { type: 'manual' },
+    nextLabel: 'Lanjut',
+  },
+  {
+    id: 'dosen-progres-khusus',
+    target: 'dosen-aktivitas-khusus',
+    at: (path) => ACTIVITY.test(path),
+    goTo: '/dosen/kelas',
+    backTo: -1,
+    title: 'Atur Khusus',
+    description: 'Beri tenggat atau percobaan tambahan yang berbeda dari kelas untuk mahasiswa tertentu, misalnya yang sakit atau perlu mengulang. Mahasiswa lain tetap mengikuti aturan kelas.',
+    done: { type: 'manual' },
+    nextLabel: 'Lanjut',
+  },
+  {
+    id: 'dosen-progres-kembali',
+    target: 'dosen-aktivitas-kembali',
+    at: (path) => ACTIVITY.test(path),
+    goTo: '/dosen/kelas',
+    backTo: -1,
+    title: 'Kembali ke Kelas',
+    task: 'Klik Kembali.',
+    description: 'Kita lanjut melihat nilai seluruh mahasiswa di tab Mahasiswa.',
+    done: { type: 'route', path: CLASS_DETAIL },
+    skipTo: 'menu-skenario',
+  },
+  {
+    id: 'dosen-tab-mahasiswa',
+    target: 'dosen-detail-tabs',
+    at: (path) => CLASS_DETAIL.test(path),
+    goTo: '/dosen/kelas',
+    needs: IN_CLASS,
+    title: 'Tab Mahasiswa',
+    task: 'Klik tab Mahasiswa.',
+    description: 'Lihat nilai semua mahasiswa dalam satu tabel.',
+    done: { type: 'click', target: 'dosen-detail-tabs' },
+    skipTo: 'menu-skenario',
+  },
+  {
+    id: 'dosen-nilai-tabel',
+    target: ['dosen-mahasiswa-cari', 'dosen-mahasiswa-tabel'],
+    at: (path) => CLASS_DETAIL.test(path),
+    goTo: '/dosen/kelas',
+    needs: IN_CLASS,
+    title: 'Nilai Tiap Mahasiswa',
+    description:
+      'Satu baris per mahasiswa, satu kolom per latihan, lalu rata-ratanya. Latihan yang belum dinilai tidak dihitung sebagai 0.\n' +
+      '• Cari atau saring menurut status penilaian.\n' +
+      '• Detail: buka nilai satu mahasiswa.',
+    done: { type: 'manual' },
+    nextLabel: 'Lanjut',
+  },
+  {
+    id: 'dosen-nilai-unduh',
+    target: 'dosen-mahasiswa-unduh',
+    at: (path) => CLASS_DETAIL.test(path),
+    goTo: '/dosen/kelas',
+    needs: IN_CLASS,
+    title: 'Unduh Rekap',
+    description: 'Simpan nilai seluruh kelas sebagai Excel, CSV, atau PDF. Pilih formatnya dulu, lalu tekan tombol unduh. Nilai bisa berupa rata-rata saja atau juga nilai tiap dosen.',
     done: { type: 'manual' },
     nextLabel: 'Lanjut',
   },
