@@ -3,14 +3,46 @@ import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import ScenarioCardBase from '../../components/ui/ScenarioCardBase'
+import RowMenu from '../../components/admin/RowMenu'
+import { useConfirm } from '../../hooks/useConfirm'
+import { useToasts } from '../../hooks/useToasts'
 import { useRequest } from '../../hooks/useRequest'
-import { listOwnScenarios } from '../../services/lecturer'
+import { deleteOwnScenario, listOwnScenarios, publishOwnScenario } from '../../services/lecturer'
 import SearchInput from '../../components/ui/SearchInput'
 import PageHeader from '../../components/ui/PageHeader'
 import { CardGridSkeleton, SkeletonShell, ToolbarSkeleton } from '../../components/ui/Skeleton'
 export default function LecturerScenariosPage() {
   const { data, error, reload } = useRequest(listOwnScenarios)
   const [search, setSearch] = useState('')
+  const [busyId, setBusyId] = useState(null)
+  const confirm = useConfirm()
+  const { addToast } = useToasts()
+  const act = async (scenario, kind) => {
+    if (busyId !== null) return
+    const removing = kind === 'delete'
+    const accepted = await confirm(removing ? {
+      title: 'Hapus skenario?',
+      message: `Skenario "${scenario.title}" akan dihapus. Riwayat sesi yang sudah ada tetap tersimpan.`,
+      confirmLabel: 'Hapus skenario',
+      danger: true,
+    } : {
+      title: 'Tambah ke katalog?',
+      message: `Skenario "${scenario.title}" akan tersedia untuk semua mahasiswa sebagai latihan mandiri.`,
+      confirmLabel: 'Tambah ke katalog',
+    })
+    if (!accepted) return
+    setBusyId(scenario.id)
+    try {
+      if (removing) await deleteOwnScenario(scenario.id)
+      else await publishOwnScenario(scenario.id)
+      addToast('success', removing ? 'Skenario dihapus.' : 'Skenario ditambahkan ke katalog.')
+      reload()
+    } catch (err) {
+      addToast('error', err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
   const needle = search.trim().toLowerCase()
   const shown = (data ?? []).filter((s) => !needle || `${s.title} ${s.client_name ?? ''}`.toLowerCase().includes(needle))
   const createButton = <Button to="/dosen/skenario/baru" data-tour="dosen-skenario-buat" icon="add" size="sm" className="min-h-9">Buat skenario</Button>
@@ -43,6 +75,16 @@ export default function LecturerScenariosPage() {
                 scenario={s}
                 titleId={`skenario-${s.id}`}
                 index={index}
+                menu={
+                  <RowMenu
+                    label={`Aksi skenario ${s.title}`}
+                    busy={busyId !== null}
+                    items={[
+                      ...(s.visibility === 'catalog' ? [] : [{ label: 'Tambah ke katalog', icon: 'public', onSelect: () => act(s, 'publish') }]),
+                      { label: 'Hapus', icon: 'delete', danger: true, onSelect: () => act(s, 'delete') },
+                    ]}
+                  />
+                }
                 badge={
                   <span className="flex flex-wrap gap-1.5">
                     {s.visibility === 'catalog'
