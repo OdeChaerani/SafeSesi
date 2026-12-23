@@ -1,4 +1,5 @@
 import Paged from '../../components/ui/Paged'
+import { formatNip } from '../../utils/format'
 import Tabs from '../../components/ui/Tabs'
 import BackLink from '../../components/ui/BackLink'
 import Table from '../../components/ui/Table'
@@ -20,6 +21,7 @@ import HeroBand from '../../components/ui/HeroBand'
 import Panel from '../../components/ui/Panel'
 import {  } from '../../components/ui/SectionState'
 import { Bone, HeroSkeleton, RowsSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
+import Tooltip from '../../components/ui/Tooltip'
 const TABS = [
   { id: 'anggota', label: 'Anggota' },
   { id: 'mahasiswa', label: 'Tambah mahasiswa', tour: 'admin-detail-tab-mahasiswa' },
@@ -126,15 +128,15 @@ function ClassDetail({ cls, onChanged, addToast }) {
                   <h3 className="px-3 pt-3 pb-2 text-xs font-bold text-ink">{role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} ({group.length})</h3>
                   <Paged items={group} noun={role === 'lecturer' ? 'dosen' : 'mahasiswa'}>{(visible) => (
                   <div className="overflow-auto">
-                    <Table caption={`${role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} kelas ini`} headers={['Nama', role === 'lecturer' ? 'NIP' : 'NPM', 'Email']} actions cell="px-3" cols={['w-[34%]', 'w-[22%]', 'w-[36%]', 'w-[8%]']} className="min-w-[560px] table-fixed">
+                    <Table caption={`${role === 'lecturer' ? 'Dosen' : 'Mahasiswa'} kelas ini`} headers={['Nama', role === 'lecturer' ? 'NIP' : 'NPM', 'Email']} actions cell="px-3" cols={['w-[30%]', 'w-[28%]', 'w-[34%]', 'w-[8%]']} className="min-w-[720px] table-fixed">
                       {visible.map((m) => (
                         <tr key={m.user_id} className="hover:bg-slate-50">
                           <td className="px-3 py-2 font-semibold text-ink">{m.name}</td>
-                          <td className="px-3 py-2 text-slate-700">{(role === 'lecturer' ? m.nip : m.npm) || '-'}</td>
+                          <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{(role === 'lecturer' ? formatNip(m.nip) : m.npm) || '-'}</td>
                           <td className="px-3 py-2 text-slate-700 break-all">{m.email}</td>
                           <td className="px-3 py-1 text-right">
                             {cls.active && (
-                              <Button variant="ghost" size="sm" icon="person_remove" aria-label={`Keluarkan ${m.name}`} title="Keluarkan dari kelas" onClick={() => remove(m)} className="w-8 h-8 !px-0" />
+                              <Tooltip text="Keluarkan dari kelas" decorative focusable={false}><Button variant="ghost" size="sm" icon="person_remove" aria-label={`Keluarkan ${m.name}`} onClick={() => remove(m)} className="w-8 h-8 !px-0" /></Tooltip>
                             )}
                           </td>
                         </tr>

@@ -10,7 +10,7 @@ import { useConfirm } from '../../hooks/useConfirm'
 import useBack from '../../hooks/useBack'
 import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
-import { deleteOwnScenario, getOwnScenario, publishOwnScenario, saveOwnScenario } from '../../services/lecturer'
+import { getOwnScenario, saveOwnScenario } from '../../services/lecturer'
 import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, STEPS, stepProblem, visibleFields } from '../../utils/scenarioForm'
 import FieldLabel from '../../components/ui/FieldLabel'
 import Input from '../../components/ui/Input'
@@ -19,6 +19,7 @@ import Textarea from '../../components/ui/Textarea'
 import PageHeader from '../../components/ui/PageHeader'
 import Panel from '../../components/ui/Panel'
 import { FormSkeleton, SkeletonShell } from '../../components/ui/Skeleton'
+import Tooltip from '../../components/ui/Tooltip'
 const cardClass = 'bg-white rounded-2xl border border-slate-100 shadow-xs p-4 md:p-5'
 
 /** Teks bantu di bawah label, plus tanda bila isian tidak pernah ditampilkan ke mahasiswa. */
@@ -106,9 +107,9 @@ function Field({ field, value, onChange, group, quiet }) {
             </li>
           ))}
         </ul>
-        <button type="button" aria-label={`Tambah poin ${label}`} title="Tambah poin" onClick={() => save([...items, ''])} className="w-9 h-9 flex items-center justify-center rounded-full bg-brand-soft text-brand hover:bg-brand-line cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand">
+        <Tooltip text="Tambah poin" decorative focusable={false}><button type="button" aria-label={`Tambah poin ${label}`} onClick={() => save([...items, ''])} className="w-9 h-9 flex items-center justify-center rounded-full bg-brand-soft text-brand hover:bg-brand-line cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-brand">
           <span className="material-symbols-outlined !text-[20px]" aria-hidden="true">add</span>
-        </button>
+        </button></Tooltip>
         {example && (
           <details className="text-[11px]">
             <summary className="w-fit cursor-pointer font-semibold text-brand underline">Lihat contoh</summary>
@@ -219,10 +220,9 @@ function Preview({ content }) {
 
 function ScenarioForm({ id, initial, classId, onDirtyChange }) {
   const navigate = useNavigate()
-  const confirm = useConfirm()
   const { addToast } = useToasts()
   const [content, setContent] = useState(() => initial?.content ?? emptyScenario())
-  const [meta, setMeta] = useState(initial)
+  const meta = initial
   const [step, setStep] = useState(0)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState('')
@@ -292,23 +292,6 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
       addToast('success', id ? 'Perubahan skenario disimpan.' : 'Skenario berhasil dibuat.')
       // Dibuat dari "Tambah latihan": kembali ke kelas dengan skenario ini sudah terpilih.
       navigate(classId ? `/dosen/kelas/${classId}?tambah=${saved.id}` : '/dosen/skenario', { replace: true })
-    })
-  }
-
-  const publish = async () => {
-    if (!(await confirm({ title: 'Tambahkan ke katalog?', message: 'Semua mahasiswa bisa memakainya untuk latihan mandiri.', confirmLabel: 'Tambahkan' }))) return
-    run('publish', async () => {
-      setMeta(await publishOwnScenario(id))
-      addToast('success', 'Skenario ditambahkan ke katalog.')
-    })
-  }
-  const remove = async () => {
-    if (!(await confirm({ title: 'Hapus skenario?', message: 'Riwayat sesi yang sudah ada tidak ikut terhapus.', confirmLabel: 'Hapus', danger: true }))) return
-    run('delete', async () => {
-      await deleteOwnScenario(id)
-      setDirty(false)
-      addToast('success', 'Skenario dihapus.')
-      navigate('/dosen/skenario', { replace: true })
     })
   }
 
@@ -395,23 +378,6 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
 
           {last && <ScenarioReview content={content} onEdit={go} />}
 
-          {last && id && (
-            <div className={`${cardClass} flex flex-wrap items-center gap-2`}>
-              {meta?.visibility === 'class' && (
-                <Button variant="outline" icon="public" loading={busy === 'publish'} disabled={Boolean(busy) || dirty || !meta.can_publish} onClick={publish} className="min-h-10">
-                  Tambahkan ke katalog
-                </Button>
-              )}
-              <Button variant="danger" icon="delete" loading={busy === 'delete'} disabled={Boolean(busy) || meta?.class_count > 0} onClick={remove} className="min-h-10 ml-auto">
-                Hapus
-              </Button>
-              <p className="basis-full text-[11px] text-slate-600">
-                {meta?.visibility === 'class' && !meta.can_publish && 'Katalog bisa ditambah setelah semua tenggat penugasannya lewat. '}
-                {meta?.visibility === 'class' && meta.can_publish && dirty && 'Simpan perubahan dulu sebelum menambahkan ke katalog. '}
-                {meta?.class_count > 0 && 'Skenario yang masih dipakai kelas tidak bisa dihapus.'}
-              </p>
-            </div>
-          )}
           </div>
         </div>
 

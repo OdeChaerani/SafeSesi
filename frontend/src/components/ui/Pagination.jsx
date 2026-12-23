@@ -1,6 +1,7 @@
 import Button from './Button'
 import Input from './Input'
 import Select from './Select'
+import Tooltip from './Tooltip'
 
 const SIZES = [10, 20, 50, 100]
 
@@ -18,7 +19,7 @@ export default function Pagination({ page, pageSize, total, noun, onPage, onPage
     if (next !== page) onPage(next)
   }
   const arrow = (icon, label, next, off) => (
-    <Button variant="outline" size="sm" icon={icon} aria-label={label} title={label} className="w-9 h-9 !px-0" disabled={disabled || off} onClick={() => onPage(next)} />
+    <Tooltip text={label} decorative focusable={false}><Button variant="outline" size="sm" icon={icon} aria-label={label} className="w-9 h-9 !px-0" disabled={disabled || off} onClick={() => onPage(next)} /></Tooltip>
   )
 
   return (
