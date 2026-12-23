@@ -47,6 +47,7 @@ export default function UserMenu({ user, onLogout }) {
         ref={buttonRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
+        aria-label={`Menu pengguna ${user.name}`}
         aria-expanded={isOpen}
         aria-controls="user-menu"
         className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full hover:bg-white/10 transition cursor-pointer"
@@ -58,11 +59,11 @@ export default function UserMenu({ user, onLogout }) {
             <span className="material-symbols-outlined text-brand text-[20px]" aria-hidden="true">person</span>
           </span>
         )}
-        <span className="flex flex-col items-start min-w-0 max-w-[10rem] leading-tight">
+        <span className="hidden sm:flex flex-col items-start min-w-0 max-w-[10rem] leading-tight">
           <span className="text-xs font-semibold text-white truncate max-w-full">{user.name}</span>
           <span className="text-[10px] text-brand-on-muted truncate max-w-full">{getRoleLabel(user.role)}</span>
         </span>
-        <span className="material-symbols-outlined text-[16px] text-brand-on-muted" aria-hidden="true">expand_more</span>
+        <span className="hidden sm:inline-block material-symbols-outlined text-[16px] text-brand-on-muted" aria-hidden="true">expand_more</span>
       </button>
 
       {isOpen && (

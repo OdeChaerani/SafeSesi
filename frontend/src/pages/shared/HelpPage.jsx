@@ -27,6 +27,7 @@ Terima kasih.`
 
 const FORGOT_PASSWORD = ['Saya lupa kata sandi, bagaimana mengatur ulangnya?', 'Di halaman masuk, klik "Lupa kata sandi?" lalu isi email akun. Tautan atur ulang dikirim ke email tersebut (cek juga folder spam). Bila tidak kunjung masuk, hubungi admin.']
 
+const DISPLAY_HELP = ['Bagaimana mengubah ukuran teks atau tema?', 'Klik ikon Tt di bilah atas untuk ukuran teks (tombol − dan +, atau ketik angka 12 sampai 24), dan matahari atau bulan untuk tema terang atau gelap. Semua pengaturan juga ada di Profil, bagian Tampilan.']
 const accountGroup = (...items) => ({ title: 'Akun & Akses Masuk', icon: 'key', tone: 'bg-brand-soft', items })
 
 const HELP = {
@@ -34,7 +35,7 @@ const HELP = {
     intro: 'Jawaban seputar akun, kelas, sesi latihan, mikrofon, dan evaluasi.',
     issues: 'akun / kelas / mikrofon atau suara / avatar / evaluasi / lainnya',
     groups: [
-      accountGroup(FORGOT_PASSWORD),
+      accountGroup(FORGOT_PASSWORD, DISPLAY_HELP),
       {
         title: 'Latihan & Kelas',
         icon: 'school',
@@ -63,6 +64,7 @@ const HELP = {
         items: [
           ['Apakah durasi sesi memengaruhi evaluasi?', 'Ya. Sampai 5 menit, evaluasi hanya memuat kode perilaku dan ukuran dari jumlah kode. Di atas 5 menit evaluasi lengkap; skor global lebih mudah ditetapkan bila sesi 10 menit atau lebih.'],
           ['Di mana melihat nilai dan catatan dosen?', 'Buka sesinya dari Riwayat. Nilai dan catatan tampil di halaman evaluasi setelah dosen menilai.'],
+          ['Bagaimana menghapus riwayat latihan?', 'Buka Detail sesinya dari Riwayat, lalu klik Hapus di kotak Sesi. Pilih sesi ini saja, seluruh percobaan, atau seluruh riwayat dengan klien itu. Hanya latihan mandiri yang bisa dihapus, sesi hanya bisa dihapus sendiri bila itu sesi terakhir di percobaannya, dan sesi yang belum selesai harus diakhiri dulu.'],
           ['Apakah hasil evaluasi bisa diunduh?', 'Bisa. Buka halaman evaluasi sesi, lalu klik "Unduh PDF" dan pilih versi 1 halaman atau lengkap.'],
           ['Koneksi internet terputus di tengah sesi?', 'Sambungkan lagi internetnya, lalu kirim ulang giliran yang gagal. Giliran yang sudah berbalas tetap tersimpan, dan sesi yang belum diakhiri bisa dilanjutkan.'],
         ],
@@ -73,7 +75,7 @@ const HELP = {
     intro: 'Jawaban seputar akun, kelas, skenario, dan peninjauan sesi mahasiswa.',
     issues: 'akun / kelas / latihan atau tenggat / skenario / evaluasi / lainnya',
     groups: [
-      accountGroup(FORGOT_PASSWORD),
+      accountGroup(FORGOT_PASSWORD, DISPLAY_HELP),
       {
         title: 'Kelas & Latihan',
         icon: 'school',
@@ -113,6 +115,7 @@ const HELP = {
         icon: 'group',
         tone: 'bg-brand-soft',
         items: [
+          DISPLAY_HELP,
           ['Bagaimana menambah akun baru?', 'Di menu Pengguna, klik Tambah. Akun dibuat beserta satu tautan aktivasi untuk pengguna.'],
           ['Bagaimana menangani pengguna yang lupa kata sandi?', 'Permintaannya muncul di bagian atas halaman Pengguna. Klik "Terbitkan tautan" lalu sampaikan tautannya ke pengguna, atau Tolak bila tidak perlu.'],
           ['Pengguna belum menerima atau kehilangan tautan aktivasi?', 'Buka menu di ujung baris akun, lalu kirim ulang aktivasi. Tautan hanya tampil sekali, jadi salin saat muncul.'],

@@ -33,7 +33,6 @@ function NavButton({ item, isActive, isOpen, onClick, tour, badge = 0 }) {
       type="button"
       data-tour={tour}
       onClick={onClick}
-      title={isOpen ? undefined : item.label}
       aria-current={isActive ? 'page' : undefined}
       className={`group flex items-center gap-3 rounded-full text-left text-sm cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${
         isOpen ? 'pr-3' : 'justify-center'
@@ -92,9 +91,8 @@ export default function Sidebar({
         <button
           type="button"
           onClick={onToggle}
-          aria-label={isOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
+          aria-label={isOpen ? 'Tutup menu' : 'Buka menu'}
           aria-expanded={isOpen}
-          title={isOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
           className="h-12 w-12 flex items-center justify-center rounded-full text-brand cursor-pointer transition hover:bg-brand-soft outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <span className="material-symbols-outlined !text-[22px]" aria-hidden="true">{isOpen ? 'menu_open' : 'menu'}</span>

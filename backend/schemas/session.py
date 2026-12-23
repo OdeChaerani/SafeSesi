@@ -187,3 +187,7 @@ class EndSessionResponse(BaseModel):
     duration_seconds: int | None
     ended_at: datetime
     end_reason: Literal["manual", "idle"] = "manual"
+
+
+class DeletedResponse(BaseModel):
+    deleted: int

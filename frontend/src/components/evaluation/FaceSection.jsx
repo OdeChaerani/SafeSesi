@@ -9,6 +9,7 @@ import { LABEL_OF } from '../../services/face/labels'
 import Card from './Card'
 import { EmptyState } from '../ui/SectionState'
 import { useChartTip } from './useChartTip'
+import Tooltip from '../ui/Tooltip'
 
 function Dot({ color, size = 'h-2.5 w-2.5' }) {
   return <span className={`${size} inline-block rounded-full align-middle`} style={{ background: color }} aria-hidden="true" />
@@ -126,13 +127,14 @@ export default function FaceSection({ face, turns }) {
       tone="bg-pink-soft"
       action={
         !empty && visible != null && (
-          <span
+          <Tooltip
+            text="Porsi ekspresi dihitung dari bagian yang terlihat saja."
+            align="right"
             className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand"
-            title="Porsi ekspresi dihitung dari bagian yang terlihat saja."
           >
             <span className="material-symbols-outlined !text-[14px]" aria-hidden="true">visibility</span>
             Wajah terlihat {visible}%
-          </span>
+          </Tooltip>
         )
       }
     >

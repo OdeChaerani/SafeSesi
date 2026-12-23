@@ -15,8 +15,8 @@ const LAYOUT_STEPS = [
   },
   {
     target: 'topbar-kanan',
-    title: 'Tema dan Akun',
-    description: 'Ganti tampilan terang atau gelap di sini. Klik nama untuk membuka Profil atau keluar.',
+    title: 'Teks, Tema, dan Akun',
+    description: 'Ikon Tt mengatur ukuran teks. Matahari dan bulan mengganti tampilan terang atau gelap. Klik nama untuk membuka Profil atau keluar.',
   },
 ]
 
@@ -166,9 +166,14 @@ const TOURS = [
         description: 'Jumlah latihan yang selesai, tenggat terdekat, dan total percobaan di kelas ini.',
       },
       {
+        target: 'detail-kelas-cari',
+        title: 'Cari dan Urutkan',
+        description: 'Cari latihan menurut judul atau nama klien, atau urutkan menurut tenggat. Muncul bila kelas punya lebih dari satu latihan.',
+      },
+      {
         target: 'detail-kelas-daftar',
-        title: 'Latihan yang Ditetapkan',
-        description: 'Klik latihan untuk membuka briefing lalu mulai mengerjakan.',
+        title: 'Latihan Kelas',
+        description: 'Klik Mulai latihan untuk membuka briefing. Latihan bertanda Ditutup tidak bisa dimulai lagi; klik Lihat hasil untuk membuka hasilnya.',
       },
     ],
   },
@@ -189,7 +194,7 @@ const TOURS = [
       {
         target: 'riwayat-daftar',
         title: 'Daftar Sesi Latihan',
-        description: 'Sesi dikelompokkan per skenario. Klik untuk melihat hasil evaluasinya.',
+        description: 'Sesi dikelompokkan per skenario. Klik Detail untuk melihat hasil evaluasinya. Menghapus riwayat dilakukan dari halaman detail.',
       },
     ],
   },
@@ -412,7 +417,37 @@ const TOURS = [
       {
         target: 'evaluasi-header',
         title: 'Ringkasan Sesi',
-        description: 'Info klien, target perubahan, dan lama sesi. Unduh PDF menyimpan hasil evaluasi, versi 1 halaman atau lengkap. Mahasiswa juga bisa menekan Latih lagi untuk mengulang skenario.',
+        description: 'Bagian atas halaman merangkum sesi ini: skenario dan status evaluasinya, klien, percobaan dan sesi, serta tombol aksi. Langkah berikut membahas tiap bagian.',
+      },
+      {
+        target: 'evaluasi-klien',
+        title: 'Klien',
+        description: 'Nama, usia, dan pekerjaan klien virtual, serta target perubahan yang menjadi tujuan percakapan.',
+      },
+      {
+        target: 'evaluasi-sesi',
+        title: 'Percobaan dan Sesi',
+        description: 'Pilih percobaan dan sesi dengan klien yang sama untuk berpindah antar hasil. Di bawahnya ada waktu, durasi, dan jumlah giliran bicara.',
+      },
+      {
+        target: 'evaluasi-filter',
+        title: 'Filter Percobaan',
+        description: 'Menyaring daftar percobaan menurut durasi dan status evaluasi. Muncul bila percobaannya sudah banyak.',
+      },
+      {
+        target: 'evaluasi-hapus',
+        title: 'Hapus Riwayat',
+        description: 'Khusus latihan mandiri. Pilih menghapus sesi ini, seluruh percobaan, atau seluruh riwayat dengan klien ini.',
+      },
+      {
+        target: 'evaluasi-latih',
+        title: 'Latih Lagi',
+        description: 'Membuka briefing untuk mengulang skenario ini sebagai percobaan baru. Hasil percobaan sebelumnya tetap tersimpan.',
+      },
+      {
+        target: 'evaluasi-unduh',
+        title: 'Unduh PDF',
+        description: 'Menyimpan hasil evaluasi sebagai PDF: versi 1 halaman (lembar MITI) atau lengkap dengan semua tab. Tombol ini muncul setelah evaluasi selesai.',
       },
       {
         target: 'evaluasi-penilaian',
@@ -431,8 +466,8 @@ const TOURS = [
       },
       {
         target: 'evaluasi-konten',
-        title: 'Bukti Giliran',
-        description: 'Tiap penilaian disertai nomor giliran sebagai bukti. Klik nomornya untuk langsung ke transkrip.',
+        title: 'Hasil Evaluasi',
+        description: 'Isi tab yang dipilih. Tiap penilaian disertai nomor giliran sebagai bukti; klik nomornya untuk langsung ke transkrip.',
       },
     ],
   },
@@ -473,14 +508,19 @@ const TOURS = [
     label: 'Profil',
     steps: [
       {
-        target: 'profil-header',
-        title: 'Profil Akun',
-        description: 'Nama, email, peran, dan status aktivasi akun.',
-      },
-      {
         target: 'profil-data',
         title: 'Data Akun',
-        description: 'Data identitas akun. Kata sandi bisa diubah di kartu Keamanan.',
+        description: 'Foto, nama, email, peran, status, dan identitas akun. Perubahan data dilakukan admin.',
+      },
+      {
+        target: 'profil-tampilan',
+        title: 'Tampilan',
+        description: 'Klik Ubah untuk memilih tema terang atau gelap dan mengatur ukuran teks.',
+      },
+      {
+        target: 'profil-keamanan',
+        title: 'Keamanan',
+        description: 'Klik Ubah untuk mengganti kata sandi.',
       },
       {
         target: 'profil-kelas',

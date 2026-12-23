@@ -1,35 +1,26 @@
-import { useState } from 'react'
+import { useThemePreference } from '../../hooks/useAppearance'
 
 const OPTIONS = [['light', 'light_mode', 'Mode terang'], ['dark', 'dark_mode', 'Mode gelap']]
 
 /** Pil ☀/🌙. Kelas `dark` di <html> adalah sumber kebenarannya (dipasang awal oleh skrip di index.html). */
-export default function ThemeToggle() {
-  const [theme, setTheme] = useState(() => (document.documentElement.classList.contains('dark') ? 'dark' : 'light'))
-  const pick = (value) => {
-    document.documentElement.classList.toggle('dark', value === 'dark')
-    try {
-      localStorage.setItem('safesesi-theme', value)
-    } catch {
-      // penyimpanan ditolak browser: pilihan hanya berlaku sampai halaman dimuat ulang
-    }
-    setTheme(value)
-  }
+export default function ThemeToggle({ inline = false }) {
+  const { theme, setTheme } = useThemePreference()
 
   return (
-    <div role="group" aria-label="Tampilan" className="flex gap-1 rounded-full bg-white/10 p-1">
+    <div role="group" aria-label="Tema tampilan" className={`flex gap-1 p-1 ${inline ? 'rounded-2xl bg-brand-faint' : 'rounded-full bg-white/10'}`}>
       {OPTIONS.map(([value, icon, label]) => (
         <button
           key={value}
           type="button"
           aria-label={label}
           aria-pressed={theme === value}
-          title={label}
-          onClick={() => pick(value)}
-          className={`h-8 w-8 flex items-center justify-center rounded-full cursor-pointer transition outline-none focus-visible:ring-2 focus-visible:ring-white ${
-            theme === value ? 'bg-accent text-ink shadow-md' : 'text-brand-on hover:bg-white/10'
+          onClick={() => setTheme(value)}
+          className={`flex items-center justify-center cursor-pointer transition outline-none focus-visible:ring-2 ${inline ? 'flex-1 min-h-9 gap-2 rounded-xl px-3 py-1.5 text-sm focus-visible:ring-accent' : 'h-8 w-8 rounded-full focus-visible:ring-white'} ${
+            theme === value ? 'bg-accent text-ink shadow-md' : inline ? 'text-slate-600 hover:bg-brand-soft' : 'text-brand-on hover:bg-white/10'
           }`}
         >
           <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">{icon}</span>
+          {inline && (value === 'light' ? 'Terang' : 'Gelap')}
         </button>
       ))}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import Tooltip from '../ui/Tooltip'
 
 // Isi dropdown Transkrip: percakapan konselor & klien, otomatis bergulir ke pesan terbaru.
 export default function TranscriptPanel({ messages = [] }) {
@@ -32,10 +33,10 @@ export default function TranscriptPanel({ messages = [] }) {
           <div key={index} className={`flex flex-col w-full ${isCounselor ? 'items-end' : 'items-start'}`}>
             <div className="flex items-center gap-1.5 mb-1 px-1">
               <span className={`text-[10px] font-bold ${isCounselor ? 'text-brand' : 'text-amber-700'}`}>{msg.name}</span>
-              <span className="text-[9px] text-slate-400" title="Menit:detik sejak sesi dimulai">
+              <Tooltip text="Menit:detik sejak sesi dimulai" ><span className="text-[9px] text-slate-400">
                 {msg.sentTime ? `mulai bicara ${msg.time} · dikirim ${msg.sentTime}` : msg.time}
                 {msg.isTyped && ' · diketik'}
-              </span>
+              </span></Tooltip>
             </div>
             <div
               className={`relative max-w-[88%] px-3.5 py-2.5 text-xs md:text-[13px] leading-relaxed rounded-2xl ${

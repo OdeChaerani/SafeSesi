@@ -9,6 +9,7 @@ import { getReviews, listActivitySessions } from '../../services/lecturer'
 import { getSession, listSessions } from '../../services/sessions'
 import { EmptyState, ErrorState } from '../../components/ui/SectionState'
 import AttemptSwitcher from '../../components/history/AttemptSwitcher'
+import { DeleteSessionDialog } from '../../components/history/DeleteHistoryDialog'
 import { StatusBadge } from '../../components/history/SessionRow'
 import { EvidenceProvider } from '../../components/evaluation/Evidence'
 import Card from '../../components/evaluation/Card'
@@ -92,6 +93,7 @@ function SessionPage({ sessionId, isLecturer, user }) {
   const [printing, setPrinting] = useState(false)
   const full = printing === 'full'
   const [choosingPdf, setChoosingPdf] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [tab, setTab] = useState('ringkasan')
   const [focusTurn, setFocusTurn] = useState(null) // giliran yang dituju dari tautan bukti
   // Tab yang pernah dibuka tetap terpasang (disembunyikan), jadi lipatan dan daftar yang terbuka tidak hilang.
@@ -372,12 +374,12 @@ function SessionPage({ sessionId, isLecturer, user }) {
             action={(
               <div data-noprint className="flex flex-col gap-2">
                 {!isLecturer && (
-                  <Button size="sm" icon="replay" className="min-h-8" onClick={() => navigate(briefing(classQuery))}>
+                  <Button size="sm" icon="replay" data-tour="evaluasi-latih" className="min-h-8" onClick={() => navigate(briefing(classQuery))}>
                     Latih lagi
                   </Button>
                 )}
                 {ready && (
-                  <Button variant="outline" size="sm" icon="download" className="min-h-8" onClick={() => setChoosingPdf(true)}>
+                  <Button variant="outline" size="sm" icon="download" data-tour="evaluasi-unduh" className="min-h-8" onClick={() => setChoosingPdf(true)}>
                     Unduh PDF
                   </Button>
                 )}
@@ -412,7 +414,7 @@ function SessionPage({ sessionId, isLecturer, user }) {
               )}
           </HeroBand>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4">
-            <section aria-label="Klien" className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5">
+            <section aria-label="Klien" data-tour="evaluasi-klien" className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5">
               <h2 className="text-[10px] font-bold uppercase tracking-wide text-slate-600">Klien</h2>
               <dl className="grid grid-cols-[auto_1fr]">
                 {[
@@ -431,8 +433,23 @@ function SessionPage({ sessionId, isLecturer, user }) {
                 <p className="mt-1 text-xs leading-relaxed text-ink">{session.scenario.change_target?.trim() || 'Target perubahan belum ditetapkan'}</p>
               </div>
             </section>
-            <section aria-label="Sesi" className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5">
-              <AttemptSwitcher session={session} sessions={siblings} exact={exact} />
+            <section aria-label="Sesi" data-tour="evaluasi-sesi" className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5">
+              <AttemptSwitcher
+                session={session}
+                sessions={siblings}
+                exact={exact}
+                action={!isLecturer && !session.class_id && record && (
+                  <button
+                    type="button"
+                    data-tour="evaluasi-hapus"
+                    onClick={() => setDeleting(true)}
+                    className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">delete</span>
+                    Hapus
+                  </button>
+                )}
+              />
               {/* flex-1 + auto-rows-fr: sel mengisi tinggi kartu yang disamakan dengan kotak Klien. */}
               <dl className="grid flex-1 grid-cols-2 auto-rows-fr gap-2">
                 {facts.map(([term, value]) => (
@@ -538,6 +555,15 @@ function SessionPage({ sessionId, isLecturer, user }) {
         <Spinner size="lg" className="text-brand" />
         <p className="text-sm font-bold">Menyiapkan PDF…</p>
       </div>
+    )}
+    {deleting && (
+      <DeleteSessionDialog
+        record={record}
+        siblings={siblings}
+        exact={exact}
+        onClose={() => setDeleting(false)}
+        onDeleted={(parentId) => navigate(parentId ? `/evaluasi/${parentId}` : '/riwayat', { replace: true })}
+      />
     )}
     {choosingPdf && <PdfDialog onClose={() => setChoosingPdf(false)} onChoose={(kind) => { setChoosingPdf(false); setPrinting(kind) }} />}
     </EvidenceProvider>

@@ -15,6 +15,27 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Ukuran teks eksplisit ikut preferensi pembaca; ikon mempertahankan ukurannya. */
+[class~="text-[9px]"]:not(.material-symbols-outlined) { font-size: calc(9px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[10px]"]:not(.material-symbols-outlined) { font-size: calc(10px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[11px]"]:not(.material-symbols-outlined) { font-size: calc(11px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[12px]"]:not(.material-symbols-outlined) { font-size: calc(12px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[13px]"]:not(.material-symbols-outlined) { font-size: calc(13px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[14px]"]:not(.material-symbols-outlined) { font-size: calc(14px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[15px]"]:not(.material-symbols-outlined) { font-size: calc(15px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[16px]"]:not(.material-symbols-outlined) { font-size: calc(16px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[17px]"]:not(.material-symbols-outlined) { font-size: calc(17px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[18px]"]:not(.material-symbols-outlined) { font-size: calc(18px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[20px]"]:not(.material-symbols-outlined) { font-size: calc(20px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[22px]"]:not(.material-symbols-outlined) { font-size: calc(22px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[24px]"]:not(.material-symbols-outlined) { font-size: calc(24px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[26px]"]:not(.material-symbols-outlined) { font-size: calc(26px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[28px]"]:not(.material-symbols-outlined) { font-size: calc(28px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[30px]"]:not(.material-symbols-outlined) { font-size: calc(30px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[32px]"]:not(.material-symbols-outlined) { font-size: calc(32px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[34px]"]:not(.material-symbols-outlined) { font-size: calc(34px * var(--ss-text-scale, 1)); line-height: 1.5; }
+[class~="text-[40px]"]:not(.material-symbols-outlined) { font-size: calc(40px * var(--ss-text-scale, 1)); line-height: 1.5; }
+
 /* Reset base styles for dashboard layout */
 html,
 body {

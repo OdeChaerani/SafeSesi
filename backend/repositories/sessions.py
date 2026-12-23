@@ -212,3 +212,48 @@ async def list_student_sessions(
         "total": rows[0]["total_count"] if rows else 0,
         **dict(counts),
     }
+
+
+async def attempt_sessions(conn: asyncpg.Connection, session_id: int) -> list[dict[str, Any]]:
+    """Semua sesi satu percobaan (akar sampai lanjutannya) yang memuat `session_id`, yang belum dihapus.
+
+    Percobaan = sesi tanpa induk beserta lanjutannya; data lama yang bercabang tetap satu percobaan (sama dengan frontend).
+    """
+    rows = await conn.fetch(
+        """
+        WITH RECURSIVE up AS (
+            SELECT id, parent_session_id, 0 AS depth FROM sessions WHERE id = $1 AND deleted_at IS NULL
+            UNION ALL
+            SELECT s.id, s.parent_session_id, up.depth + 1
+            FROM sessions s JOIN up ON s.id = up.parent_session_id WHERE s.deleted_at IS NULL
+        ), down AS (
+            (SELECT id FROM up ORDER BY depth DESC LIMIT 1)
+            UNION ALL
+            SELECT s.id FROM sessions s JOIN down ON s.parent_session_id = down.id WHERE s.deleted_at IS NULL
+        )
+        SELECT s.id, s.student_id, s.class_id, s.status::text AS status FROM sessions s JOIN down USING (id) FOR UPDATE OF s
+        """,
+        session_id,
+    )
+    return [dict(r) for r in rows]
+
+
+async def independent_sessions_of_scenario(conn: asyncpg.Connection, student_id: int, scenario_id: int) -> list[dict[str, Any]]:
+    """Sesi latihan mandiri (tanpa kelas) mahasiswa untuk satu skenario, yang belum dihapus."""
+    rows = await conn.fetch(
+        """
+        SELECT id, student_id, class_id, status::text AS status FROM sessions
+        WHERE student_id = $1 AND scenario_id = $2 AND class_id IS NULL AND deleted_at IS NULL FOR UPDATE
+        """,
+        student_id,
+        scenario_id,
+    )
+    return [dict(r) for r in rows]
+
+
+async def soft_delete_sessions(conn: asyncpg.Connection, session_ids: list[int]) -> int:
+    """Menandai sesi terhapus (deleted_at). Baris dibuang permanen oleh purge_deleted_sessions."""
+    result = await conn.execute(
+        "UPDATE sessions SET deleted_at = now() WHERE id = ANY($1::bigint[]) AND deleted_at IS NULL", session_ids
+    )
+    return int(result.split()[-1])

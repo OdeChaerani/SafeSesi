@@ -48,3 +48,12 @@ export const sendTurnStream = (sessionId, turn, onEvent) => requestNdjson(`/sess
 
 /** POST /sessions/{id}/end. Durasi dihitung server (jam dinding sejak sesi dibuat). */
 export const endSession = (sessionId) => postJson(`/sessions/${sessionId}/end`)
+
+/** DELETE /sessions/{id}: satu sesi latihan mandiri (hanya sesi yang belum punya lanjutan). */
+export const deleteSession = (sessionId) => request(`/sessions/${sessionId}`, { method: 'DELETE' })
+
+/** DELETE /sessions/{id}/attempt: percobaan yang memuat sesi itu, beserta semua sesinya. */
+export const deleteAttempt = (sessionId) => request(`/sessions/${sessionId}/attempt`, { method: 'DELETE' })
+
+/** DELETE /sessions?scenario_id=: seluruh riwayat latihan mandiri dengan satu klien. */
+export const deleteClientHistory = (scenarioId) => request(`/sessions?scenario_id=${scenarioId}`, { method: 'DELETE' })

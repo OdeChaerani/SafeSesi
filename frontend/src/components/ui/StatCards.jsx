@@ -1,5 +1,6 @@
 import CountUp from './CountUp'
 import Panel from './Panel'
+import Tooltip from './Tooltip'
 
 // Kepala pastel dan warna ikonnya.
 const TONES = [['bg-brand-line', 'text-brand'], ['bg-cream', 'text-amber-700'], ['bg-pink-soft', 'text-rose-700'], ['bg-emerald-100', 'text-emerald-700']]
@@ -39,14 +40,13 @@ export default function StatCards({ stats, className = 'grid grid-cols-2 lg:grid
                     {stat.unit && <span className="text-xs text-slate-500 font-medium">{stat.unit}</span>}
                   </>
                 ) : error ? (
-                  <button
+                  <Tooltip text={error.message} decorative focusable={false}><button
                     type="button"
                     onClick={reload}
-                    title={error.message}
                     className="self-center min-h-8 text-xs font-semibold text-rose-700 underline cursor-pointer"
                   >
                     Gagal dimuat. Coba lagi
-                  </button>
+                  </button></Tooltip>
                 ) : (
                   <span className="ss-skeleton self-center block h-6 w-14 rounded">
                     <span className="sr-only">Memuat {stat.title}</span>

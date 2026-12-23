@@ -12,6 +12,7 @@ import VoiceInput from './VoiceInput'
 import { avatarUrl } from '../../utils/avatarModels'
 import { ALLOW_TYPING } from '../../config'
 import roomImage from '../../assets/background.png'
+import Tooltip from '../ui/Tooltip'
 import tableImage from '../../assets/table.png' // lapisan transparan seukuran latar: meja & vas di depan klien
 
 // Three.js cukup besar; dimuat terpisah hanya di halaman simulasi.
@@ -158,17 +159,16 @@ export default function VirtualClientStage({
             width="w-52"
             headerAction={
               !cameraLocked && (
-              <button
+              <Tooltip text={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'} decorative focusable={false}><button
                 type="button"
                 onClick={() => setIsCamActive((prev) => !prev)}
                 aria-label={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'}
-                title={isCamActive ? 'Matikan kamera' : 'Nyalakan kamera'}
                 className="w-7 h-7 rounded-full bg-white text-brand border border-slate-200 flex items-center justify-center cursor-pointer hover:bg-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
                 <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
                   {isCamActive ? 'videocam' : 'videocam_off'}
                 </span>
-              </button>
+              </button></Tooltip>
               )
             }
             keepMounted // kamera tetap menyala saat dropdown ditutup (untuk pengamatan ekspresi)

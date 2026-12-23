@@ -8,6 +8,7 @@ import { useRequest } from '../../hooks/useRequest'
 import { getClassScenarios } from '../../services/classes'
 import { formatRemaining, nearestDue, sortByDue } from '../../utils/dueDate'
 import DueSortSelect from '../../components/ui/DueSortSelect'
+import SearchInput from '../../components/ui/SearchInput'
 import { formatDateTime } from '../../utils/format'
 import Badge from '../../components/ui/Badge'
 import HeroBand from '../../components/ui/HeroBand'
@@ -21,6 +22,7 @@ export default function StudentClassDetailPage() {
   const { data, error, reload } = useRequest(load)
 
   const [order, setOrder] = useState('dekat')
+  const [search, setSearch] = useState('')
 
   const back = <BackLink to="/kelas-saya" />
 
@@ -44,6 +46,8 @@ export default function StudentClassDetailPage() {
   }
 
   const { class_info: klass, items } = data
+  const query = search.trim().toLowerCase()
+  const shown = query ? items.filter((item) => `${item.title} ${item.client_name}`.toLowerCase().includes(query)) : items
   const done = items.filter((i) => i.completed_attempts > 0).length
   const next = nearestDue(items)
   const attempts = items.reduce((n, i) => n + i.total_attempts, 0)
@@ -62,7 +66,7 @@ export default function StudentClassDetailPage() {
         >
           <h1 className="text-xl md:text-2xl font-bold font-display text-ink break-words">{klass.name}</h1>
           <p className="text-xs text-slate-700">
-            Dosen: {klass.lecturers.join(', ') || 'belum ditetapkan'} · {klass.student_count} mahasiswa terdaftar
+            Dosen: {klass.lecturers.join(', ') || 'belum ditetapkan'}
           </p>
         </HeroBand>
       </Panel>
@@ -82,15 +86,22 @@ export default function StudentClassDetailPage() {
         <InfoCard icon="replay" tone="cream" label="Total percobaan">{attempts} kali</InfoCard>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+      <div className="flex flex-wrap items-center gap-2 mt-1">
         <h2 className="text-base md:text-lg text-onpage font-bold font-display">Daftar latihan</h2>
-        {items.length > 1 && <DueSortSelect value={order} onChange={setOrder} label="Urutkan latihan" />}
+        {items.length > 1 && (
+          <div data-tour="detail-kelas-cari" className="ml-auto flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <SearchInput className="sm:w-72" value={search} onChange={setSearch} placeholder="Cari judul atau nama klien" label="Cari latihan" />
+            <DueSortSelect value={order} onChange={setOrder} label="Urutkan latihan" />
+          </div>
+        )}
       </div>
       {items.length === 0 ? (
         <EmptyState icon="assignment" title="Belum ada latihan">Dosen belum menetapkan latihan untuk kelas ini.</EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState icon="search_off" title="Tidak ada latihan yang cocok">Coba kata kunci lain.</EmptyState>
       ) : (
         <ul data-tour="detail-kelas-daftar" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {sortByDue(items, order).map((item, index) => (
+          {sortByDue(shown, order).map((item, index) => (
             <ScenarioCard
               key={item.id}
               scenario={item}

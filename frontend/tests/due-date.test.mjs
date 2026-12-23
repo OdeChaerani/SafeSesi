@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dueDays, formatRemaining, hasDueAfter, isLate, isLocked, isPastDue, nearestDue, pendingByDue, sortByDue } from '../src/utils/dueDate.js'
+import { dueDays, formatRemaining, hasDueAfter, isFinished, isLate, isOverdue, isLocked, isPastDue, nearestDue, pendingByDue, sortByDue } from '../src/utils/dueDate.js'
 
 const NOW = Date.parse('2026-12-03T12:00:00Z')
 const at = (offsetMs, extra = {}) => ({ due_at: new Date(NOW + offsetMs).toISOString(), completed_attempts: 0, ...extra })
@@ -68,4 +68,22 @@ test('sortByDue: dekat dan jauh, lalu yang lewat, lalu tanpa tenggat', () => {
   assert.deepEqual(sortByDue(items, 'dekat', 'due_at', NOW), [near, far, past, none])
   assert.deepEqual(sortByDue(items, 'jauh', 'due_at', NOW), [far, near, past, none])
   assert.equal(sortByDue(items, '', 'due_at', NOW), items)
+})
+
+test('latihan kelas selesai bila percobaan dan sesi yang ditetapkan sudah terpakai', () => {
+  const base = { max_attempts: 1, required_sessions: 1, attempts_used: 1, completed_attempts: 1, active_session_id: null }
+  assert.equal(isFinished(base), true)
+  assert.equal(isFinished({ ...base, max_attempts: 2 }), false)
+  assert.equal(isFinished({ ...base, required_sessions: 2 }), false, 'masih ada sesi lanjutan')
+  assert.equal(isFinished({ ...base, active_session_id: 9 }), false, 'sesi masih berjalan')
+  assert.equal(isFinished({ ...base, max_attempts: null }), false, 'latihan mandiri tidak dibatasi')
+})
+
+test('terlambat bila tenggat lewat dan sesi yang diminta belum lengkap', () => {
+  const past = { due_at: new Date(NOW - HOUR).toISOString(), required_sessions: 2 }
+  assert.equal(isOverdue({ ...past, completed_attempts: 0 }, NOW), true)
+  assert.equal(isOverdue({ ...past, completed_attempts: 1 }, NOW), true, '1 dari 2 sesi')
+  assert.equal(isOverdue({ ...past, completed_attempts: 2 }, NOW), false)
+  assert.equal(isOverdue({ ...past, required_sessions: null, completed_attempts: 1 }, NOW), false, 'bawaan 1 sesi')
+  assert.equal(isOverdue({ due_at: new Date(NOW + HOUR).toISOString(), completed_attempts: 0 }, NOW), false, 'belum lewat')
 })
