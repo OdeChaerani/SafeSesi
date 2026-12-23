@@ -15,7 +15,7 @@ from repositories.lecturer.overview import get_summary, list_managed_classes, li
 from repositories.lecturer.assignments import list_assignable
 from repositories.lecturer.scenarios import list_own_scenarios
 from repositories.lecturer.overrides import list_overrides
-from schemas.lecturer.overview import LecturerClassDetail, LecturerClassRow, LecturerSummary, ReviewSessionList
+from schemas.lecturer.overview import LecturerClassDetail, LecturerClassRow, LecturerRecap, LecturerSummary, ReviewSessionList
 from schemas.lecturer.assignment import AssignableScenario, AssignmentInput, BulkOverrideInput, DueInput, OverrideInput, OverrideItem
 from schemas.lecturer.scenario import OwnScenarioDetail, OwnScenarioRow, ScenarioInput
 from services.lecturer import classes as lecturer_classes, scenarios as lecturer_scenarios
@@ -44,10 +44,17 @@ async def class_detail(class_id: int, user: dict[str, Any] = Lecturer, conn: asy
     return await lecturer_classes.class_detail(conn, class_id, user["id"])
 
 
+@router.get("/classes/{class_id}/recap", response_model=LecturerRecap)
+async def class_recap(class_id: int, user: dict[str, Any] = Lecturer, conn: asyncpg.Connection = Db) -> Any:
+    """Nilai per mahasiswa dan latihan untuk satu kelas yang diampu (bahan unduhan rekap)."""
+    return await lecturer_classes.class_recap(conn, class_id, user["id"])
+
+
 @router.get("/sessions", response_model=ReviewSessionList)
 async def sessions(
     class_id: int | None = Query(default=None),
     scenario_id: int | None = Query(default=None),
+    student_id: int | None = Query(default=None),
     review: Literal["pending", "done"] | None = Query(default=None),
     evaluation: Literal["incomplete"] | None = Query(default=None),
     q: str | None = Query(default=None, max_length=100),
@@ -62,6 +69,7 @@ async def sessions(
         user["id"],
         class_id=class_id,
         scenario_id=scenario_id,
+        student_id=student_id,
         review=review,
         evaluation=evaluation,
         q=q,

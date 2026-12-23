@@ -175,12 +175,43 @@ async def get_class_progress(conn: asyncpg.Connection, class_id: int, lecturer_i
     }
 
 
+async def get_class_recap_rows(conn: asyncpg.Connection, class_id: int) -> tuple[list[Any], list[Any]]:
+    """Bahan rekap nilai kelas: (jumlah sesi, nilai per dosen) per mahasiswa dan latihan. Hanya sesi yang tampil bagi dosen.
+
+    Nilai dirata-ratakan per dosen (satu dosen hanya boleh menilai satu sesi per tugas, jadi biasanya satu angka).
+    Pemanggil wajib sudah memastikan dosen mengelola kelas ini.
+    """
+    counts = await conn.fetch(
+        f"""
+        SELECT se.student_id, se.scenario_id, count(*) AS session_count
+        FROM sessions se
+        WHERE se.class_id = $1 AND {_visible('se')} AND {active_session('se')}
+        GROUP BY se.student_id, se.scenario_id
+        """,
+        class_id,
+    )
+    scores = await conn.fetch(
+        f"""
+        SELECT se.student_id, se.scenario_id, r.reviewer_id, ru.name AS reviewer_name, avg(r.score)::float AS score
+        FROM session_reviews r
+        JOIN sessions se ON se.id = r.session_id
+        JOIN users ru ON ru.id = r.reviewer_id
+        WHERE se.class_id = $1 AND {_visible('se')} AND {active_session('se')}
+        GROUP BY se.student_id, se.scenario_id, r.reviewer_id, ru.name
+        ORDER BY ru.name, r.reviewer_id
+        """,
+        class_id,
+    )
+    return list(counts), list(scores)
+
+
 async def list_review_sessions(
     conn: asyncpg.Connection,
     lecturer_id: int,
     *,
     class_id: int | None = None,
     scenario_id: int | None = None,
+    student_id: int | None = None,
     review: str | None = None,  # 'pending' | 'done' (menurut dosen ini)
     evaluation: str | None = None,  # 'incomplete' = belum ada, diproses, atau gagal
     q: str | None = None,
@@ -199,6 +230,8 @@ async def list_review_sessions(
         conditions.append(f"se.class_id = {param(class_id)}")
     if scenario_id is not None:
         conditions.append(f"se.scenario_id = {param(scenario_id)}")
+    if student_id is not None:
+        conditions.append(f"se.student_id = {param(student_id)}")
     if review == "pending":
         conditions.append(f"NOT {_reviewed_by_me('se')}")
     elif review == "done":

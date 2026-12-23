@@ -67,6 +67,46 @@ class LecturerClassDetail(BaseModel):
     students: list[StudentProgress]
 
 
+class RecapScenario(BaseModel):
+    id: int
+    title: str
+
+
+class RecapReviewer(BaseModel):
+    id: int
+    name: str
+
+
+class RecapScore(BaseModel):
+    reviewer_id: int
+    score: float
+
+
+class RecapCell(BaseModel):
+    scenario_id: int
+    status: Literal["not_started", "in_progress", "completed"]
+    session_count: int
+    average: float | None = None  # rata-rata nilai semua dosen penilai; kosong bila belum dinilai
+    scores: list[RecapScore]
+
+
+class RecapStudent(BaseModel):
+    user_id: int
+    name: str
+    npm: str | None = None
+    photo_v: int | None = None
+    average: float | None = None  # rata-rata nilai latihan yang sudah dinilai (yang belum dinilai tidak dihitung)
+    cells: list[RecapCell]
+
+
+class LecturerRecap(BaseModel):
+    class_name: str
+    academic_year: str
+    scenarios: list[RecapScenario]  # urutan penugasan ke kelas; nomor latihan = urutan + 1
+    reviewers: list[RecapReviewer]  # dosen yang sudah menilai di kelas ini
+    students: list[RecapStudent]
+
+
 class ReviewSessionItem(BaseModel):
     id: int
     student_id: int
