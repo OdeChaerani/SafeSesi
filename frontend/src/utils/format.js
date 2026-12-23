@@ -32,3 +32,12 @@ export const formatDateTime = (value) => `${dateTime.format(new Date(value))} WI
 export function formatScore(score) {
   return Number.isInteger(score) ? String(score) : score.toFixed(1).replace('.', ',')
 }
+
+/** NIP 18 digit: 8 digit, 6 digit, 1 digit, 3 digit. Identitas lain tetap utuh. */
+export function formatNip(value) {
+  if (!value) return ''
+  const compact = value.replace(/\s/g, '')
+  return /^\d{18}$/.test(compact)
+    ? compact.replace(/^(\d{8})(\d{6})(\d)(\d{3})$/, '$1 $2 $3 $4')
+    : value
+}
