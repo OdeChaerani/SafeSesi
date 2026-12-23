@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useOutsidePointerDown } from '../../hooks/useOutsidePointerDown'
 import { menuClass, menuItemClass, menuTone } from '../ui/menuClass'
 import Spinner from '../ui/Spinner'
@@ -79,7 +80,7 @@ export default function RowMenu({ label, items, busy = false }) {
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
         )}
       </button>
-      {isOpen && (
+      {isOpen && createPortal(
         <div
           ref={menuRef}
           id={menuId}
@@ -106,7 +107,8 @@ export default function RowMenu({ label, items, busy = false }) {
               {item.label}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

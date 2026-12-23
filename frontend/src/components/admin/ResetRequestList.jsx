@@ -1,5 +1,5 @@
 import { getRoleLabel } from '../../services/auth'
-import { formatDateTime } from '../../utils/format'
+import { formatDateTime, formatNip } from '../../utils/format'
 import UserAvatar from '../ui/UserAvatar'
 import Button from '../ui/Button'
 import Panel from '../ui/Panel'
@@ -23,7 +23,7 @@ export default function ResetRequestList({ requests, busyIds, onIssue, onDismiss
               <div className="min-w-0 flex-1 basis-48">
                 <p className="truncate text-sm font-semibold text-ink">{r.name}</p>
                 <p className="truncate text-[11px] text-slate-600">
-                  {r.email} · {getRoleLabel(r.role)}{(r.npm || r.nip) && ` · ${r.npm || r.nip}`}
+                  {r.email} · {getRoleLabel(r.role)}{(r.npm || r.nip) && ` · ${r.npm || formatNip(r.nip)}`}
                 </p>
                 <p className="text-[11px] text-slate-500">Diminta {formatDateTime(r.created_at)}</p>
               </div>
