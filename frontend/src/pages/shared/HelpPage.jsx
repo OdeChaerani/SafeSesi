@@ -82,8 +82,9 @@ const HELP = {
         tone: 'bg-pink-soft',
         items: [
           ['Kelas yang saya ampu tidak muncul, atau mahasiswanya belum lengkap?', 'Dosen dan mahasiswa dimasukkan ke kelas oleh admin. Hubungi admin lewat email bantuan di bawah.'],
-          ['Bagaimana menugaskan latihan dan mengatur tenggat?', 'Buka Kelas, pilih kelasnya, lalu tambah latihan. Tombol "Atur latihan" mengubah tenggat dan jumlah sesi per percobaan.'],
-          ['Bisakah satu mahasiswa diberi tenggat atau percobaan tambahan?', 'Bisa. Buka "Lihat mahasiswa" pada latihan, pilih mahasiswanya, lalu gunakan tombol "Atur khusus".'],
+          ['Bagaimana menugaskan latihan dan mengatur tenggat?', 'Buka Kelas, pilih kelasnya, lalu tambah latihan. Menu titik tiga pada kartu latihan, pilih "Atur latihan", mengubah tenggat dan jumlah sesi per percobaan.'],
+          ['Bisakah satu mahasiswa diberi tenggat atau percobaan tambahan?', 'Bisa. Buka "Lihat progres" pada latihan, pilih mahasiswanya, lalu gunakan tombol "Atur khusus".'],
+          ['Bagaimana melihat dan mengunduh nilai mahasiswa?', 'Buka Kelas, pilih kelasnya, lalu tab Mahasiswa untuk melihat nilai tiap latihan dan rata-ratanya. Klik "Detail" untuk nilai satu mahasiswa. "Unduh rekap" menyediakan Excel, CSV, atau PDF; halaman Lihat progres punya tombol yang sama untuk satu latihan.'],
         ],
       },
       {

@@ -220,7 +220,7 @@ const TOURS = [
         description: 'Klik kelas untuk menugaskan latihan, mengatur tenggat, dan melihat progres mahasiswa.',
       },
       {
-        target: 'dosen-tinjauan',
+        target: ['dosen-tinjauan', 'dosen-tinjauan-baris'],
         title: 'Sesi Belum Ditinjau',
         description: 'Sesi mahasiswa yang belum ditinjau. Klik untuk melihat hasilnya.',
       },
@@ -238,8 +238,8 @@ const TOURS = [
       },
       {
         target: 'dosen-kelas-urut',
-        title: 'Urutkan Kelas',
-        description: 'Urutkan daftar kelas menurut tenggat terdekat atau terjauh.',
+        title: 'Cari dan Urutkan Kelas',
+        description: 'Cari kelas menurut nama atau tahun akademik, lalu urutkan menurut tenggat terdekat atau terjauh.',
       },
       {
         target: 'dosen-kelas-daftar',
@@ -260,7 +260,7 @@ const TOURS = [
       {
         target: 'dosen-detail-tabs',
         title: 'Tab Latihan dan Mahasiswa',
-        description: 'Pindah antara daftar latihan dan tabel progres tiap mahasiswa.',
+        description: 'Pindah antara daftar latihan dan tabel nilai tiap mahasiswa.',
       },
       {
         target: 'dosen-detail-cari',
@@ -270,7 +270,17 @@ const TOURS = [
       {
         target: 'dosen-detail-latihan',
         title: 'Daftar Latihan',
-        description: 'Klik Lihat mahasiswa untuk melihat hasil tiap mahasiswa. Klik Atur latihan untuk mengubah tenggat dan jumlah sesi per percobaan.',
+        description: 'Tiap kartu berlabel Latihan 1, 2, 3 menurut urutan ditugaskan. Klik Lihat progres untuk melihat hasil tiap mahasiswa. Klik menu titik tiga, lalu Atur latihan untuk mengubah tenggat dan jumlah sesi per percobaan.',
+      },
+      {
+        target: 'dosen-mahasiswa-cari',
+        title: 'Cari, Saring, dan Unduh Rekap',
+        description: 'Di tab Mahasiswa: cari nama atau NPM, saring menurut status penilaian, dan pilih tampilan nilai (rata-rata saja, atau juga nilai tiap dosen). Unduh rekap menyimpan nilai seluruh kelas sebagai Excel, CSV, atau PDF.',
+      },
+      {
+        target: 'dosen-mahasiswa-tabel',
+        title: 'Nilai Tiap Latihan',
+        description: 'Satu kolom per latihan dan satu kolom rata-rata. Latihan yang belum dinilai tidak dihitung sebagai 0. Klik Detail untuk melihat nilai dan sesi satu mahasiswa.',
       },
     ],
   },
@@ -286,7 +296,23 @@ const TOURS = [
       {
         target: 'dosen-aktivitas-daftar',
         title: 'Mahasiswa',
-        description: 'Cari atau saring mahasiswa. Klik nama untuk melihat percobaan dan sesinya, lalu buka sesi untuk memberi nilai dan catatan. Tombol Atur khusus memberi tenggat atau percobaan tambahan kepada mahasiswa yang dipilih.',
+        description: 'Cari atau saring mahasiswa. Tinjau membuka sesi terakhirnya untuk memberi nilai dan catatan. Unduh rekap menyimpan nilai latihan ini sebagai Excel, CSV, atau PDF. Atur khusus memberi tenggat atau percobaan tambahan kepada mahasiswa yang dipilih.',
+      },
+    ],
+  },
+  {
+    match: (path) => /^\/dosen\/kelas\/[^/]+\/mahasiswa\/[^/]+$/.test(path),
+    label: 'Nilai Mahasiswa',
+    steps: [
+      {
+        target: 'dosen-mahasiswa-header',
+        title: 'Ringkasan Mahasiswa',
+        description: 'Nama, NPM, kelas, dan rata-rata nilai dari latihan yang sudah dinilai.',
+      },
+      {
+        target: 'dosen-mahasiswa-latihan',
+        title: 'Nilai Tiap Latihan',
+        description: 'Status, jumlah sesi, sesi terakhir, dan nilai tiap latihan. Bila kelas dinilai lebih dari satu dosen, pilih tampilan rata-rata saja atau juga nilai tiap dosen. Tinjau membuka sesi terakhir untuk memberi atau mengubah nilai.',
       },
     ],
   },
@@ -296,8 +322,8 @@ const TOURS = [
     steps: [
       {
         target: 'dosen-skenario-cari',
-        title: 'Cari dan Buat Skenario',
-        description: 'Cari skenario berdasarkan judul atau nama klien. Tombol Buat skenario untuk membuat kasus baru.',
+        title: 'Cari, Saring, dan Buat Skenario',
+        description: 'Cari skenario berdasarkan judul atau nama klien, lalu saring menurut jenis (Katalog atau Kelas). Tombol Buat skenario untuk membuat kasus baru.',
       },
       {
         target: 'dosen-skenario-kartu',

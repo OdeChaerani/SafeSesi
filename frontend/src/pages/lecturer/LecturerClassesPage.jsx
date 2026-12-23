@@ -39,9 +39,9 @@ export default function LecturerClassesPage() {
             <InfoCard icon="rate_review" tone="pink" label="Perlu tinjauan">{sum('pending_review_count')}</InfoCard>
           </div>
           {data.length > 1 && (
-            <div role="search" className="flex flex-col sm:flex-row gap-2">
+            <div data-tour="dosen-kelas-urut" role="search" className="flex flex-col sm:flex-row gap-2">
               <SearchInput className="flex-1" value={search} onChange={setSearch} placeholder="Cari nama kelas atau tahun akademik" label="Cari kelas" />
-              <div data-tour="dosen-kelas-urut" className="flex sm:justify-end">
+              <div className="flex sm:justify-end">
                 <DueSortSelect value={order} onChange={setOrder} label="Urutkan kelas" />
               </div>
             </div>
