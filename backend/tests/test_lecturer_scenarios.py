@@ -24,6 +24,7 @@ def payload(**overrides):
         "hidden_facts": [
             {"short_title": "A", "fact": "f1", "min_disclosure_level": "medium"},
             {"short_title": "B", "fact": "f2", "min_disclosure_level": "high"},
+            {"short_title": "C", "fact": "f3", "min_disclosure_level": "guarded"},
         ],
     }
     return {**data, **overrides}
@@ -62,7 +63,9 @@ class ScenarioInputTest(BaseTestCase):
 
     def test_hidden_facts_required_and_titles_unique(self):
         fact = {"short_title": "Sama", "fact": "f", "min_disclosure_level": "medium"}
-        for facts in ([], [fact, {**fact, "short_title": "sama"}]):
+        two = [fact, {**fact, "short_title": "lain"}]
+        three = two + [{**fact, "short_title": "SAMA"}]  # judul sama dengan yang pertama, tanpa membedakan huruf besar-kecil
+        for facts in ([], two, three):
             with self.assertRaises(ValidationError):
                 ScenarioInput(**payload(hidden_facts=facts))
 
@@ -71,7 +74,7 @@ class ScenarioInputTest(BaseTestCase):
         conn.fetchval.return_value = 7
         self.assertEqual(self.run_async(create_scenario(conn, LECTURER["id"], ScenarioInput(**payload()))), 7)
         facts = [c.args[1:] for c in conn.execute.call_args_list if c.args[0] == INSERT_FACT_SQL]
-        self.assertEqual([(f[0], f[1], f[4]) for f in facts], [(7, "H1", 1), (7, "H2", 2)])
+        self.assertEqual([(f[0], f[1], f[4]) for f in facts], [(7, "H1", 1), (7, "H2", 2), (7, "H3", 3)])
 
 
 class ScenarioAccessTest(BaseTestCase):
