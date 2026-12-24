@@ -24,7 +24,12 @@ export const AVATAR_FIELD = { name: 'avatar_file', label: 'Avatar', type: 'avata
 export const STEPS = [
   {
     id: 'persona', label: 'Persona', icon: 'face',
-    intro: 'Persona menggambarkan siapa klien dan bagaimana ia biasanya bersikap. Ini membentuk karakter avatar. Isian di sini tidak dilacak sistem sebagai topik pembahasan, jadi hal penting yang harus digali mahasiswa ditaruh di Riwayat dan dampak masalah (langkah Kasus) atau di langkah Info tersembunyi. Sebelum sesi, mahasiswa hanya melihat identitas dasar: nama, usia, jenis kelamin, dan pekerjaan atau pendidikan.',
+    intro: 'Persona adalah gambaran siapa klien dan bagaimana ia biasanya bersikap.',
+    points: [
+      'Dipakai untuk membentuk karakter dan tampilan avatar klien.',
+      'Isian di langkah ini tidak dicatat sebagai topik pembahasan. Hal penting yang harus digali mahasiswa tulis di Riwayat dan dampak masalah (langkah Kasus) atau di langkah Info tersembunyi.',
+      'Sebelum sesi, mahasiswa hanya melihat nama, usia, jenis kelamin, dan pekerjaan atau pendidikan klien.',
+    ],
     sections: [
       {
         part: 'persona', title: 'Identitas dasar', icon: 'badge', columns: 3,
@@ -67,7 +72,11 @@ export const STEPS = [
   },
   {
     id: 'kasus', label: 'Kasus', icon: 'description',
-    intro: 'Kasus berisi masalah yang dibawa klien dan hal-hal yang dapat digali selama percakapan. Sebelum sesi, mahasiswa membaca judul, target perubahan, dan ringkasan informasi awal; isian lain di langkah ini tidak ditampilkan.',
+    intro: 'Kasus adalah masalah yang dibawa klien dan hal-hal yang bisa digali mahasiswa selama percakapan.',
+    points: [
+      'Sebelum sesi, mahasiswa hanya melihat judul, target perubahan, dan ringkasan informasi awal.',
+      'Isian lainnya di langkah ini tidak ditampilkan ke mahasiswa.',
+    ],
     sections: [
       {
         part: '', title: 'Latihan', icon: 'flag',
@@ -111,12 +120,22 @@ export const STEPS = [
   },
   {
     id: 'tersembunyi', label: 'Info tersembunyi', icon: 'visibility_off',
-    intro: 'Daftar fakta, pengalaman, perasaan, atau alasan pribadi yang belum diketahui mahasiswa dan dapat diungkapkan klien selama percakapan. Beri tiap fakta judul singkat dan tingkat keterbukaan minimal: Terbatas, Sedang, atau Tinggi. Fakta hanya diungkap klien bila tingkat keterbukaannya sudah sama atau lebih tinggi. Tidak ditampilkan ke mahasiswa sebelum sesi.',
+    intro: 'Informasi tersembunyi adalah hal pribadi klien (fakta, pengalaman, perasaan, atau alasan) yang belum diketahui mahasiswa dan baru diceritakan bila mahasiswa berhasil menggalinya.',
+    points: [
+      'Isi minimal 3 informasi. Semakin banyak (maksimal 10), semakin banyak yang bisa digali dan semakin baik latihannya.',
+      'Tiap informasi punya judul singkat dan tingkat keterbukaan minimal: Terbatas, Sedang, atau Tinggi.',
+      'Klien baru menceritakannya setelah tingkat keterbukaannya mencapai tingkat itu atau lebih tinggi.',
+      'Tidak ditampilkan ke mahasiswa sebelum sesi.',
+    ],
     sections: [],
   },
   {
     id: 'kondisi', label: 'Kondisi awal', icon: 'mood',
-    intro: 'Kondisi awal klien saat sesi dimulai. Sistem memperbaruinya selama percakapan. Tidak ditampilkan ke mahasiswa.',
+    intro: 'Keadaan klien di awal sesi: perasaannya, seberapa terbuka ia, dan ke arah mana ia condong soal perubahan.',
+    points: [
+      'Ini hanya titik awal. Selama percakapan, kondisi klien ikut berubah sesuai cara mahasiswa menanggapinya, misalnya jadi lebih terbuka bila merasa dipahami.',
+      'Tidak ditampilkan ke mahasiswa.',
+    ],
     sections: [
       {
         part: 'initial_state', title: 'Emosi dan keterbukaan', icon: 'mood',
@@ -156,6 +175,7 @@ export const FACT_FIELDS = [
   area('fact', 'Isi informasi', { required: true, help: 'Fakta, pengalaman, perasaan, atau alasan pribadi klien.', placeholder: 'Contoh: ia takut dinilai tidak mampu bila meminta jam kerjanya dikurangi.' }),
   select('min_disclosure_level', 'Tingkat keterbukaan minimal', LEVELS, { required: true, help: 'Fakta baru boleh diungkap pada tingkat ini atau lebih tinggi.', optionHelp: LEVEL_HELP }),
 ]
+export const MIN_FACTS = 3
 export const MAX_FACTS = 10
 
 const FACT_STEP = STEPS.findIndex((s) => s.id === 'tersembunyi')
@@ -165,7 +185,7 @@ export const emptyFact = () => ({ short_title: '', fact: '', min_disclosure_leve
 export const emptyScenario = () => ({
   title: '', change_target: '', persona: {}, case: {},
   initial_state: { disclosure_level: 'guarded', ambivalence_lean: 'both', discord_present: false },
-  hidden_facts: [emptyFact()],
+  hidden_facts: Array.from({ length: MIN_FACTS }, emptyFact),
 })
 
 export const countSentences = (value) => String(value ?? '').split(/[.!?]+(?:\s|$)/).filter((part) => part.trim()).length
@@ -205,12 +225,13 @@ export function requiredChecks(content, index) {
     checks.push({ label: 'Avatar', problem: empty(content.persona.avatar_file) ? 'Avatar belum dipilih.' : null })
   }
   if (index !== FACT_STEP) return checks
-  return content.hidden_facts.flatMap((fact, i) =>
+  const tooFew = { label: 'Jumlah informasi', problem: content.hidden_facts.length < MIN_FACTS ? `Isi minimal ${MIN_FACTS} informasi tersembunyi.` : null }
+  return [tooFew, ...content.hidden_facts.flatMap((fact, i) =>
     FACT_FIELDS.filter((f) => f.required).map((f) => ({
       label: `${f.label} ${i + 1}`,
       problem: empty(fact[f.name]) ? missing(f, ` pada informasi ${i + 1}`) : null,
     })),
-  )
+  )]
 }
 
 /** Masalah pertama pada satu langkah, atau null. */

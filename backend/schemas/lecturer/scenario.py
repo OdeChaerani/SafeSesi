@@ -85,7 +85,8 @@ class ScenarioInput(_Strict):
     persona: PersonaInput
     case: CaseInput
     initial_state: InitialStateInput
-    hidden_facts: list[HiddenFactInput] = Field(min_length=1, max_length=10)
+    # Minimal 3 agar klien punya cukup bahan untuk digali di beberapa tingkat keterbukaan.
+    hidden_facts: list[HiddenFactInput] = Field(min_length=3, max_length=10)
 
     @field_validator("hidden_facts")
     @classmethod

@@ -11,7 +11,7 @@ import useBack from '../../hooks/useBack'
 import { useRequest } from '../../hooks/useRequest'
 import { useToasts } from '../../hooks/useToasts'
 import { getOwnScenario, saveOwnScenario } from '../../services/lecturer'
-import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, STEPS, stepProblem, visibleFields } from '../../utils/scenarioForm'
+import { AVATAR_FIELD, cleanContent, countSentences, emptyFact, emptyScenario, FACT_FIELDS, firstProblem, MAX_FACTS, MIN_FACTS, STEPS, stepProblem, visibleFields } from '../../utils/scenarioForm'
 import FieldLabel from '../../components/ui/FieldLabel'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
@@ -317,6 +317,11 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
             <div>
               <h2 className="text-base font-bold font-display text-ink">{current.label}</h2>
               <p className="text-xs text-slate-600">{current.intro}</p>
+              {current.points && (
+                <ul className="mt-1 list-disc pl-4 flex flex-col gap-0.5 text-xs text-slate-600">
+                  {current.points.map((point) => <li key={point}>{point}</li>)}
+                </ul>
+              )}
             </div>
           </div>
 
@@ -358,7 +363,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
                   <li key={i} className={cardClass}>
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="text-sm font-bold text-ink">Informasi {i + 1}</h3>
-                      <Button variant="ghost" size="sm" icon="delete" disabled={facts.length === 1} aria-label={`Hapus informasi ${i + 1}`} onClick={() => setFacts(facts.filter((_, j) => j !== i))}>
+                      <Button variant="ghost" size="sm" icon="delete" disabled={facts.length <= MIN_FACTS} aria-label={`Hapus informasi ${i + 1}`} onClick={() => setFacts(facts.filter((_, j) => j !== i))}>
                         Hapus
                       </Button>
                     </div>
@@ -373,6 +378,7 @@ function ScenarioForm({ id, initial, classId, onDirtyChange }) {
               <Button variant="outline" size="sm" icon="add" className="min-h-10" disabled={facts.length >= MAX_FACTS} onClick={() => setFacts([...facts, emptyFact()])}>
                 Tambah informasi ({facts.length}/{MAX_FACTS})
               </Button>
+              <p className="text-xs text-slate-600">Minimal {MIN_FACTS} informasi. Semakin banyak, semakin banyak yang bisa digali mahasiswa.</p>
             </>
           )}
 
