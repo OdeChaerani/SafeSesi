@@ -33,7 +33,7 @@ async def get_users(
     _admin: dict[str, Any] = Admin,
     conn: asyncpg.Connection = Db,
 ) -> Any:
-    """Daftar akun yang belum dihapus: pencarian nama/email/NPM/NIP, saringan role, status, dan kelas."""
+    """Daftar akun yang tidak nonaktif: pencarian nama/email/NPM/NIP, saringan role, status, dan kelas."""
     items, total = await list_users(
         conn, q=q, role=role, status=account_status, class_id=class_id, limit=page_size, offset=(page - 1) * page_size
     )
@@ -122,13 +122,13 @@ async def update_user(
     return await admin_users.update_user(conn, admin["id"], user_id, payload)
 
 
-@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_user(user_id: int = UserId, admin: dict[str, Any] = Admin, conn: asyncpg.Connection = Db) -> None:
-    """Hapus lunak: akun hilang dari daftar dan tidak bisa masuk; riwayat sesi tetap ada. Admin tidak bisa dihapus lewat sini."""
-    await admin_users.delete_user(conn, admin["id"], user_id)
+@router.post("/users/{user_id}/deactivate", status_code=status.HTTP_204_NO_CONTENT)
+async def deactivate_user(user_id: int = UserId, admin: dict[str, Any] = Admin, conn: asyncpg.Connection = Db) -> None:
+    """Nonaktifkan: akun hilang dari daftar dan tidak bisa masuk; riwayat sesi tetap ada. Admin tidak bisa dinonaktifkan lewat sini."""
+    await admin_users.deactivate_user(conn, admin["id"], user_id)
 
 
-@router.post("/users/{user_id}/restore", status_code=status.HTTP_204_NO_CONTENT)
-async def restore_deleted_user(user_id: int = UserId, admin: dict[str, Any] = Admin, conn: asyncpg.Connection = Db) -> None:
-    """Memulihkan akun yang dihapus. Ditolak bila emailnya sudah dipakai akun lain yang aktif."""
-    await admin_users.restore_deleted_user(conn, admin["id"], user_id)
+@router.post("/users/{user_id}/reactivate", status_code=status.HTTP_204_NO_CONTENT)
+async def reactivate_user(user_id: int = UserId, admin: dict[str, Any] = Admin, conn: asyncpg.Connection = Db) -> None:
+    """Mengaktifkan lagi akun nonaktif. Ditolak bila emailnya sudah dipakai akun lain yang aktif."""
+    await admin_users.reactivate_user(conn, admin["id"], user_id)

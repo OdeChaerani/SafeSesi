@@ -553,6 +553,7 @@ function SimulationRoom({ session, user, onEnded, practice }) {
           client={clientInfo}
           onSendMessage={handleSendMessage}
           isProcessing={isProcessing || isEnding || Boolean(idleEnd)}
+          isEnding={isEnding || Boolean(idleEnd)}
           messages={messages}
           sessionId={sessionId}
           getElapsedMs={getElapsedMs}

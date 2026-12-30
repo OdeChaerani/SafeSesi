@@ -16,7 +16,12 @@ import Tooltip from '../ui/Tooltip'
 import tableImage from '../../assets/table.png' // lapisan transparan seukuran latar: meja & vas di depan klien
 
 // Three.js cukup besar; dimuat terpisah hanya di halaman simulasi.
-const ClientAvatar = lazy(() => import('./ClientAvatar'))
+const ClientAvatar = lazy(() =>
+  import('./ClientAvatar').catch((error) => {
+    error.isChunkError = true // dibedakan oleh AvatarErrorBoundary
+    throw error
+  }),
+)
 
 // Latihan mandiri tetap berjalan tanpa kamera (latihan kelas tidak); model wajah yang gagal dimuat tidak menghentikan keduanya.
 const FACE_STATUS_TEXT = {
@@ -31,6 +36,7 @@ export default function VirtualClientStage({
   client,
   onSendMessage,
   isProcessing = false,
+  isEnding = false, // sesi sedang/sudah diakhiri: pengamatan wajah berhenti mengambil frame
   messages = [],
   sessionId,
   getElapsedMs = () => 0,
@@ -48,7 +54,7 @@ export default function VirtualClientStage({
   const showBubble = !isTranscriptOpen && Boolean(lastClient)
   const [isCamActive, setIsCamActive] = useState(true)
   const [camera, setCamera] = useState(null)
-  const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera: practice ? null : camera })
+  const faceStatus = useFaceObservation({ sessionId, getElapsedMs, camera: practice ? null : camera, paused: isEnding })
 
   const cameraMissing = cameraLocked && !camera?.video
   const inputLocked = isProcessing || cameraMissing
@@ -212,7 +218,7 @@ export default function VirtualClientStage({
       <div className="absolute inset-0 z-10">
         {/* Penanda area avatar untuk pengenalan; hanya di ruang latihan. */}
         {practice && <div data-tour="sim-avatar" aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-[6%] h-[78%] w-[min(50%,20rem)] pointer-events-none" />}
-        <AvatarErrorBoundary key={avatarUrl(client.avatarFile, client.gender)}>
+        <AvatarErrorBoundary key={avatarUrl(client.avatarFile, client.gender)} url={avatarUrl(client.avatarFile, client.gender)}>
         <Suspense
           fallback={
             <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs" role="status">

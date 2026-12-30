@@ -18,6 +18,7 @@ from core.config import ELEVEN_LABS_VOICES, Settings
 from services.simulation.orchestrator import _save_turn_pair
 from services.speech.stt import (
     GROQ_TRANSCRIPTION_URL,
+    SpeechRateLimitError,
     SpeechServiceError,
     UnusableAudioError,
     parse_transcription,
@@ -106,6 +107,8 @@ class TestTranscription(BaseTestCase):
             self.assertIn(expected, str(ctx.exception))
             self.assertNotIn("Groq", str(ctx.exception))
             self.assertNotIn("whisper", str(ctx.exception))
+            # Hanya 429 yang diteruskan sebagai 429, agar frontend tidak mengirim ulang.
+            self.assertEqual(isinstance(ctx.exception, SpeechRateLimitError), status == 429)
 
 
 class TestSynthesis(BaseTestCase):

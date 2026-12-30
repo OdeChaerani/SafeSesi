@@ -22,8 +22,8 @@ from repositories.profiles import ProfileError, insert_profile, normalize_profil
 from repositories.users import (
     find_taken,
     get_user_for_admin_edit,
-    restore_user,
-    soft_delete_user,
+    deactivate_user as deactivate_user_row,
+    reactivate_user as reactivate_user_row,
     update_profile_fields,
     update_user_identity,
 )
@@ -265,29 +265,29 @@ async def update_user(
     }
 
 
-async def delete_user(conn: asyncpg.Connection, admin_id: int, user_id: int) -> None:
-    """Hapus lunak: akun hilang dari daftar dan tidak bisa masuk; riwayat sesi tetap ada. Admin tidak bisa dihapus lewat sini."""
+async def deactivate_user(conn: asyncpg.Connection, admin_id: int, user_id: int) -> None:
+    """Nonaktifkan: akun hilang dari daftar dan tidak bisa masuk; riwayat sesi tetap ada. Admin tidak bisa dinonaktifkan lewat sini."""
     if user_id == admin_id:
-        raise FieldError("Akun sendiri tidak bisa dihapus.", 400)
+        raise FieldError("Akun sendiri tidak bisa dinonaktifkan.", 400)
     target = await get_user_for_admin_reset(conn, user_id)
     if target is None:
         raise FieldError("Akun tidak ditemukan.", 404)
     if target["role"] == "admin":
-        raise FieldError("Akun admin tidak bisa dihapus lewat jalur ini.", 403)
+        raise FieldError("Akun admin tidak bisa dinonaktifkan lewat jalur ini.", 403)
     try:
         async with conn.transaction():
-            await soft_delete_user(conn, user_id)
-            await log_admin_action(conn, admin_id, user_id, "delete_user", None)
-    except LookupError as exc:  # dihapus di antara pemeriksaan dan penghapusan
+            await deactivate_user_row(conn, user_id)
+            await log_admin_action(conn, admin_id, user_id, "deactivate_user", None)
+    except LookupError as exc:  # dinonaktifkan di antara pemeriksaan dan penonaktifan
         raise FieldError("Akun tidak ditemukan.", 404) from exc
 
 
-async def restore_deleted_user(conn: asyncpg.Connection, admin_id: int, user_id: int) -> None:
-    """Memulihkan akun yang dihapus. Ditolak bila emailnya sudah dipakai akun lain yang aktif."""
+async def reactivate_user(conn: asyncpg.Connection, admin_id: int, user_id: int) -> None:
+    """Mengaktifkan lagi akun nonaktif. Ditolak bila emailnya sudah dipakai akun lain yang aktif."""
     try:
         async with conn.transaction():
-            if not await restore_user(conn, user_id):
-                raise FieldError("Akun terhapus tidak ditemukan.", 404)
-            await log_admin_action(conn, admin_id, user_id, "restore_user", None)
+            if not await reactivate_user_row(conn, user_id):
+                raise FieldError("Akun nonaktif tidak ditemukan.", 404)
+            await log_admin_action(conn, admin_id, user_id, "reactivate_user", None)
     except asyncpg.UniqueViolationError as exc:
-        raise FieldError("Email akun ini sudah dipakai akun lain. Ubah email akun itu dulu, lalu pulihkan.", 409) from exc
+        raise FieldError("Email akun ini sudah dipakai akun lain. Ubah email akun itu dulu, lalu aktifkan kembali.", 409) from exc

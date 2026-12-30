@@ -29,6 +29,10 @@ class SpeechServiceError(Exception):
     """Layanan suara gagal atau belum dikonfigurasi (masalah sistem, bukan mahasiswa)."""
 
 
+class SpeechRateLimitError(SpeechServiceError):
+    """Jatah layanan suara habis; diteruskan sebagai 429 agar frontend tidak mengirim ulang otomatis."""
+
+
 class UnusableAudioError(ValueError):
     """Rekaman tidak bisa dipakai (terlalu pendek, hening, terlalu besar); pesan untuk mahasiswa."""
 
@@ -91,6 +95,6 @@ async def transcribe(
         # Isi balasan Groq hanya untuk log; mahasiswa menerima pesan ringkas.
         logger.warning("Groq menolak permintaan transkripsi (%s): %s", resp.status_code, resp.text[:200])
         if resp.status_code == 429:
-            raise SpeechServiceError("Layanan suara sedang penuh. Tunggu beberapa detik, lalu coba lagi.")
+            raise SpeechRateLimitError("Layanan suara sedang penuh. Tunggu beberapa detik, lalu coba lagi.")
         raise SpeechServiceError(UNAVAILABLE_MESSAGE)
     return parse_transcription(resp.json())
