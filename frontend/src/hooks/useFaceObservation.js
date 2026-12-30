@@ -25,11 +25,13 @@ export const flushFaceObservations = () => (activeFlush ? activeFlush() : Promis
  * Kamera ditolak atau model gagal dimuat tidak menghentikan latihan; hasilnya status 'denied' atau 'error'.
  * status: idle | loading | on | denied | error
  */
-export default function useFaceObservation({ sessionId, getElapsedMs, camera }) {
+export default function useFaceObservation({ sessionId, getElapsedMs, camera, paused = false }) {
   const [status, setStatus] = useState('idle')
   const getElapsedRef = useRef(getElapsedMs)
+  const pausedRef = useRef(paused)
   useEffect(() => {
     getElapsedRef.current = getElapsedMs
+    pausedRef.current = paused
   })
   const consentRef = useRef(null) // true/false yang sudah tercatat pada sesi ini
 
@@ -69,7 +71,7 @@ export default function useFaceObservation({ sessionId, getElapsedMs, camera }) 
     }
 
     const sample = async () => {
-      if (busy || !alive || video.readyState < 2 || !video.videoWidth) return
+      if (busy || !alive || pausedRef.current || video.readyState < 2 || !video.videoWidth) return
       busy = true
       try {
         const time = Math.round(getElapsedRef.current())
@@ -95,7 +97,7 @@ export default function useFaceObservation({ sessionId, getElapsedMs, camera }) 
           const { scores } = await classifyFace(crop.rgb, crop.width, crop.height)
           Object.assign(frame, { scores }, { ...topExpression(scores) })
         }
-        if (!alive) return
+        if (!alive || pausedRef.current) return // frame yang selesai setelah sesi diakhiri akan ditolak server
         buffer.push(frame)
         setStatus('on')
         if (buffer.length >= FLUSH_EVERY) flush().catch(() => {})

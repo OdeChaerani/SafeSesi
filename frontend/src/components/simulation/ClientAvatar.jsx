@@ -439,3 +439,6 @@ export default function ClientAvatar({ url, getSpeech, getExpression, expression
     </Canvas>
   )
 }
+
+// Satu per satu: useGLTF.clear dengan array menghapus kunci gabungan, bukan tiap berkas.
+ClientAvatar.clearCache = (url) => [url, ANIMATIONS_URL, TENSE_TALK_URL].forEach((u) => useGLTF.clear(u))
