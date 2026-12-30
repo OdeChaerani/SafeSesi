@@ -32,12 +32,12 @@ _FILTERED_USERS = f"""
     WITH akun AS (
         SELECT u.id, u.name, u.email, u.role::text AS role, s.npm, s.asal_institusi, l.nip,
                CASE WHEN u.deleted_at IS NULL THEN extract(epoch FROM u.photo_updated_at)::bigint END AS photo_v,
-               CASE WHEN u.deleted_at IS NOT NULL THEN 'dihapus' ELSE {ACCOUNT_STATUS_SQL} END AS status
+               CASE WHEN u.deleted_at IS NOT NULL THEN 'nonaktif' ELSE {ACCOUNT_STATUS_SQL} END AS status
         FROM users u
         LEFT JOIN students s ON s.user_id = u.id
         LEFT JOIN lecturers l ON l.user_id = u.id
-        -- akun terhapus hanya bila diminta: status 'dihapus', atau 'semua' (halaman Pengguna)
-        WHERE ($4::text IS NOT DISTINCT FROM 'semua' OR (u.deleted_at IS NOT NULL) = ($4::text IS NOT DISTINCT FROM 'dihapus'))
+        -- akun nonaktif hanya bila diminta: status 'nonaktif', atau 'semua' (halaman Pengguna)
+        WHERE ($4::text IS NOT DISTINCT FROM 'semua' OR (u.deleted_at IS NOT NULL) = ($4::text IS NOT DISTINCT FROM 'nonaktif'))
           AND ($1::text IS NULL OR u.name ILIKE $1 OR u.email ILIKE $1
                OR s.npm ILIKE replace($1, ' ', '') OR l.nip ILIKE replace($1, ' ', ''))
           AND ($2::text IS NULL OR u.role::text = $2)
@@ -143,10 +143,10 @@ async def update_profile_fields(conn: asyncpg.Connection, user_id: int, role: st
         await conn.execute("UPDATE lecturers SET nip = $2 WHERE user_id = $1", user_id, nip)
 
 
-async def soft_delete_user(conn: asyncpg.Connection, user_id: int) -> None:
-    """Menghapus lunak akun, membatalkan tautan yang belum dipakai, dan mencabut semua sesi masuknya.
-    Foto tetap disimpan agar ikut kembali saat dipulihkan (selama terhapus tidak bisa dibuka).
-    LookupError bila akunnya tidak ada atau sudah dihapus."""
+async def deactivate_user(conn: asyncpg.Connection, user_id: int) -> None:
+    """Menonaktifkan akun (deleted_at terisi), membatalkan tautan yang belum dipakai, dan mencabut semua sesi masuknya.
+    Foto dan riwayat tetap disimpan agar ikut kembali saat diaktifkan lagi.
+    LookupError bila akunnya tidak ada atau sudah nonaktif."""
     row = await conn.fetchrow("SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", user_id)
     if row is None:
         raise LookupError(user_id)
@@ -157,10 +157,10 @@ async def soft_delete_user(conn: asyncpg.Connection, user_id: int) -> None:
     await conn.execute("UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL", user_id)
 
 
-async def restore_user(conn: asyncpg.Connection, user_id: int) -> bool:
-    """Mengaktifkan lagi akun yang dihapus (bukan admin). False bila tidak ada akun terhapus dengan id itu.
+async def reactivate_user(conn: asyncpg.Connection, user_id: int) -> bool:
+    """Mengaktifkan lagi akun yang nonaktif (bukan admin). False bila tidak ada akun nonaktif dengan id itu.
 
-    Kata sandi lama dan foto tetap ada; sesi masuk dan tautan yang dibatalkan saat dihapus tidak dikembalikan.
+    Kata sandi lama dan foto tetap ada; sesi masuk dan tautan yang dibatalkan saat dinonaktifkan tidak dikembalikan.
     """
     row = await conn.fetchrow(
         "UPDATE users SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL AND role <> 'admin' RETURNING id",

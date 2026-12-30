@@ -8,7 +8,7 @@ import UserTable from '../../components/admin/UserTable'
 import Button from '../../components/ui/Button'
 import { useConfirm } from '../../hooks/useConfirm'
 import { useToasts } from '../../hooks/useToasts'
-import { deleteUser, dismissResetRequest, listUsers, resendActivation, resetPassword, restoreUser } from '../../services/admin'
+import { deactivateUser, dismissResetRequest, listUsers, reactivateUser, resendActivation, resetPassword } from '../../services/admin'
 import SearchInput from '../../components/ui/SearchInput'
 import Select from '../../components/ui/Select'
 import Pagination from '../../components/ui/Pagination'
@@ -49,7 +49,7 @@ export default function AdminUsersPage({ user }) {
 
   const params = new URLSearchParams({ page: filters.page, page_size: pageSize })
   for (const key of ['q', 'role', 'status']) if (filters[key]) params.set(key, filters[key])
-  if (!filters.status) params.set('status', 'semua') // tabel ini ikut menampilkan akun terhapus
+  if (!filters.status) params.set('status', 'semua') // tabel ini ikut menampilkan akun nonaktif
   const query = params.toString()
   const requestKey = `${query}#${reloadCount}`
 
@@ -169,18 +169,12 @@ export default function AdminUsersPage({ user }) {
   }
 
   // Cermin aturan backend; backend tetap yang menolak.
-  const removeUser = async (row) => {
-    const ok = await confirm({
-      title: `Hapus akun ${row.name}?`,
-      message: 'Akun tidak bisa masuk lagi dan hilang dari daftar. Riwayat sesi latihannya tetap tersimpan. NPM atau NIP akun ini tetap tercatat sehingga tidak bisa dipakai akun baru.',
-      confirmLabel: 'Hapus akun',
-      danger: true,
-    })
-    if (!ok) return
+  // Keduanya: tandai sibuk, jalankan, beri tahu hasilnya, lalu muat ulang daftar.
+  const runUserAction = async (row, action, doneMessage) => {
     setBusyIds((prev) => [...prev, row.id])
     try {
-      await deleteUser(row.id)
-      addToast('success', `Akun ${row.name} dihapus.`)
+      await action()
+      addToast('success', doneMessage)
     } catch (err) {
       addToast('error', err.message)
     } finally {
@@ -190,24 +184,24 @@ export default function AdminUsersPage({ user }) {
     }
   }
 
-  const restore = async (row) => {
-    setBusyIds((prev) => [...prev, row.id])
-    try {
-      await restoreUser(row.id)
-      addToast('success', `Akun ${row.name} dipulihkan. Kata sandi lama tetap berlaku.`)
-    } catch (err) {
-      addToast('error', err.message)
-    } finally {
-      setBusyIds((prev) => prev.filter((id) => id !== row.id))
-      reload()
-    }
+  const deactivate = async (row) => {
+    const ok = await confirm({
+      title: `Nonaktifkan akun ${row.name}?`,
+      message: 'Akun tidak bisa masuk lagi dan hilang dari daftar anggota kelas. Riwayat sesi latihannya tetap tersimpan, dan akun bisa diaktifkan kembali kapan saja. NPM atau NIP akun ini tetap tercatat sehingga tidak bisa dipakai akun baru.',
+      confirmLabel: 'Nonaktifkan',
+      danger: true,
+    })
+    if (ok) runUserAction(row, () => deactivateUser(row.id), `Akun ${row.name} dinonaktifkan.`)
   }
+
+  const reactivate = (row) =>
+    runUserAction(row, () => reactivateUser(row.id), `Akun ${row.name} diaktifkan kembali. Kata sandi lama tetap berlaku.`)
 
   const actionsFor = (row) => {
     if (row.role === 'admin' || row.id === user?.id) return []
-    if (row.status === 'dihapus') return [{ label: 'Pulihkan akun', icon: 'restore_from_trash', onSelect: () => restore(row) }]
+    if (row.status === 'nonaktif') return [{ label: 'Aktifkan kembali', icon: 'restore_from_trash', onSelect: () => reactivate(row) }]
     const edit = { label: 'Ubah akun', icon: 'edit', onSelect: () => setEditing(row) }
-    const remove = { label: 'Hapus akun', icon: 'delete', danger: true, onSelect: () => removeUser(row) }
+    const remove = { label: 'Nonaktifkan akun', icon: 'block', danger: true, onSelect: () => deactivate(row) }
     if (row.status === 'aktif') {
       return [
         edit,
@@ -311,7 +305,7 @@ export default function AdminUsersPage({ user }) {
               <option value="aktif">Aktif</option>
               <option value="menunggu">Menunggu</option>
               <option value="kedaluwarsa">Kedaluwarsa</option>
-              <option value="dihapus">Dihapus</option>
+              <option value="nonaktif">Nonaktif</option>
             </Select>
             <Button ref={addButtonRef} data-tour="admin-pengguna-tambah" icon="add" onClick={openPanel} className="!h-11">
               Tambah

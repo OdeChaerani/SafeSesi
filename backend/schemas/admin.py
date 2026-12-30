@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from schemas.auth import Role
 
-AccountStatus = Literal["aktif", "menunggu", "kedaluwarsa", "dihapus"]
-# Saringan daftar: salah satu status, atau "semua" termasuk yang dihapus. Tanpa saringan = hanya akun yang belum dihapus.
-AccountStatusFilter = Literal["aktif", "menunggu", "kedaluwarsa", "dihapus", "semua"]
+AccountStatus = Literal["aktif", "menunggu", "kedaluwarsa", "nonaktif"]
+# Saringan daftar: salah satu status, atau "semua" termasuk yang nonaktif. Tanpa saringan = hanya akun yang tidak nonaktif.
+AccountStatusFilter = Literal["aktif", "menunggu", "kedaluwarsa", "nonaktif", "semua"]
 
 
 class AdminUserRow(BaseModel):

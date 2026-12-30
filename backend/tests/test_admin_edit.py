@@ -107,72 +107,69 @@ class TestUpdateUser(_Base):
         self.identity.assert_not_awaited()
 
 
-class TestDeleteUser(_Base):
+class TestDeactivateUser(_Base):
     def setUp(self):
         self._app(admin.router)
         self.target = self._patch("services.admin.users.get_user_for_admin_reset", return_value={"id": 20, "role": "student", "activated_at": None})
-        self.delete = self._patch("services.admin.users.soft_delete_user")
+        self.deactivate = self._patch("services.admin.users.deactivate_user_row")
         self.audit = self._patch("services.admin.users.log_admin_action")
         self.remove = self._patch("services.admin.photos.storage.remove")
 
-    def _delete(self, user_id=20):
-        return self.client.delete(f"/api/v1/admin/users/{user_id}")
+    def _deactivate(self, user_id=20):
+        return self.client.post(f"/api/v1/admin/users/{user_id}/deactivate")
 
-    def test_soft_deletes_audits_and_keeps_photo(self):
-        self.assertEqual(self._delete().status_code, 204)
-        self.assertEqual(self.audit.await_args.args[1:], (1, 20, "delete_user", None))
-        self.remove.assert_not_awaited()  # foto ikut kembali saat dipulihkan
+    def test_deactivates_audits_and_keeps_photo(self):
+        self.assertEqual(self._deactivate().status_code, 204)
+        self.assertEqual(self.audit.await_args.args[1:], (1, 20, "deactivate_user", None))
+        self.remove.assert_not_awaited()  # foto ikut kembali saat diaktifkan lagi
 
-    def test_cannot_delete_self_or_admin(self):
-        self.assertEqual(self._delete(1).status_code, 400)
+    def test_cannot_deactivate_self_or_admin(self):
+        self.assertEqual(self._deactivate(1).status_code, 400)
         self.target.return_value = {"id": 7, "role": "admin", "activated_at": None}
-        self.assertEqual(self._delete(7).status_code, 403)
-        self.delete.assert_not_awaited()
+        self.assertEqual(self._deactivate(7).status_code, 403)
+        self.deactivate.assert_not_awaited()
 
-    def test_unknown_or_already_deleted_is_404(self):
+    def test_unknown_or_already_inactive_is_404(self):
         self.target.return_value = None
-        self.assertEqual(self._delete().status_code, 404)
+        self.assertEqual(self._deactivate().status_code, 404)
         self.target.return_value = {"id": 20, "role": "student", "activated_at": None}
-        self.delete.side_effect = LookupError(20)
-        self.assertEqual(self._delete().status_code, 404)
+        self.deactivate.side_effect = LookupError(20)
+        self.assertEqual(self._deactivate().status_code, 404)
         self.audit.assert_not_awaited()
-
-    def test_storage_failure_does_not_undo_deletion(self):
-        self.remove.side_effect = storage.StorageError("mati")
-        self.assertEqual(self._delete().status_code, 204)
 
     def test_non_admin_forbidden(self):
         self.current = {**ADMIN, "id": 5, "role": "student"}
-        self.assertEqual(self._delete().status_code, 403)
-        self.delete.assert_not_awaited()
+        self.assertEqual(self._deactivate().status_code, 403)
+        self.deactivate.assert_not_awaited()
 
 
-class TestRestoreUser(_Base):
+class TestReactivateUser(_Base):
     def setUp(self):
         self._app(admin.router)
-        self.restore = self._patch("services.admin.users.restore_user", return_value=True)
+        self.reactivate = self._patch("services.admin.users.reactivate_user_row", return_value=True)
         self.audit = self._patch("services.admin.users.log_admin_action")
 
-    def _restore(self):
-        return self.client.post("/api/v1/admin/users/20/restore")
+    def _reactivate(self):
+        return self.client.post("/api/v1/admin/users/20/reactivate")
 
-    def test_restores_and_audits(self):
-        self.assertEqual(self._restore().status_code, 204)
-        self.assertEqual(self.audit.await_args.args[1:], (1, 20, "restore_user", None))
+    def test_reactivates_and_audits(self):
+        self.assertEqual(self._reactivate().status_code, 204)
+        self.assertEqual(self.audit.await_args.args[1:], (1, 20, "reactivate_user", None))
 
-    def test_not_deleted_is_404(self):
-        self.restore.return_value = False
-        self.assertEqual(self._restore().status_code, 404)
+    def test_not_inactive_is_404(self):
+        self.reactivate.return_value = False
+        self.assertEqual(self._reactivate().status_code, 404)
         self.audit.assert_not_awaited()
 
     def test_email_taken_meanwhile_is_409(self):
-        self.restore.side_effect = _unique("uq_users_email_active")
-        self.assertEqual(self._restore().status_code, 409)
+        self.reactivate.side_effect = _unique("uq_users_email_active")
+        self.assertEqual(self._reactivate().status_code, 409)
 
     def test_non_admin_forbidden(self):
         self.current = {**ADMIN, "id": 5, "role": "lecturer"}
-        self.assertEqual(self._restore().status_code, 403)
-        self.restore.assert_not_awaited()
+        self.assertEqual(self._reactivate().status_code, 403)
+        self.reactivate.assert_not_awaited()
+
 
 
 class TestPutPhoto(_Base):
