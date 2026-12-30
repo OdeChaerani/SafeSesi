@@ -7,9 +7,9 @@ export const createUser = (data) => postJson('/admin/users', data)
 
 /** Ubah akun: hanya isian yang dikirim yang berubah. */
 export const updateUser = (id, data) => request(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(data) })
-/** Hapus lunak: akun hilang dari daftar dan tidak bisa masuk; riwayat sesi tetap ada. */
-export const deleteUser = (id) => request(`/admin/users/${id}`, { method: 'DELETE' })
-export const restoreUser = (id) => postJson(`/admin/users/${id}/restore`)
+/** Nonaktifkan: akun tidak bisa masuk dan hilang dari daftar kelas; riwayat sesi tetap ada. */
+export const deactivateUser = (id) => postJson(`/admin/users/${id}/deactivate`)
+export const reactivateUser = (id) => postJson(`/admin/users/${id}/reactivate`)
 /** Foto: isi permintaan = byte gambar (hasil utils/photo.js). Mengembalikan { photo_v }. */
 export const uploadUserPhoto = (id, blob) => request(`/admin/users/${id}/photo`, { method: 'PUT', body: blob, headers: { 'Content-Type': blob.type } })
 export const deleteUserPhoto = (id) => request(`/admin/users/${id}/photo`, { method: 'DELETE' })

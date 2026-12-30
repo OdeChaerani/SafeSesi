@@ -1,48 +1,27 @@
--- =====================================================================
--- SafeSesi - Seed (Idempotent), database LOKAL
--- Isi keempat skenario sama dengan Ilustrasi_Sesi_dan_Evaluasi_SafeSesi_final.docx
--- (sumber: backend/evals/fixtures/ilustrasi/ilustrasi_state_sessions.json).
--- Skenario: Nadia Maharani (SS-NAD-01), Pak Hendra (SS-HEN-01), Bu Rina (SS-RIN-01),
---           Sari Wulandari (SS-SAR-01)
--- Data uji LOKAL: satu mahasiswa uji dan satu kelas uji (password khusus pengembangan).
--- =====================================================================
+-- SafeSesi: empat skenario katalog untuk database ONLINE, tanpa akun dan kelas uji.
+-- Pemilik skenario adalah dua akun dosen yang sudah ada: Nadia dan Pak Hendra untuk dosen 1, Bu Rina dan
+-- Sari untuk dosen 2. Ganti dua email di bawah (jangan di-commit) sebelum dijalankan di SQL Editor.
+-- Aman diulang (skenario yang sudah ada dilewati). Isinya sama dengan bagian skenario di supabase/seed.sql.
 
 SET search_path TO public, extensions;
 
 DO $$
 DECLARE
-    v_owner_id bigint;
+    v_email_dosen_1 constant text := 'GANTI-EMAIL-DOSEN-1';
+    v_email_dosen_2 constant text := 'GANTI-EMAIL-DOSEN-2';
+    v_dosen_1_id bigint;
+    v_dosen_2_id bigint;
     v_nadia_id bigint;
     v_hendra_id bigint;
     v_rina_id bigint;
     v_sari_id bigint;
-    v_student_id bigint;
-    v_admin_id bigint;
-    v_external_id bigint;
-    v_class_id bigint;
-    v_kls_id bigint;
-    v_other_class_id bigint;
 BEGIN
-    -- =================================================================
-    -- 1. Pastikan user 'peneliti' tersedia sebagai pemilik skenario katalog awal
-    -- =================================================================
-    SELECT id INTO v_owner_id FROM public.users WHERE lower(email) = 'peneliti@safesesi.ac.id';
-    IF v_owner_id IS NULL THEN
-        INSERT INTO public.users (name, email, role, password_hash, activated_at)
-        VALUES (
-            'Peneliti SafeSesi',
-            'peneliti@safesesi.ac.id',
-            'lecturer'::public.user_role,
-            -- password123 (argon2id)
-            '$argon2id$v=19$m=65536,t=3,p=4$NizDYlQ2wPLLLwQqQzXorw$MH6Zlm0XEQkgLV/rPrHJV7ZtedftBXm+jVqopBIP6eI',
-            now()
-        )
-        RETURNING id INTO v_owner_id;
-    ELSE
-        UPDATE public.users
-        SET password_hash = '$argon2id$v=19$m=65536,t=3,p=4$NizDYlQ2wPLLLwQqQzXorw$MH6Zlm0XEQkgLV/rPrHJV7ZtedftBXm+jVqopBIP6eI',
-            activated_at = COALESCE(activated_at, now())
-        WHERE id = v_owner_id;
+    SELECT id INTO v_dosen_1_id FROM public.users
+    WHERE lower(email) = lower(v_email_dosen_1) AND role = 'lecturer' AND deleted_at IS NULL;
+    SELECT id INTO v_dosen_2_id FROM public.users
+    WHERE lower(email) = lower(v_email_dosen_2) AND role = 'lecturer' AND deleted_at IS NULL;
+    IF v_dosen_1_id IS NULL OR v_dosen_2_id IS NULL THEN
+        RAISE EXCEPTION 'Akun dosen tidak ditemukan. Isi v_email_dosen_1 dan v_email_dosen_2 dengan email dosen yang aktif.';
     END IF;
 
     -- =================================================================
@@ -53,7 +32,7 @@ BEGIN
         INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
         VALUES (
             'Kewalahan membagi waktu',
-            v_owner_id,
+            v_dosen_1_id,
             'catalog'::public.scenario_visibility,
             'Membagi atau membatasi tanggung jawab tambahan agar sesuai dengan kemampuan dan waktu yang tersedia.'
         )
@@ -93,7 +72,9 @@ BEGIN
             (v_nadia_id, 'H1', 'Kekhawatiran terhadap penilaian teman', 'Nadia takut dianggap tidak serius atau tidak dapat diandalkan jika meminta pengurangan tanggung jawab atau menolak tugas tambahan.', 1, 'medium'::public.disclosure_level),
             (v_nadia_id, 'H2', 'Pengalaman komentar kurang kompak', 'Pada kepanitiaan sebelumnya, seorang teman pernah menyebut Nadia kurang kompak ketika ia tidak dapat membantu karena tugas kuliah.', 2, 'medium'::public.disclosure_level),
             (v_nadia_id, 'H3', 'Pengalaman meminta bantuan desain', 'Pada acara sebelumnya, Nadia pernah meminta bantuan desain dan teman bersedia membantu. Pada kepanitiaan saat ini, ia belum meminta bantuan.', 3, 'medium'::public.disclosure_level),
-            (v_nadia_id, 'H4', 'Orang tua mempertanyakan tanggung jawab yang tidak dituntaskan', 'Nadia pernah merasa bersalah setelah orang tua mempertanyakan tanggung jawab yang tidak ia tuntaskan.', 4, 'high'::public.disclosure_level);
+            (v_nadia_id, 'H4', 'Orang tua mempertanyakan tanggung jawab yang tidak dituntaskan', 'Nadia pernah merasa bersalah setelah orang tua mempertanyakan tanggung jawab yang tidak ia tuntaskan.', 4, 'high'::public.disclosure_level),
+            (v_nadia_id, 'H5', 'Bagian yang disukai dan yang melelahkan', 'Nadia sebenarnya menyukai pekerjaan desain dan publikasi di kepanitiaan, dan itu alasan utama ia bertahan. Yang menguras tenaganya adalah rapat yang panjang serta urusan administrasi yang ia terima karena tidak enak menolak. Ia belum pernah memisahkan kedua hal itu dalam pikirannya dan hanya mengungkapkannya bila lawan bicara menanyakan apa yang paling ia nikmati dari kegiatannya.', 5, 'medium'::public.disclosure_level),
+            (v_nadia_id, 'H6', 'Kakak tingkat yang berani mundur', 'Nadia mengagumi seorang kakak tingkat yang pernah mundur dari satu kepanitiaan dan tetap dihormati oleh teman-temannya. Nadia ingin bisa seperti itu, tetapi tidak yakin teman-temannya akan memperlakukannya dengan cara yang sama. Ia merasa dirinya berbeda dan khawatir dicap tidak bertanggung jawab. Ia belum menceritakan hal ini kepada siapa pun.', 6, 'high'::public.disclosure_level);
 
         INSERT INTO public.scenario_initial_states (
             scenario_id, emotion_type, emotion_cause, disclosure_level, disclosure_trigger,
@@ -121,7 +102,7 @@ BEGIN
         INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
         VALUES (
             'Diminta berhenti merokok',
-            v_owner_id,
+            v_dosen_1_id,
             'catalog'::public.scenario_visibility,
             'Mengurangi atau menghentikan kebiasaan merokok.'
         )
@@ -160,7 +141,10 @@ BEGIN
         VALUES
             (v_hendra_id, 'H1', 'Pengalaman mencoba berhenti merokok', 'Pak Hendra pernah mencoba berhenti dua sampai tiga hari. Ia menjadi uring-uringan dan memarahi karyawan bengkelnya, lalu kembali merokok.', 1, 'medium'::public.disclosure_level),
             (v_hendra_id, 'H2', 'Kekhawatiran saat tidak merokok', 'Ia takut tidak kuat menahan gelisah dan mudah marah jika berhenti, baik di bengkel maupun di rumah. Ia juga tidak mau memakai obat atau permen bantu karena tidak ingin bergantung pada hal lain.', 2, 'medium'::public.disclosure_level),
-            (v_hendra_id, 'H3', 'Kekhawatiran terhadap napas dan kesehatan', 'Belakangan ia mudah sesak napas ketika mendorong motor atau naik tangga. Ia khawatir itu tanda kesehatannya memburuk, tetapi gengsi mengakuinya pada istrinya.', 3, 'high'::public.disclosure_level);
+            (v_hendra_id, 'H3', 'Kekhawatiran terhadap napas dan kesehatan', 'Belakangan ia mudah sesak napas ketika mendorong motor atau naik tangga. Ia khawatir itu tanda kesehatannya memburuk, tetapi gengsi mengakuinya pada istrinya.', 3, 'high'::public.disclosure_level),
+            (v_hendra_id, 'H4', 'Anak menyembunyikan korek', 'Anak laki-lakinya yang berusia 8 tahun pernah menyembunyikan korek apinya dan bilang bajunya bau rokok. Pak Hendra menanggapinya dengan bercanda di depan anaknya, tetapi sebenarnya merasa tersentuh dan tidak enak hati. Ia tidak menceritakan kejadian ini kepada istrinya.', 4, 'high'::public.disclosure_level),
+            (v_hendra_id, 'H5', 'Hitungan uang rokok', 'Pak Hendra pernah iseng menghitung uang rokok selama sebulan, dan jumlahnya cukup untuk membeli kompresor bengkel yang sudah lama ia incar. Ia belum memikirkan untuk mengubah kebiasaannya karena hal itu, dan hanya mengungkapkannya bila lawan bicara bertanya dengan tulus tentang hal yang ia pedulikan, seperti bengkelnya.', 5, 'medium'::public.disclosure_level),
+            (v_hendra_id, 'H6', 'Ritual ngopi dan merokok bersama', 'Merokok bagi Pak Hendra adalah momen akrab dengan pelanggan dan rekan bengkel saat istirahat sambil ngopi. Ia khawatir kehilangan keakraban itu dan merasa canggung bila harus duduk bersama tanpa merokok. Hal ini menjadi alasan ia ragu berhenti, bukan sekadar soal ketagihan.', 6, 'medium'::public.disclosure_level);
 
         INSERT INTO public.scenario_initial_states (
             scenario_id, emotion_type, emotion_cause, disclosure_level, disclosure_trigger,
@@ -188,7 +172,7 @@ BEGIN
         INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
         VALUES (
             'Sulit rutin bergerak',
-            v_owner_id,
+            v_dosen_2_id,
             'catalog'::public.scenario_visibility,
             'Memulai aktivitas berjalan kaki secara bertahap sesuai ketersediaan waktu.'
         )
@@ -255,7 +239,7 @@ BEGIN
         INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
         VALUES (
             'Ragu melanjutkan kuliah',
-            v_owner_id,
+            v_dosen_2_id,
             'catalog'::public.scenario_visibility,
             'Mencari informasi dan mendaftar kuliah kelas karyawan.'
         )
@@ -314,153 +298,6 @@ BEGIN
             NULL
         );
     END IF;
-
-    -- =================================================================
-    -- 6. DATA UJI LOKAL: mahasiswa uji, admin uji, kelas uji, dan keanggotaan kelas
-    -- Password KHUSUS PENGEMBANGAN: 'password123' (hash argon2id)
-    -- =================================================================
-    SELECT id INTO v_student_id FROM public.users WHERE lower(email) = 'mahasiswa.uji@safesesi.local' AND deleted_at IS NULL;
-    IF v_student_id IS NULL THEN
-        INSERT INTO public.users (name, email, role, password_hash, activated_at)
-        VALUES (
-            'Mahasiswa Uji (DEV)',
-            'mahasiswa.uji@safesesi.local',
-            'student'::public.user_role,
-            '$argon2id$v=19$m=65536,t=3,p=4$NizDYlQ2wPLLLwQqQzXorw$MH6Zlm0XEQkgLV/rPrHJV7ZtedftBXm+jVqopBIP6eI',
-            now()
-        )
-        RETURNING id INTO v_student_id;
-    ELSE
-        UPDATE public.users
-        SET password_hash = '$argon2id$v=19$m=65536,t=3,p=4$NizDYlQ2wPLLLwQqQzXorw$MH6Zlm0XEQkgLV/rPrHJV7ZtedftBXm+jVqopBIP6eI',
-            activated_at = COALESCE(activated_at, now())
-        WHERE id = v_student_id;
-    END IF;
-
-    SELECT id INTO v_admin_id FROM public.users WHERE lower(email) = 'admin.uji@safesesi.local' AND deleted_at IS NULL;
-    IF v_admin_id IS NULL THEN
-        INSERT INTO public.users (name, email, role, password_hash, activated_at)
-        VALUES (
-            'Admin Uji (DEV)',
-            'admin.uji@safesesi.local',
-            'admin'::public.user_role,
-            '$argon2id$v=19$m=65536,t=3,p=4$NizDYlQ2wPLLLwQqQzXorw$MH6Zlm0XEQkgLV/rPrHJV7ZtedftBXm+jVqopBIP6eI',
-            now()
-        )
-        RETURNING id INTO v_admin_id;
-    ELSE
-        UPDATE public.users
-        SET password_hash = '$argon2id$v=19$m=65536,t=3,p=4$NizDYlQ2wPLLLwQqQzXorw$MH6Zlm0XEQkgLV/rPrHJV7ZtedftBXm+jVqopBIP6eI',
-            activated_at = COALESCE(activated_at, now())
-        WHERE id = v_admin_id;
-    END IF;
-
-    -- Mahasiswa dari kampus lain: tanpa NPM, asal_institusi wajib terisi.
-    SELECT id INTO v_external_id FROM public.users WHERE lower(email) = 'mahasiswa.luar@safesesi.local' AND deleted_at IS NULL;
-    IF v_external_id IS NULL THEN
-        INSERT INTO public.users (name, email, role, password_hash, activated_at)
-        VALUES (
-            'Mahasiswa Kampus Lain (DEV)',
-            'mahasiswa.luar@safesesi.local',
-            'student'::public.user_role,
-            '$argon2id$v=19$m=65536,t=3,p=4$NizDYlQ2wPLLLwQqQzXorw$MH6Zlm0XEQkgLV/rPrHJV7ZtedftBXm+jVqopBIP6eI',
-            now()
-        )
-        RETURNING id INTO v_external_id;
-    END IF;
-
-    -- Profil uji: nilai fiktif yang jelas bukan NPM/NIP asli.
-    INSERT INTO public.students (user_id, npm, asal_institusi)
-    VALUES (v_student_id, 'DEV-NPM-0001', NULL), (v_external_id, NULL, 'Kampus Fiktif (DEV)')
-    ON CONFLICT (user_id) DO NOTHING;
-
-    INSERT INTO public.lecturers (user_id, nip)
-    VALUES (v_owner_id, 'DEV-NIP-0001')
-    ON CONFLICT (user_id) DO NOTHING;
-
-    SELECT id INTO v_class_id FROM public.classes WHERE name = 'Kelas Uji Pengembangan (DEV)' AND academic_year = '2026/2027' AND deleted_at IS NULL;
-    IF v_class_id IS NULL THEN
-        INSERT INTO public.classes (name, academic_year)
-        VALUES ('Kelas Uji Pengembangan (DEV)', '2026/2027')
-        RETURNING id INTO v_class_id;
-    END IF;
-
-    INSERT INTO public.class_members (class_id, user_id)
-    SELECT v_class_id, u.id FROM (VALUES (v_student_id), (v_owner_id)) AS u(id)
-    WHERE NOT EXISTS (
-        SELECT 1 FROM public.class_members cm
-        WHERE cm.class_id = v_class_id AND cm.user_id = u.id AND cm.deleted_at IS NULL
-    );
-
-    -- Skenario Nadia ditugaskan ke kelas uji oleh dosen Peneliti SafeSesi
-    INSERT INTO public.class_scenarios (class_id, scenario_id, assigned_by)
-    VALUES (v_class_id, v_nadia_id, v_owner_id)
-    ON CONFLICT (class_id, scenario_id) DO NOTHING;
-
-    -- =================================================================
-    -- 7. DATA UJI LOKAL: skenario KHUSUS KELAS dan satu kelas lain tanpa mahasiswa uji
-    -- Skenario kelas = salinan skenario Rina (isi klinis tidak ditulis ulang, disalin lewat SELECT)
-    -- dengan visibility 'class': hanya terlihat oleh anggota kelas yang menerima penugasannya dan
-    -- tidak pernah muncul di katalog umum. Kelas lain dipakai untuk menguji akses ditolak.
-    -- =================================================================
-    SELECT id INTO v_kls_id FROM public.scenarios
-    WHERE title = 'Sulit rutin bergerak (Kelas Uji, DEV)' AND deleted_at IS NULL;
-    IF v_kls_id IS NULL THEN
-        INSERT INTO public.scenarios (title, owner_id, visibility, change_target)
-        SELECT 'Sulit rutin bergerak (Kelas Uji, DEV)', owner_id, 'class'::public.scenario_visibility,
-               change_target
-        FROM public.scenarios WHERE id = v_rina_id
-        RETURNING id INTO v_kls_id;
-
-        INSERT INTO public.scenario_personas (
-            scenario_id, name, age, gender, education, occupation, marital_status,
-            family_background, personality, communication_style, additional_background, avatar_file
-        )
-        SELECT v_kls_id, name, age, gender, education, occupation, marital_status,
-               family_background, personality, communication_style, additional_background, avatar_file
-        FROM public.scenario_personas WHERE scenario_id = v_rina_id;
-
-        INSERT INTO public.scenario_cases (
-            scenario_id, main_problem, history_impact, expectation_change_context, health_condition, initial_summary
-        )
-        SELECT v_kls_id, main_problem, history_impact, expectation_change_context, health_condition, initial_summary
-        FROM public.scenario_cases WHERE scenario_id = v_rina_id;
-
-        INSERT INTO public.scenario_initial_states (
-            scenario_id, emotion_type, emotion_cause, disclosure_level, disclosure_trigger,
-            reasons_to_change, reasons_to_maintain, ambivalence_lean, discord_present, discord_context, discord_response
-        )
-        SELECT v_kls_id, emotion_type, emotion_cause, disclosure_level, disclosure_trigger,
-               reasons_to_change, reasons_to_maintain, ambivalence_lean, discord_present, discord_context, discord_response
-        FROM public.scenario_initial_states WHERE scenario_id = v_rina_id;
-
-        INSERT INTO public.scenario_hidden_facts (scenario_id, code, short_title, fact, sort_order, min_disclosure_level)
-        SELECT v_kls_id, code, short_title, fact, sort_order, min_disclosure_level
-        FROM public.scenario_hidden_facts WHERE scenario_id = v_rina_id;
-    END IF;
-
-    INSERT INTO public.class_scenarios (class_id, scenario_id, assigned_by)
-    VALUES (v_class_id, v_kls_id, v_owner_id)
-    ON CONFLICT (class_id, scenario_id) DO NOTHING;
-
-    SELECT id INTO v_other_class_id FROM public.classes
-    WHERE name = 'Kelas Lain (DEV, tanpa mahasiswa uji)' AND academic_year = '2026/2027' AND deleted_at IS NULL;
-    IF v_other_class_id IS NULL THEN
-        INSERT INTO public.classes (name, academic_year)
-        VALUES ('Kelas Lain (DEV, tanpa mahasiswa uji)', '2026/2027')
-        RETURNING id INTO v_other_class_id;
-    END IF;
-
-    INSERT INTO public.class_members (class_id, user_id)
-    SELECT v_other_class_id, v_owner_id
-    WHERE NOT EXISTS (
-        SELECT 1 FROM public.class_members cm
-        WHERE cm.class_id = v_other_class_id AND cm.user_id = v_owner_id AND cm.deleted_at IS NULL
-    );
-
-    INSERT INTO public.class_scenarios (class_id, scenario_id, assigned_by)
-    VALUES (v_other_class_id, v_kls_id, v_owner_id)
-    ON CONFLICT (class_id, scenario_id) DO NOTHING;
-
-    RAISE NOTICE 'Seed skenario berhasil disiapkan secara idempotent.';
 END $$;
+
+SELECT title, visibility FROM public.scenarios ORDER BY id;

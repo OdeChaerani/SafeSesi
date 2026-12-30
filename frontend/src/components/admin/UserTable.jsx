@@ -9,7 +9,7 @@ const STATUS = {
   aktif: { label: 'Aktif', tone: 'green' },
   menunggu: { label: 'Menunggu', tone: 'amber' },
   kedaluwarsa: { label: 'Kedaluwarsa', tone: 'red' },
-  dihapus: { label: 'Dihapus', tone: 'slate' },
+  nonaktif: { label: 'Nonaktif', tone: 'slate' },
 }
 
 const CENTER = (text) => <span className="block text-center">{text}</span>

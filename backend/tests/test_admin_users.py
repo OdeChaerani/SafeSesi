@@ -82,7 +82,7 @@ class TestListUsers(BaseTestCase):
         sql, *args = self.conn.fetch.call_args.args
         self.assertEqual(args, ["%Rani%", "lecturer", 7, "kedaluwarsa", 25, 50])
         self.assertEqual(list(self.conn.fetchval.call_args.args[1:]), ["%Rani%", "lecturer", 7, "kedaluwarsa"])
-        for part in ("u.name ILIKE", "u.email ILIKE", "s.npm ILIKE", "l.nip ILIKE", "IS NOT DISTINCT FROM 'dihapus'"):
+        for part in ("u.name ILIKE", "u.email ILIKE", "s.npm ILIKE", "l.nip ILIKE", "IS NOT DISTINCT FROM 'nonaktif'"):
             self.assertIn(part, sql)
 
     def test_like_wildcards_are_literal_and_blank_search_ignored(self):

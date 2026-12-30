@@ -20,7 +20,7 @@ from core.security import create_vocal_token
 from repositories.turns import get_turn
 from services.observations.vocal import measure_vocal
 from services.simulation.timing import log_speech_timing
-from services.speech.stt import MAX_AUDIO_BYTES, SpeechServiceError, UnusableAudioError, transcribe
+from services.speech.stt import MAX_AUDIO_BYTES, SpeechRateLimitError, SpeechServiceError, UnusableAudioError, transcribe
 from services.speech.tts import synthesize
 
 logger = logging.getLogger("safesesi.speech")
@@ -84,7 +84,7 @@ async def transcribe_turn(
     except SpeechServiceError as exc:
         status_str = "error"
         error_name = type(exc).__name__
-        raise FieldError(str(exc), 503) from exc
+        raise FieldError(str(exc), 429 if isinstance(exc, SpeechRateLimitError) else 503) from exc
     finally:
         # preview = teks sementara selama merekam (dikirim berkala), bukan transkrip giliran.
         extra: dict[str, Any] = {"audio_kb": round(len(audio) / 1024, 1), "status": status_str}

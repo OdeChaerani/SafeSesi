@@ -633,7 +633,7 @@ export const ADMIN_ONBOARDING_STEPS = [
     at: (path) => path === '/admin/pengguna',
     goTo: '/admin/pengguna',
     title: 'Cari dan Filter Akun',
-    description: 'Cari akun berdasarkan nama, email, NPM, atau NIP, lalu saring menurut peran atau status (aktif, menunggu, kedaluwarsa, dihapus).',
+    description: 'Cari akun berdasarkan nama, email, NPM, atau NIP, lalu saring menurut peran atau status (aktif, menunggu, kedaluwarsa, nonaktif).',
     done: { type: 'manual' },
     nextLabel: 'Lanjut',
   },
