@@ -1,3 +1,8 @@
+-- SafeSesi: struktur database lengkap (semua migrasi supabase/migrations diputar berurutan).
+-- Untuk database baru: jalankan seluruh berkas ini sekali, lalu seed_skenario.sql.
+-- Ini bukan dump pg_dump; kalau skema berubah, buat ulang dari migrasi terbaru.
+
+-- ===== migrations\20261116000000_init_schema.sql =====
 
 
 
@@ -1993,3 +1998,442 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 
 
 RESET search_path;
+
+-- ===== migrations\20261116092711_evaluation_debug_feedback_evidence.sql =====
+-- Evaluasi MITI: pesan kegagalan, jejak debug pengodean, dan bukti umpan balik.
+
+ALTER TABLE public.evaluations
+    ADD COLUMN error_message text,  -- diisi saat status = 'failed'
+    ADD COLUMN coding_debug jsonb;  -- unit sebelum/sesudah aturan penghitungan + aturan yang berlaku
+
+ALTER TABLE public.feedback_items
+    ADD COLUMN excerpt text,
+    ADD COLUMN evidence_turn_nos integer[] NOT NULL DEFAULT '{}';
+
+-- ===== migrations\20261120151003_feedback_explanation.sql =====
+-- Penjelasan Feedback Agent untuk alternative_response (content berisi kalimat alternatifnya).
+-- Nullable: jenis feedback lain menyimpan penjelasan di content, dan evaluasi lama tidak punya nilai ini.
+
+ALTER TABLE public.feedback_items
+    ADD COLUMN explanation text;
+
+-- ===== migrations\20261120160342_counselor_word_timestamps.sql =====
+-- Penanda waktu per kata dari STT untuk giliran konselor yang diucapkan (pengamatan vokal, Rubrik 2.6).
+-- Isi: [{"word": "...", "start_ms": 0, "end_ms": 0}], milidetik sejak awal sesi.
+-- NULL untuk giliran klien dan giliran konselor yang diketik.
+
+ALTER TABLE public.turns
+    ADD COLUMN word_timestamps jsonb;
+
+-- ===== migrations\20261120232958_persona_avatar_file.sql =====
+-- Avatar 3D klien: nama file di frontend/public/models/ (mis. 'girl1.glb').
+-- NULL = frontend memilih avatar default menurut gender. Bagian identitas dasar klien,
+-- jadi boleh dikirim ke mahasiswa bersama nama/usia/gender.
+-- Hanya nama file sederhana agar tidak bisa dipakai sebagai path ke lokasi lain.
+
+ALTER TABLE public.scenario_personas
+    ADD COLUMN avatar_file text
+    CONSTRAINT scenario_personas_avatar_file_check CHECK (avatar_file ~ '^[A-Za-z0-9_-]+\.glb$');
+
+-- ===== migrations\20261124120000_token_purpose.sql =====
+-- Token sekali pakai di users (activation_token_*) kini punya tujuan: 'activation' (akun belum aktif)
+-- atau 'reset' (atur ulang kata sandi oleh admin, hanya untuk akun yang sudah aktif).
+-- Baris lama otomatis 'activation'.
+
+ALTER TABLE public.users
+    ADD COLUMN activation_token_purpose text NOT NULL DEFAULT 'activation'
+    CONSTRAINT users_activation_token_purpose_check CHECK (activation_token_purpose IN ('activation', 'reset'));
+
+-- ===== migrations\20261124130000_admin_audit_log.sql =====
+-- Catatan audit tindakan admin. Sengaja TIDAK menyimpan token, hash token, maupun tautan.
+-- Belum ada endpoint baca. Kolom action dibatasi; tambahkan nilai baru lewat migrasi tersendiri.
+
+CREATE TABLE public.admin_audit_log (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    actor_id       bigint NOT NULL REFERENCES public.users (id),
+    target_user_id bigint NOT NULL REFERENCES public.users (id),
+    action         text NOT NULL CONSTRAINT admin_audit_log_action_check CHECK (action IN ('issue_reset_token')),
+    ip             text,
+    created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_admin_audit_log_target ON public.admin_audit_log (target_user_id, created_at DESC);
+
+-- Sama seperti tabel lain: tanpa ini role API Supabase (anon/authenticated) bisa membaca dan menulisnya.
+ALTER TABLE public.admin_audit_log ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.admin_audit_log FROM anon, authenticated;
+
+-- ===== migrations\20261125000000_user_profiles.sql =====
+-- Profil mahasiswa dan dosen. Admin tidak punya baris profil.
+-- npm / asal_institusi hanya data identitas: TIDAK menentukan akses kelas.
+-- FK gabungan (user_id, role) menjamin profil hanya menempel ke pengguna dengan role yang cocok, dan
+-- role pengguna yang sudah punya profil tidak bisa diganti diam-diam.
+-- ON DELETE RESTRICT: akun dihapus secara soft delete (deleted_at); hard delete harus gagal selama
+-- profil masih ada, agar identitas tidak ikut terhapus tanpa disadari.
+
+ALTER TABLE public.users
+    ADD CONSTRAINT users_id_role_key UNIQUE (id, role);
+
+CREATE TABLE public.students (
+    user_id        bigint PRIMARY KEY,
+    role           public.user_role NOT NULL DEFAULT 'student'
+                   CONSTRAINT students_role_check CHECK (role = 'student'),
+    npm            text
+                   CONSTRAINT students_npm_check
+                   CHECK (npm IS NULL OR (npm = btrim(npm) AND char_length(npm) BETWEEN 1 AND 30)),
+    asal_institusi text
+                   CONSTRAINT students_asal_institusi_check
+                   CHECK (asal_institusi IS NULL
+                          OR (asal_institusi = btrim(asal_institusi) AND char_length(asal_institusi) BETWEEN 1 AND 100)),
+    CONSTRAINT students_identity_check CHECK (npm IS NOT NULL OR asal_institusi IS NOT NULL),
+    CONSTRAINT students_user_fkey FOREIGN KEY (user_id, role)
+        REFERENCES public.users (id, role) ON DELETE RESTRICT
+);
+
+-- Tanpa filter deleted_at: NPM milik satu orang; akun yang dihapus dipulihkan, bukan dibuat ulang.
+CREATE UNIQUE INDEX uq_students_npm ON public.students (lower(npm));
+
+CREATE TABLE public.lecturers (
+    user_id bigint PRIMARY KEY,
+    role    public.user_role NOT NULL DEFAULT 'lecturer'
+            CONSTRAINT lecturers_role_check CHECK (role = 'lecturer'),
+    nip     text NOT NULL
+            CONSTRAINT lecturers_nip_check CHECK (nip = btrim(nip) AND char_length(nip) BETWEEN 1 AND 30),
+    CONSTRAINT lecturers_user_fkey FOREIGN KEY (user_id, role)
+        REFERENCES public.users (id, role) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX uq_lecturers_nip ON public.lecturers (lower(nip));
+
+-- Sama seperti tabel lain: RLS aktif tanpa policy, dan role API Supabase tidak diberi akses
+-- (default privileges proyek memberi ALL ke anon/authenticated untuk tabel baru).
+ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lecturers ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.students, public.lecturers FROM anon, authenticated;
+
+-- ===== migrations\20261125010000_revoke_public_access.sql =====
+-- Tutup akses lewat API Supabase. Aplikasi hanya mengakses database lewat backend (DATABASE_URL),
+-- jadi role anon dan authenticated tidak butuh hak apa pun di skema public.
+-- Hak postgres (pemilik) dan service_role tidak diubah.
+
+-- (a) View dijalankan dengan hak PEMANGGIL, sehingga RLS tabel di bawahnya berlaku.
+ALTER VIEW public.v_sessions_for_lecturer SET (security_invoker = true);
+ALTER VIEW public.v_code_counts SET (security_invoker = true);
+ALTER VIEW public.v_summary_measures SET (security_invoker = true);
+
+-- (b) Cabut semua hak yang sudah ada. "ALL TABLES" mencakup view.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL ROUTINES IN SCHEMA public FROM anon, authenticated;
+
+-- (c) Objek BARU buatan postgres (role yang menjalankan migrasi) tidak lagi diberi hak.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+-- PostgreSQL tetap memberi EXECUTE ke PUBLIC pada setiap fungsi baru (default global, sengaja tidak
+-- diubah di sini). WAJIB: setiap migrasi yang membuat fungsi di skema public mencabutnya sendiri:
+--   REVOKE EXECUTE ON FUNCTION public.nama_fungsi(tipe) FROM PUBLIC, anon, authenticated;
+
+-- (d) Fungsi yang sudah ada (termasuk fungsi pemicu): tutup juga jalur PUBLIC.
+-- Pemicu yang sudah terpasang tetap jalan; hak EXECUTE hanya diperiksa saat pemicu dibuat.
+REVOKE EXECUTE ON FUNCTION
+    public.build_scenario_snapshot(bigint),
+    public.purge_deleted_sessions(integer),
+    public.purge_old_refresh_tokens(integer),
+    public.check_miti_rules(),
+    public.set_updated_at()
+FROM PUBLIC, anon, authenticated;
+
+-- ===== migrations\20261126000000_audit_account_actions.sql =====
+-- Aksi audit baru: pembuatan akun dan pengiriman ulang tautan aktivasi.
+-- Tidak membuat tabel, view, atau fungsi baru, jadi tidak ada hak yang perlu dicabut.
+-- Setelah diterapkan di lokal, jalankan supabase/local/check_public_access.sql (hasil yang benar: LULUS).
+
+ALTER TABLE public.admin_audit_log
+    DROP CONSTRAINT admin_audit_log_action_check,
+    ADD CONSTRAINT admin_audit_log_action_check
+        CHECK (action IN ('issue_reset_token', 'create_user', 'resend_activation'));
+
+-- ===== migrations\20261201151223_miti_globals_split_evidence.sql =====
+-- Rubrik SafeSesi 3.2: bukti skor global dipisah menjadi giliran yang mendukung dan yang membatasi skor.
+-- Data lama tidak membedakan keduanya, jadi seluruh evidence_turn_nos dipindah ke supporting_turn_nos.
+-- Tidak ada hak baru: kolom mengikuti hak tabel miti_globals yang sudah ada.
+
+ALTER TABLE public.miti_globals
+    ADD COLUMN supporting_turn_nos integer[] NOT NULL DEFAULT '{}',
+    ADD COLUMN limiting_turn_nos integer[] NOT NULL DEFAULT '{}';
+
+UPDATE public.miti_globals SET supporting_turn_nos = evidence_turn_nos;
+
+ALTER TABLE public.miti_globals DROP COLUMN evidence_turn_nos;
+
+-- ===== migrations\20261202030000_face_observation_details.sql =====
+-- Pengamatan wajah (Rubrik 2.6): selain label teratas, simpan peluang 7 kelas, keyakinan pendeteksi wajah,
+-- dan jumlah wajah di frame. Alasan frame tidak layak (no_face, low_confidence, face_too_small) ada di kolom note.
+-- face_observations.session_id sudah ON DELETE CASCADE (data wajah ikut terhapus bersama sesi).
+-- Tidak ada hak baru: kolom mengikuti hak tabel face_observations yang sudah ada.
+
+ALTER TABLE public.face_observations
+    ADD COLUMN scores jsonb,
+    ADD COLUMN detection_confidence numeric(5,4),
+    ADD COLUMN face_count smallint,
+    ADD CONSTRAINT face_observations_scores_check CHECK (scores IS NULL OR jsonb_typeof(scores) = 'object'),
+    ADD CONSTRAINT face_observations_confidence_check CHECK (detection_confidence IS NULL OR detection_confidence BETWEEN 0 AND 1),
+    ADD CONSTRAINT face_observations_face_count_check CHECK (face_count IS NULL OR face_count >= 0),
+    -- Kiriman ulang batch (jaringan gagal) tidak menggandakan data.
+    ADD CONSTRAINT face_observations_session_time_key UNIQUE (session_id, time_ms);
+
+-- ===== migrations\20261203000000_class_scenario_due.sql =====
+-- Tenggat latihan kelas, diisi dosen saat menetapkan skenario ke kelas.
+-- due_at kosong = tanpa tenggat. lock_after_due = true: setelah tenggat latihan tidak bisa dimulai lagi
+-- (false: tetap bisa dikerjakan dan hanya berlabel terlambat). Tidak ada tabel atau fungsi baru,
+-- dan hak akses tabel class_scenarios tidak berubah.
+ALTER TABLE public.class_scenarios
+    ADD COLUMN due_at timestamptz,
+    ADD COLUMN lock_after_due boolean NOT NULL DEFAULT false,
+    ADD CONSTRAINT class_scenarios_lock_needs_due CHECK (NOT lock_after_due OR due_at IS NOT NULL);
+
+-- ===== migrations\20261204000000_session_reviews.sql =====
+-- Tinjauan dosen atas sesi kelas: tag "sudah ditinjau" ditambah catatan opsional, satu baris per dosen per sesi.
+-- Tidak ada nilai atau skor: nilai akademik diselesaikan di luar aplikasi. Baris ada = dosen itu sudah menandai.
+-- reviewed_at tetap saat catatan diedit; updated_at diisi trigger. Syarat penandaan (sesi kelas selesai,
+-- dosen mengelola kelasnya) dijaga di backend, bukan di sini.
+CREATE TABLE public.session_reviews (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    session_id  bigint NOT NULL REFERENCES public.sessions (id) ON DELETE CASCADE,
+    reviewer_id bigint NOT NULL REFERENCES public.users (id),
+    note        text CONSTRAINT session_reviews_note_check CHECK (char_length(note) BETWEEN 1 AND 2000),
+    reviewed_at timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT session_reviews_session_reviewer_key UNIQUE (session_id, reviewer_id)
+);
+
+CREATE TRIGGER trg_session_reviews_updated BEFORE UPDATE ON public.session_reviews
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- Sama seperti tabel lain: RLS aktif tanpa policy, dan role API Supabase tidak diberi akses.
+-- Backend memakai role postgres lewat DATABASE_URL, jadi tidak ada GRANT tambahan (seperti admin_audit_log).
+ALTER TABLE public.session_reviews ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.session_reviews FROM anon, authenticated;
+
+-- Dosen peninjau (ahli atau peneliti) yang boleh menerima data debug evaluasi. Dosen biasa tidak.
+-- Ditetapkan lewat SQL manual, tanpa UI admin. Hak akses tabel lecturers tidak berubah.
+ALTER TABLE public.lecturers
+    ADD COLUMN is_reviewer boolean NOT NULL DEFAULT false;
+
+-- ===== migrations\20261209000000_turns_sent_ms.sql =====
+-- Waktu kirim giliran (ms sejak awal sesi), terpisah dari start_ms/end_ms (awal dan akhir ucapan).
+-- NULL pada giliran lama: tampilan memakai akhir ucapan sebagai gantinya.
+ALTER TABLE public.turns
+    ADD COLUMN sent_ms integer,
+    ADD CONSTRAINT turns_sent_ms_check CHECK (sent_ms IS NULL OR sent_ms >= 0);
+
+-- ===== migrations\20261212000000_sessions_end_reason.sql =====
+-- Penyebab sesi berakhir: 'manual' (mahasiswa mengakhiri) atau 'idle' (berakhir otomatis karena tidak ada
+-- aktivitas melebihi IDLE_LIMIT_MINUTES). NULL pada sesi yang belum berakhir dan pada sesi lama;
+-- sesi lama berstatus 'completed' dibaca sebagai 'manual' oleh aplikasi (tanpa mengubah data yang ada).
+ALTER TABLE public.sessions
+    ADD COLUMN end_reason text,
+    ADD CONSTRAINT sessions_end_reason_check CHECK (end_reason IS NULL OR end_reason IN ('manual', 'idle')),
+    ADD CONSTRAINT sessions_end_reason_status_check CHECK (end_reason IS NULL OR status = 'completed');
+
+-- ===== migrations\20261213000000_session_reviews_score.sql =====
+-- Nilai dosen 0-100 pada tinjauan sesi. Wajib: menandai sesi sebagai ditinjau berarti memberi nilai;
+-- catatan tetap opsional. Satu nilai per dosen per sesi (baris yang sama dengan catatan).
+-- Aturan "satu sesi dinilai per dosen per mahasiswa per tugas" dijaga di backend, bukan di sini.
+-- NOT NULL aman karena tabel belum berisi baris di database lokal; bila ada database lain yang sudah
+-- berisi tinjauan lama, baris itu harus ditangani dulu sebelum migrasi ini dijalankan.
+ALTER TABLE public.session_reviews
+    ADD COLUMN score smallint NOT NULL
+    CONSTRAINT session_reviews_score_check CHECK (score BETWEEN 0 AND 100);
+
+-- ===== migrations\20261214000000_class_scenario_attempt_limits.sql =====
+-- Aturan percobaan pada penugasan latihan kelas, diisi dosen saat menugaskan.
+-- max_attempts: batas percobaan per mahasiswa (percobaan = sesi pertama beserta sesi lanjutannya; sesi tanpa
+-- percakapan tidak dihitung). required_sessions: jumlah sesi dalam satu percobaan agar percobaan itu lengkap.
+-- Penugasan yang sudah ada menjadi 1 percobaan dan 1 sesi. Tidak ada tabel atau fungsi baru,
+-- dan hak akses tabel class_scenarios tidak berubah.
+ALTER TABLE public.class_scenarios
+    ADD COLUMN max_attempts smallint NOT NULL DEFAULT 1
+        CONSTRAINT class_scenarios_max_attempts_check CHECK (max_attempts BETWEEN 1 AND 5),
+    ADD COLUMN required_sessions smallint NOT NULL DEFAULT 1
+        CONSTRAINT class_scenarios_required_sessions_check CHECK (required_sessions BETWEEN 1 AND 5);
+
+-- ===== migrations\20261215000000_class_scenario_overrides.sql =====
+-- Pengaturan khusus per mahasiswa pada satu latihan kelas, diberikan dosen (mis. sesi terputus karena gangguan internet).
+-- due_at menggantikan tenggat kelas untuk mahasiswa itu; max_attempts menggantikan batas percobaan kelas.
+-- Kolom kosong = mengikuti pengaturan kelas. Aturan kunci setelah tenggat tetap ikut penugasan kelas.
+-- Syarat pemberian (dosen mengelola kelas, mahasiswa anggota aktif) dijaga di backend, bukan di sini.
+-- Baris ikut terhapus bila penugasan skenarionya dihapus dari kelas.
+CREATE TABLE public.class_scenario_overrides (
+    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    class_id     bigint NOT NULL,
+    scenario_id  bigint NOT NULL,
+    student_id   bigint NOT NULL REFERENCES public.users (id),
+    due_at       timestamptz,
+    max_attempts smallint
+        CONSTRAINT class_scenario_overrides_attempts_check CHECK (max_attempts BETWEEN 1 AND 5),
+    reason       text
+        CONSTRAINT class_scenario_overrides_reason_check CHECK (char_length(reason) BETWEEN 1 AND 500),
+    created_by   bigint NOT NULL REFERENCES public.users (id),
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    updated_at   timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT class_scenario_overrides_key UNIQUE (class_id, scenario_id, student_id),
+    CONSTRAINT class_scenario_overrides_assignment_fkey
+        FOREIGN KEY (class_id, scenario_id) REFERENCES public.class_scenarios (class_id, scenario_id) ON DELETE CASCADE,
+    CONSTRAINT class_scenario_overrides_gives_something CHECK (due_at IS NOT NULL OR max_attempts IS NOT NULL)
+);
+
+CREATE TRIGGER trg_class_scenario_overrides_updated BEFORE UPDATE ON public.class_scenario_overrides
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- Sama seperti tabel lain: RLS aktif tanpa policy, dan role API Supabase tidak diberi akses.
+-- Backend memakai role postgres lewat DATABASE_URL, jadi tidak ada GRANT tambahan.
+ALTER TABLE public.class_scenario_overrides ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.class_scenario_overrides FROM anon, authenticated;
+
+-- ===== migrations\20261216000000_password_reset_requests.sql =====
+-- Permintaan atur ulang kata sandi dari pengguna yang lupa. Admin melihat daftarnya, lalu menerbitkan
+-- tautan reset yang sudah ada (api/admin.py) dan menyampaikannya sendiri; kata sandi tidak pernah dilihat admin.
+-- Yang disimpan hanya user_id: email yang diketik pemohon tidak dicatat, jadi tidak ada data dari
+-- orang yang bukan pengguna terdaftar. Permintaan terbuka = handled_at kosong.
+-- Satu pengguna paling banyak punya satu permintaan terbuka, jadi mengirim berulang tidak menumpuk daftar.
+CREATE TABLE public.password_reset_requests (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id    bigint NOT NULL REFERENCES public.users (id),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    handled_at timestamptz,
+    handled_by bigint REFERENCES public.users (id),
+    outcome    text
+        CONSTRAINT password_reset_requests_outcome_check CHECK (outcome IN ('link_issued', 'dismissed')),
+    -- Ditangani = ketiganya terisi; terbuka = ketiganya kosong.
+    CONSTRAINT password_reset_requests_handled_check
+        CHECK ((handled_at IS NULL) = (handled_by IS NULL) AND (handled_at IS NULL) = (outcome IS NULL))
+);
+
+CREATE UNIQUE INDEX uq_password_reset_requests_open ON public.password_reset_requests (user_id) WHERE handled_at IS NULL;
+CREATE INDEX idx_password_reset_requests_open_created ON public.password_reset_requests (created_at) WHERE handled_at IS NULL;
+
+-- Sama seperti tabel lain: RLS aktif tanpa policy, dan role API Supabase tidak diberi akses.
+ALTER TABLE public.password_reset_requests ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.password_reset_requests FROM anon, authenticated;
+
+-- Admin bisa menolak permintaan tanpa menerbitkan tautan; aksinya dicatat di log audit.
+ALTER TABLE public.admin_audit_log
+    DROP CONSTRAINT admin_audit_log_action_check,
+    ADD CONSTRAINT admin_audit_log_action_check
+        CHECK (action IN ('issue_reset_token', 'create_user', 'resend_activation', 'dismiss_reset_request'));
+
+-- ===== migrations\20261217000000_user_photos.sql =====
+-- Foto profil: berkasnya di bucket privat profile-photos (Supabase Storage), di sini hanya penunjuk dan waktunya.
+-- photo_path berisi nama objek di bucket; photo_updated_at dipakai frontend sebagai versi (cache) foto.
+ALTER TABLE public.users
+    ADD COLUMN photo_path text,
+    ADD COLUMN photo_updated_at timestamptz,
+    ADD CONSTRAINT users_photo_check
+        CHECK ((photo_path IS NULL) = (photo_updated_at IS NULL)
+               AND (photo_path IS NULL OR char_length(photo_path) BETWEEN 1 AND 200));
+
+-- Bucket privat tanpa policy di storage.objects: hanya kunci layanan (backend) yang bisa mengakses.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('profile-photos', 'profile-photos', false, 153600, ARRAY['image/webp', 'image/jpeg', 'image/png'])
+ON CONFLICT (id) DO NOTHING;
+
+-- Aksi audit baru: admin mengubah atau menghapus akun (termasuk foto).
+ALTER TABLE public.admin_audit_log
+    DROP CONSTRAINT admin_audit_log_action_check,
+    ADD CONSTRAINT admin_audit_log_action_check
+        CHECK (action IN ('issue_reset_token', 'create_user', 'resend_activation',
+                          'dismiss_reset_request', 'update_user', 'delete_user'));
+
+-- ===== migrations\20261218000000_restore_user_audit.sql =====
+-- Aksi audit baru: admin memulihkan akun yang dihapus.
+ALTER TABLE public.admin_audit_log
+    DROP CONSTRAINT admin_audit_log_action_check,
+    ADD CONSTRAINT admin_audit_log_action_check
+        CHECK (action IN ('issue_reset_token', 'create_user', 'resend_activation',
+                          'dismiss_reset_request', 'update_user', 'delete_user', 'restore_user'));
+
+-- ===== migrations\20261219000000_drop_review_status.sql =====
+-- Skenario dibuat dosen dan tidak melewati alur persetujuan: status tinjauan tidak dipakai.
+DROP INDEX IF EXISTS public.ix_scenarios_catalog;
+ALTER TABLE public.scenarios DROP COLUMN IF EXISTS review_status;
+DROP TYPE IF EXISTS public.review_status;
+CREATE INDEX IF NOT EXISTS ix_scenarios_catalog ON public.scenarios USING btree (visibility) WHERE (deleted_at IS NULL);
+
+-- ===== migrations\20261220000000_drop_class_scenario_max_attempts.sql =====
+-- Latihan kelas selalu satu percobaan; batas percobaan tidak lagi diatur per penugasan kelas.
+-- Kelebihan percobaan untuk kasus khusus tetap lewat class_scenario_overrides.max_attempts (total, bukan tambahan).
+-- Dicek sebelum migrasi: tidak ada baris class_scenarios dengan max_attempts > 1, jadi tidak ada data yang hilang.
+-- Constraint class_scenarios_max_attempts_check ikut terhapus bersama kolomnya.
+ALTER TABLE public.class_scenarios DROP COLUMN max_attempts;
+
+-- ===== migrations\20261221000000_rename_seed_hidden_fact_titles.sql =====
+-- Judul fakta tersembunyi (scenario_hidden_facts.short_title) pada empat skenario seed dipertegas
+-- agar Peran C (prompt 1.1.0) menilai "inti topik" dari judul yang tidak ambigu.
+--
+-- Pencocokan ketat: judul skenario seed + kode fakta + judul LAMA persis. Skenario buatan dosen tidak
+-- ikut berubah, dan menjalankan migrasi dua kali tidak mengubah apa pun (judul lama sudah tidak ada).
+-- Skenario 'Sulit rutin bergerak (Kelas Uji, DEV)' adalah salinan skenario Rina dari seed.sql (data uji lokal).
+--
+-- Tempat judul disimpan:
+--   scenario_hidden_facts.short_title   -> DIUBAH di sini (init_schema.sql baris 668-672)
+--   sessions.scenario_snapshot (jsonb)  -> TIDAK diubah: snapshot dibekukan saat sesi dibuat (init_schema.sql baris 788)
+--   session_topics.name                 -> TIDAK diubah: harus tetap sama dengan snapshot sesinya; sesi lanjutan memakai snapshot
+--                                          sesi induk, jadi catatan topik tetap cocok lewat nama (init_schema.sql baris 757)
+-- Sesi yang sudah berjalan tetap memakai judul lama; hanya sesi baru yang memakai judul baru.
+--
+-- Satu blok DO berjalan atomik: gagal di tengah = tidak ada yang berubah. Jumlah baris dicetak lewat NOTICE.
+--
+-- SQL pembalik (jalankan manual bila perlu, pencocokan sama ketatnya):
+--   UPDATE public.scenario_hidden_facts f SET short_title = r.judul_lama
+--   FROM public.scenarios s,
+--        (VALUES ('Diminta berhenti merokok', 'H1', 'Pengalaman mencoba berhenti', 'Pengalaman mencoba berhenti merokok'),
+--                ('Kewalahan membagi waktu', 'H4', 'Pengalaman bersama orang tua soal tanggung jawab', 'Orang tua mempertanyakan tanggung jawab yang tidak dituntaskan'),
+--                ('Sulit rutin bergerak', 'H3', 'Rasa kecewa karena pola mulai lalu berhenti', 'Rasa kecewa karena kebiasaan jalan pagi terhenti'),
+--                ('Sulit rutin bergerak (Kelas Uji, DEV)', 'H3', 'Rasa kecewa karena pola mulai lalu berhenti', 'Rasa kecewa karena kebiasaan jalan pagi terhenti'),
+--                ('Ragu melanjutkan kuliah', 'H4', 'Rasa malu dan takut gagal lagi', 'Malu pernah berhenti kuliah dan takut gagal lagi')
+--        ) AS r(judul_skenario, kode, judul_lama, judul_baru)
+--   WHERE s.id = f.scenario_id AND s.title = r.judul_skenario AND f.code = r.kode AND f.short_title = r.judul_baru;
+DO $$
+DECLARE
+    v_rows integer;
+BEGIN
+    UPDATE public.scenario_hidden_facts f
+    SET short_title = r.judul_baru
+    FROM public.scenarios s,
+         (VALUES
+            ('Diminta berhenti merokok', 'H1', 'Pengalaman mencoba berhenti', 'Pengalaman mencoba berhenti merokok'),
+            ('Kewalahan membagi waktu', 'H4', 'Pengalaman bersama orang tua soal tanggung jawab', 'Orang tua mempertanyakan tanggung jawab yang tidak dituntaskan'),
+            ('Sulit rutin bergerak', 'H3', 'Rasa kecewa karena pola mulai lalu berhenti', 'Rasa kecewa karena kebiasaan jalan pagi terhenti'),
+            ('Sulit rutin bergerak (Kelas Uji, DEV)', 'H3', 'Rasa kecewa karena pola mulai lalu berhenti', 'Rasa kecewa karena kebiasaan jalan pagi terhenti'),
+            ('Ragu melanjutkan kuliah', 'H4', 'Rasa malu dan takut gagal lagi', 'Malu pernah berhenti kuliah dan takut gagal lagi')
+         ) AS r(judul_skenario, kode, judul_lama, judul_baru)
+    WHERE s.id = f.scenario_id
+      AND s.title = r.judul_skenario
+      AND f.code = r.kode
+      AND f.short_title = r.judul_lama;
+
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    RAISE NOTICE 'scenario_hidden_facts.short_title diubah: % baris', v_rows;
+END
+$$;
+
+-- ===== migrations\20261222000000_client_leaving_signal.sql =====
+-- Keputusan Peran A: klien memutuskan berpamitan atau mengakhiri sesi pada giliran ini.
+-- Hanya dipakai untuk saran mengakhiri sesi dan audit; tidak memengaruhi disclosure, discord, atau ambivalensi.
+-- Tabel yang sudah ada diubah (bukan tabel atau fungsi baru), jadi hak akses tabel tidak berubah.
+ALTER TABLE public.client_state_log
+    ADD COLUMN client_leaving boolean NOT NULL DEFAULT false,
+    ADD COLUMN leaving_reason text;
+
+-- ===== migrations\20261223000000_user_deactivate_audit.sql =====
+-- Aksi audit baru: admin menonaktifkan dan mengaktifkan kembali akun (menggantikan delete_user dan restore_user).
+-- Nilai lama tetap sah agar baris audit yang sudah ada tidak melanggar CHECK.
+ALTER TABLE public.admin_audit_log
+    DROP CONSTRAINT admin_audit_log_action_check,
+    ADD CONSTRAINT admin_audit_log_action_check
+        CHECK (action IN ('issue_reset_token', 'create_user', 'resend_activation',
+                          'dismiss_reset_request', 'update_user', 'delete_user', 'restore_user',
+                          'deactivate_user', 'reactivate_user'));
+
